@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0e13">
 <title>Langlauf-Videoanalyse</title>
-<meta name="claude:search" content="Videoanalyse-App für das Kinder-Langlauftraining. Man lädt ein Trainingsvideo, spielt es in Zeitlupe oder Bild für Bild ab und sieht ein KI-Skelett, Winkeln und Loten nach dem DSV-Technikmanual, Technik-Checklisten für klassische und Skating-Techniken und kindgerechten Trainer-Tipps. Dunkles, kontrastreiches Design mit großen Touch-Buttons.">
+<meta name="claude:search" content="Videoanalyse-App für das Kinder-Langlauftraining. Man lädt ein Trainingsvideo, spielt es in Zeitlupe oder Bild für Bild ab und sieht ein KI-Skelett, Winkeln und Loten nach dem DSV-Technikmanual, Technik-Checklisten für klassische und Skating-Techniken und den Methodischen Hinweisen des DSV als Trainer-Hinweis. Dunkles, kontrastreiches Design mit großen Touch-Buttons.">
 <style>
   :root{
     --bg:#0a0e13; --panel:#141b24; --panel2:#1f2a37; --text:#ffffff; --muted:#c3ccd6;
@@ -253,9 +253,11 @@
         <p id="techHint" class="axisnote hidden">Im Technik-Modus zeigt das Video automatisch die Winkel der gewählten Phase – nummeriert wie in der Checkliste und gleich eingefärbt (grün ✓, gelb ≈, orange ✗).</p>
 
         <div id="trainer" class="card trainer">
-          <h2>🧑‍🏫 Trainer-Tipp</h2>
-          <p id="tip" class="tip">Pausiere das Video, dann bekommst du hier einen Tipp!</p>
+          <h2>🧑‍🏫 Trainer-Hinweis</h2>
+          <p id="tip" class="tip">Pausiere das Video, dann erscheinen hier die Hinweise.</p>
           <p id="measured" class="measured"></p>
+          <ul id="hintList" class="selfchk hidden"></ul>
+          <p id="hintSrc" class="technote"></p>
         </div>
 
         <div class="legend">
@@ -569,7 +571,7 @@ function onPaused(){ tipPending = true; needDetect = true; }
 function onPlayState(){
   const p = isPlaying();
   playBtn.textContent = p ? '⏸ Pause' : '▶ Abspielen';
-  if (p) setTrainer('neutral', '▶ Video läuft … Pausiere, um einen Tipp zu bekommen!', '');
+  if (p) setTrainer('neutral', '▶ Video läuft … Pausiere, um die Hinweise zu sehen.', '');
 }
 
 playBtn.onclick = togglePlay;
@@ -1324,14 +1326,14 @@ function armOf(a, role){
 }
 const okAll = (...p) => p.every(x => x && x.ok);
 
-/* liefert { val, kind:'deg'|'bool'|'frac', target, label, tip(dir) } */
+/* liefert { val, kind:'deg'|'bool'|'frac', target, label, geo, short } */
 function measure(a, spec){
   const [m, tRaw] = spec;
   const parts = m.split(':');
   const type = parts[0], role = parts[1];
   const dir = a.dir;
   const trunkOk = okAll(a.hipM, a.shM);
-  let val = null, kind = 'deg', target = parseTarget(tRaw), label = '', tip = () => '', geo = null, short = '';
+  let val = null, kind = 'deg', target = parseTarget(tRaw), label = '', geo = null, short = '';
   const H = (p, len) => ({ x: p.x + dir * len, y: p.y });   // waagerechter Bezugspunkt nach vorne
 
   if (type === 'rumpf'){
@@ -1341,7 +1343,6 @@ function measure(a, spec){
       geo = { segs:[[a.hipM, a.shM]], refs:[[a.hipM, H(a.hipM, dist(a.hipM, a.shM) * 0.8)]], at:{ x:(a.hipM.x + a.shM.x) / 2, y:(a.hipM.y + a.shM.y) / 2 }, side:-dir,
         ghost:{ type:'horiz', base:a.hipM, moving:a.shM, sx: Math.sign(a.shM.x - a.hipM.x) || dir } };
     }
-    tip = d => d > 0 ? 'Oberkörper weiter nach vorne beugen – mach dich kleiner!' : 'Nicht so tief abknicken – Bauch fest und Brust etwas hoch!';
   }
   else if (type === 'knie' || type === 'streck'){
     const leg = legOf(a, role);
@@ -1350,8 +1351,6 @@ function measure(a, spec){
     short = type === 'streck' ? 'Streckung' : 'Knie';
     if (leg && leg.angle != null){ val = leg.angle; geo = { segs:[[leg.hip, leg.knee], [leg.knee, leg.ank]], at:leg.knee,
       ghost:{ type:'joint', pivot:leg.knee, fixed:leg.hip, moving:leg.ank } }; }
-    tip = d => type === 'streck' ? 'Drück dich ganz lang ab – Bein bis zum Ende strecken!'
-                                 : (d > 0 ? 'Knie mehr beugen – wie eine Sprungfeder!' : 'Nicht ganz so tief in die Knie – bleib etwas höher.');
   }
   else if (type === 'us'){
     const leg = legOf(a, role);
@@ -1361,14 +1360,12 @@ function measure(a, spec){
       geo = { segs:[[leg.ank, leg.knee]], refs:[[leg.ank, H(leg.ank, dist(leg.ank, leg.knee) * 0.7)]], at:{ x:(leg.ank.x + leg.knee.x) / 2, y:(leg.ank.y + leg.knee.y) / 2 },
         ghost:{ type:'horiz', base:leg.ank, moving:leg.knee, sx:dir } };
     }
-    tip = d => d > 0 ? 'Knie weiter nach vorne über die Zehen schieben!' : 'Knie nicht ganz so weit nach vorne.';
   }
   else if (type === 'hf'){
     const leg = legOf(a, role);
     label = `Hüftwinkel ${ROLE_NAME[role]}`; short = 'Hüfte';
     if (leg && okAll(a.shM, leg.hip, leg.knee)){ val = angleAt(a.shM, leg.hip, leg.knee); geo = { segs:[[a.shM, leg.hip], [leg.hip, leg.knee]], at:leg.hip, side:-dir,
       ghost:{ type:'joint', pivot:leg.hip, fixed:a.shM, moving:leg.knee } }; }
-    tip = d => d > 0 ? 'Bein weiter nach vorne holen – großer Schritt!' : 'Oberkörper etwas aufrichten.';
   }
   else if (type === 'par'){
     const leg = legOf(a, role);
@@ -1382,21 +1379,18 @@ function measure(a, spec){
         ghost:{ type:'par', base:leg.ank, moving:leg.knee, from:a.hipM, to:a.shM } };
     }
     short = '∥';
-    tip = () => 'Oberkörper und Schienbein sollen parallel sein – wie zwei Stöcke nebeneinander!';
   }
   else if (type === 'ell'){
     const arm = armOf(a, role);
     label = `Ellbogenwinkel (${ARM_NAME[role]})`; short = 'Ellb.';
     if (okAll(arm.sh, arm.el, arm.wr)){ val = angleAt(arm.sh, arm.el, arm.wr); geo = { segs:[[arm.sh, arm.el], [arm.el, arm.wr]], at:arm.el,
       ghost:{ type:'joint', pivot:arm.el, fixed:arm.sh, moving:arm.wr } }; }
-    tip = d => d > 0 ? 'Ellbogen etwas mehr beugen.' : (target && target.min >= 150 ? 'Arme ganz lang nach hinten durchschieben!' : 'Ellbogen etwas mehr öffnen.');
   }
   else if (type === 'ar'){
     const arm = armOf(a, role);
     label = `Arm-Rumpf-Winkel (${ARM_NAME[role]})`; short = 'Arm-Rumpf';
     if (okAll(arm.sh, arm.el, arm.hip)){ val = angleAt(arm.el, arm.sh, arm.hip); geo = { segs:[[arm.hip, arm.sh], [arm.sh, arm.el]], at:arm.sh, side:-dir,
       ghost:{ type:'joint', pivot:arm.sh, fixed:arm.hip, moving:arm.el } }; }
-    tip = d => d > 0 ? 'Arme nicht ganz so weit vom Körper wegreißen.' : 'Arme weiter nach vorne oben holen!';
   }
   else if (type === 'hand'){
     const arm = armOf(a, role), lvl = parts[2], mode = parts[3];
@@ -1426,7 +1420,6 @@ function measure(a, spec){
                 ghost:{ type:'band', x0: arm.wr.x - bw, x1: arm.wr.x + bw, y0: yr[0], y1: yr[1] } };
       }
     }
-    tip = () => lvl === 'kopf' ? 'Führarm hoch – Hand über den Kopf!' : mode === 'below' ? 'Arme ganz nach unten hinten durchschieben!' : `Hände auf ${lvlTxt} bringen!`;
   }
   else if (type === 'gl' || type === 'kl'){
     const leg = legOf(a, role);
@@ -1445,7 +1438,6 @@ function measure(a, spec){
       }
     }
     short = type === 'gl' ? 'Gesäßlot' : 'Kopflot';
-    tip = () => type === 'gl' ? 'Po nach vorne über die Ferse – nicht nach hinten absitzen!' : 'Kopf über den Fuß – stell dich über deinen Ski!';
   }
   else if (type === 'os'){
     const leg = legOf(a, role);
@@ -1457,7 +1449,6 @@ function measure(a, spec){
       geo = { segs:[[leg.hip, leg.knee]], refs:[[leg.hip, { x: leg.hip.x, y: leg.knee.y }]], at:{ x:(leg.hip.x + leg.knee.x) / 2, y:(leg.hip.y + leg.knee.y) / 2 },
         ghost:{ type:'vert', base:leg.hip, moving:leg.knee } };
     }
-    tip = () => 'Oberschenkel senkrecht stellen – Knie genau unter die Hüfte!';
   }
   else if (type[0] === 'f' && type !== 'flot'){
     const sL = a.all[11], sR = a.all[12], hL = a.L.hip, hR = a.R.hip;
@@ -1473,7 +1464,6 @@ function measure(a, spec){
         val = lineTilt(p, q); const m = mid(p, q), w = dist(p, q);
         geo = { segs:[[p, q]], refs:[hseg(m, w * 1.2)], at:m, ghost:{ type:'seg', p0: hseg(m, w)[0], p1: hseg(m, w)[1] } };
       }
-      tip = () => type === 'fs' ? 'Schultern gerade halten – nicht zur Seite kippen!' : 'Hüfte gerade halten – nicht seitlich wegknicken!';
     }
     else if (type === 'fpar'){
       label = 'Schulter- und Hüftachse parallel'; short = 'Achsen ∥'; kind = 'diff';
@@ -1485,7 +1475,6 @@ function measure(a, spec){
         geo = { segs:[[sL, sR], [hL, hR]], at:mh,
                 ghost:{ type:'seg', p0:{ x: mh.x - Math.cos(a1) * w / 2, y: mh.y - Math.sin(a1) * w / 2 }, p1:{ x: mh.x + Math.cos(a1) * w / 2, y: mh.y + Math.sin(a1) * w / 2 } } };
       }
-      tip = () => 'Schultern und Hüfte sollen parallel bleiben – nicht verdrehen!';
     }
     else if (type === 'fseit'){
       label = 'Keine Seitneigung des Rumpfes'; short = 'Seitneigung';
@@ -1495,7 +1484,6 @@ function measure(a, spec){
         geo = { segs:[[a.hipM, a.shM]], refs:[[a.hipM, { x: a.hipM.x, y: a.hipM.y - len }]], at:{ x:(a.hipM.x + a.shM.x) / 2, y:(a.hipM.y + a.shM.y) / 2 },
                 ghost:{ type:'seg', p0:a.hipM, p1:{ x: a.hipM.x, y: a.hipM.y - len } } };
       }
-      tip = () => 'Oberkörper aufrecht über dem Ski – nicht zur Seite lehnen!';
     }
     else if (type === 'fbein'){
       const leg = legOf(a, role);
@@ -1504,7 +1492,6 @@ function measure(a, spec){
         val = 180 - angleAt(leg.hip, leg.knee, leg.ank);
         geo = { segs:[[leg.hip, leg.knee], [leg.knee, leg.ank]], at:leg.knee, ghost:{ type:'seg', p0:leg.hip, p1:leg.ank } };
       }
-      tip = () => 'Knie genau über dem Fuß halten – nicht nach innen knicken!';
     }
     else if (type === 'fkopf' || type === 'fksp'){
       const leg = legOf(a, role);
@@ -1517,7 +1504,6 @@ function measure(a, spec){
         geo = { refs:[[top, { x: top.x, y: leg.ank.y }]], segs:[], at:{ x: top.x, y: (top.y + leg.ank.y) / 2 },
                 ghost:{ type:'band', x0: leg.ank.x - 0.3 * sw, x1: leg.ank.x + 0.3 * sw, y0: top.y, y1: leg.ank.y } };
       }
-      tip = () => type === 'fkopf' ? 'Kopf über den Gleitski – Gewicht ganz rüberbringen!' : 'Mit der Hüfte ganz über den Gleitski schieben!';
     }
     else if (type === 'fhand'){
       kind = 'frac'; target = { min:0.8, max:1.4, txt:'schulterbreit' };
@@ -1528,7 +1514,6 @@ function measure(a, spec){
         const m = mid(wL, wR);
         geo = { segs:[[wL, wR]], at:m, ghost:{ type:'seg', p0:{ x: m.x - sw / 2, y: m.y }, p1:{ x: m.x + sw / 2, y: m.y } } };
       }
-      tip = d => d > 0 ? 'Hände etwas enger – etwa schulterbreit!' : 'Hände etwas weiter auseinander – schulterbreit!';
     }
   }
   else if (type === 'kv'){
@@ -1545,9 +1530,8 @@ function measure(a, spec){
               ghost:{ type:'band', x0: Math.min(xa, xb), x1: Math.max(xa, xb), y0: leg.knee.y - 0.15 * dist(leg.knee, leg.ank), y1: leg.ank.y } };
     }
     short = 'Knie/Vorfuß';
-    tip = () => 'Knie nach vorne schieben, bis es den Fuß verdeckt!';
   }
-  return { val, kind, target, label, tip, geo, short };
+  return { val, kind, target, label, geo, short };
 }
 
 function evaluate(a, spec){
@@ -1673,59 +1657,101 @@ syncTechUI();
 /* =========================================================
    Trainer-Box
    ========================================================= */
-const TIPS = {
-  gut: {
-    gut:     ['Mega! Knie schön gebeugt und Nase vorne – so sieht ein Profi aus! 🏆',
-              'Perfekte Rennposition! Genau so weitermachen! ⭐'],
-    mittel:  ['Super Kniebeugung! Jetzt noch die Nase etwas weiter vor. 👃➡️',
-              'Tolle Knie! Schieb deinen Bauchnabel noch ein kleines bisschen nach vorne.'],
-    wenig:   ['Klasse Knie! Aber du stehst noch zu gerade – bring die Nase über die Zehen!',
-              'Deine Knie sind spitze! Stell dir vor, du stupst mit der Nase einen Luftballon vor dir an. 🎈'],
-    unbekannt:['Super Kniebeugung! 💪 Weiter so!']
-  },
-  fast: {
-    gut:     ['Fast perfekt! Noch ein kleines bisschen tiefer in die Knie – deine Vorlage ist schon top! 👍'],
-    mittel:  ['Fast geschafft! Ein bisschen tiefer in die Knie und die Nase etwas weiter vor.'],
-    wenig:   ['Gleich hast du es! Knie noch etwas beugen und die Nase nach vorne – wie beim Losrennen! 🏃'],
-    unbekannt:['Fast perfekt! Noch ein kleines bisschen tiefer in die Knie.']
-  },
-  aufrecht: {
-    gut:     ['Schöne Vorlage! 👏 Jetzt noch die Knie mehr beugen – wie eine Sprungfeder!'],
-    mittel:  ['Mach dich klein wie ein Frosch 🐸: Knie beugen und Nase etwas weiter nach vorne!'],
-    wenig:   ['Du stehst noch wie ein Turm 🗼. Werde zum Rennauto: Knie beugen und Nase vor! 🏎️',
-              'Mach dich klein wie ein Frosch 🐸: Knie beugen und Nase nach vorne!'],
-    unbekannt:['Beug deine Knie mehr – als ob du dich auf einen unsichtbaren Hocker setzt! 🪑']
-  },
-  tief: {
-    gut:     ['Wow, ganz schön tief! 😮 Bleib ein bisschen höher – dann hast du mehr Kraft zum Abstoßen.'],
-    mittel:  ['Ganz schön tief! Etwas weniger in die Knie gehen und die Nase noch etwas nach vorne.'],
-    wenig:   ['Ganz schön tief! Etwas höher bleiben und die Nase nach vorne schieben.'],
-    unbekannt:['Wow, ganz schön tief! Ein bisschen höher bleiben gibt dir mehr Kraft.']
-  }
+/* Methodische Hinweise aus den DSV-Technikmanuals (sinngemäß, gekürzt), je Phase.
+   Jeder Hinweis: [Text, Kürzel der Messpunkte, zu denen er passt]. */
+const HINTS = {
+  s21: { src:'Skating 2:1', p:[
+    [['Blick nach vorn, Hände im Blick – der Führarm führt','hand ar'],['Ellbogen locker hängen lassen','ell'],['Arm-Rumpf- und Ellbogenwinkel öffnen → weiter Schritt','ar'],['Schulter- und Hüftachse parallel, kaum Oberkörperdrehung',''],['Schienbeine nahezu parallel','par'],['Fast gesprungen, explosiv abdrücken („schnelle Füße“) – KSP nach vorn oben, leicht fühlen','']],
+    [['Stöcke aktiv setzen und das Gewicht darauf verlagern','hand'],['Stöcke und FAS-Ski gleichzeitig setzen, Ski flach aufsetzen',''],['Bauch und Rumpf fest – keine Seitneigung, nicht nach vorn einsinken','rumpf'],['Knie über dem Vorfuß, Vorfußdruck auf dem FAS-Ski spüren','us kv kl']],
+    [['Rumpf fixieren → maximale Stockkraft, KSP bleibt über dem Gleitski','rumpf'],['Gleichmäßiger Druck auf die Stockspitzen',''],['FAS-Knie stabil über dem Vorfuß','knie us kv'],['Vorfußdruck spüren – nicht nach hinten absitzen','gl']],
+    [['NFAS-Ski aktiv nach vorn führen – mit jedem Schritt Raum gewinnen','hf us'],['Großer, aktiver Schritt, Hüfte nach vorn mitnehmen','rumpf'],['NFAS-Ski flach unter dem Körper aufsetzen','kl'],['Abdruckbein schnell verlassen, explosiv abdrücken („schnelle Füße“)','knie ell']],
+    [['Abdruck nach vorn oben – ganze Streckkette nutzen, Hüfte öffnen','streck rumpf'],['Gewichtsverlagerung auf das NFAS-Bein spüren','knie kl'],['Kontrolle: Das Knie verdeckt den Fuß','us kv par'],['Linie KSP–Mittelfuß im rechten Winkel zur Skikante','']]
+  ]},
+  s21arm: { src:'Skating 2:1 mit aktivem Armschwung', p:[
+    [['Blick nach vorn, Hände im Blick','hand ar'],['Ellbogen locker hängen lassen, Stöcke mit kleinem und Ringfinger bremsen',''],['Stabil über dem Gleitski stehen und „leicht“ fühlen','par kv'],['Druck auf dem Vorfuß spüren','us'],['Arm-, Rumpf- und Beinmuskulatur kurz lockern','']],
+    [['Stöcke aktiv und impulsartig setzen','ell'],['Bauch und Rumpf fest – „auf die Stöcke fallen“','rumpf par'],['Schulter und Ellbogen stabilisieren',''],['Knie über dem Vorfuß, Vorfußdruck spüren','knie us gl'],['Blick nach vorn unten','']],
+    [['Rumpf fest, Stütze bis zum Abdruckende halten','rumpf ell hand'],['Tiefste Position als Hocke spüren – Gelenke gebeugt wie eine gespannte Feder','us'],['Nicht nach hinten absitzen','gl'],['Abdruck durch Streckung in Hüfte, Knie und Sprunggelenk','']],
+    [['Kniachse „fixieren“ und tief bleiben','knie us'],['Arme locker nach hinten ausschwingen, dann Arm-/Stockschwung stoppen – entlastet den Gleitski','rumpf'],['Stabile Position über dem Gleitbein finden','kl']],
+    [['Gleitbein schnell über den Beinschluss nach vorn bringen und aktiv aufsetzen','knie us par'],['Arme gleichzeitig nach vorn oben beschleunigen','ar hand rumpf'],['Stabile Beinachsen','kl'],['Übung: kleine Gewichte oder Trinkflaschen in die Hände – verstärkt das Schwunggefühl','']],
+    [['Blick nach vorn, Hände im Blick','hand'],['Arme schnell nach vorn oben schwingen und aktiv abstoppen – entlastet den Ski','ar rumpf'],['Nach vorn oben streben, „leicht“ fühlen','knie us par kl']]
+  ]},
+  s21berg: { src:'Skating 2:1 am Berg gesprungen', p:[
+    [['Hände im Blick, Blick nach vorn unten – der Führarm muss auch führen','hand'],['Beide Ellbogen locker hängen lassen','ell ar'],['Weiter Schritt nach vorn','par'],['KSP nach vorn oben, leicht fühlen – springen, „schnelle Füße“','']],
+    [['Stöcke aktiv setzen, Druck aufbauen, über die Stöcke nach vorn ziehen','hand'],['Bauch und Rumpf fest – keine Seitneigung, nicht zu weit vorfallen',''],['FAS-Ski etwas kleiner ausstellen',''],['Bewegung weit und dem Gelände angepasst; Blick nach vorn unten','']],
+    [['Rumpf fixieren → maximale Stockkraft, KSP stabil über dem Gleitski','rumpf'],['Vorfußdruck spüren, nicht absitzen','kl us'],['Gleichmäßiger Druck auf die Stockspitzen',''],['FAS-Knie stabil über dem Vorfuß','knie kv']],
+    [['NFAS-Ski aktiv nach vorn führen und flach aufsetzen','hf par'],['Großer Schritt nach vorn, Hüfte mitnehmen','rumpf'],['Abdruckbein schnell verlassen, explosiv („schnelle Füße“)','ell'],['Spitzer Unterschenkelwinkel NFAS für den nächsten Abdruck','us']],
+    [['Abdruckbein voll strecken, Hüfte öffnen – ganze Streckkette','streck rumpf'],['Gewicht auf das NFAS-Bein verlagern','knie kl'],['Kontrolle: Das Knie verdeckt den Fuß','us kv par'],['Explosiv, fast gesprungen; höhere Frequenz hilft, den Abdruck rechtzeitig zu beenden','']]
+  ]},
+  s11eb: { src:'Skating 1:1 in der Ebene', p:[
+    [['Blick nach vorn, Hände im Blick','hand ar'],['KSP nach vorn oben, leicht fühlen','kv'],['Ellbogen locker hängen, mit kleinem und Ringfinger leicht bremsen',''],['Druck auf dem Fußballen (mind. 60:40 Ballen zu Ferse)','us'],['Abdruckbein locker auspendeln lassen','par']],
+    [['Stöcke aktiv und kräftig setzen, ersten Impuls spüren','ell hand'],['Oberkörpergewicht auf die Stöcke, Schulter und Ellbogen stabil','rumpf'],['Bauch und Rumpf fest','par'],['Vorfußdruck spüren','knie us gl'],['Blick wandert zu den Ski','']],
+    [['Rumpf fest, Gegenstütze halten','rumpf ell'],['Gleichmäßiger Druck auf die Stockspitzen',''],['KSP durch leichtes Beugen in Knie und Sprunggelenk absenken, dann abbremsen → Spannung aufbauen','knie us'],['Nicht absitzen, Vorfußdruck spüren','gl']],
+    [['Stockschub vor dem Beinabdruck beenden','ell hand'],['Hüfte nicht vorzeitig aufdrehen; Gleitski erst nach dem Stocklösen aufsetzen',''],['Nicht absitzen','gl kl rumpf'],['Gutes Timing: Abdruckbein beim Stocklösen noch deutlich gebeugt','knie us']],
+    [['Aktiv nach vorn oben streben','rumpf'],['Ganzen Fuß beim Beinabdruck belasten','us kv'],['Blick nach vorn, Schultern locker',''],['Ausbalancierte Gleitposition finden','par']]
+  ]},
+  s11an: { src:'Skating 1:1 am Anstieg', p:[
+    [['Kopf neutral, Schultern locker, Hände auf Augenhöhe im Blick','hand ar'],['Oberkörper leicht vor, Becken kippen – kein Hohlkreuz','par'],['Knie leicht gebeugt über dem Vorfuß','us kv'],['Ellbogen nah am Körper, Spielbein pendelt locker',''],['Ski plan, Fußballen belasten (mind. 60:40)','']],
+    [['Stöcke aktiv und kräftig setzen, Impuls spüren','ell hand'],['Oberkörpergewicht auf die Stöcke, Schulter und Ellbogen stabil','rumpf'],['Rumpf fest, Vorfußdruck spüren','gl knie us par'],['Blick wandert zu den Ski','']],
+    [['Gleichmäßiger Druck auf die Stockspitzen','ell'],['Rumpf fest, Stützbasis halten','rumpf'],['KSP durch Beugen in Knie und Sprunggelenk absenken, dann abbremsen → Spannung in der Beinmuskulatur','knie us'],['Nicht absitzen, Vorfußdruck spüren','gl']],
+    [['Stöcke vor dem Beinabdruck lösen, Rumpf fest','ell hand rumpf'],['Hüfte nicht vorzeitig aufdrehen; Gleitbein erst nach dem Stocklösen aufsetzen',''],['Reihenfolge spüren: erst Stockschub, dann Beinabdruck','knie'],['Nicht absitzen','gl kl us']],
+    [['Ganzen Fuß beim Beinabdruck belasten','us kv'],['Aktiv nach vorn oben streben, Schultern locker','rumpf par'],['Blick nach vorn, ausbalancierte Gleitposition finden','']]
+  ]},
+  diag: { src:'Diagonalschritt', p:[
+    [['Blick nach vorn, Hand im Blick','hand ar'],['Vorderen Ellbogen locker hängen lassen','ell'],['Über dem Gleitski stehen und leicht fühlen','gl par'],['Gleitbein nicht strecken','knie hf us'],['Vorfußdruck spüren','']],
+    [['Stock aktiv und impulsartig setzen, Druck aufbauen','ar ell'],['Aufrechte, stolze Haltung','hf'],['Schulter und Ellbogen stabilisieren',''],['Nicht absitzen, Vorfußdruck spüren','knie'],['Blick nach vorn, Hand im Blick','']],
+    [['Konstanter Druck auf dem Stock','ell ar'],['Bauch und Rumpf fest, Hüfte hoch','hf'],['„Auf den Ski fallen“ – Körpergewicht auf den Ski','knie us'],['Blick nach vorn','']],
+    [['Druck auf dem Stock halten','ell'],['Schwungarm aktiv nach vorn oben','ar'],['Rumpf fest, Hüftposition stabil','hf os'],['Vorfußdruck spüren','knie us'],['Schwungski ruhig auf Höhe des Abdruckskis aufsetzen','']],
+    [['Schwungarm nach vorn oben schwingen und abstoppen','ar ell'],['Rumpf fest, Hüfte hoch','hf'],['Explosiv aus dem Vorfuß abdrücken','knie'],['Vorfußdruck auf dem Gleitbein spüren',''],['Blick nach vorn','']]
+  ]},
+  dsEb: { src:'Doppelstockschub in der Ebene', p:[
+    [['Blick nach vorn, Hände im Blick','hand ar'],['Ellbogen locker nach unten hängen lassen',''],['Stöcke mit kleinem und Ringfinger bremsen',''],['KSP nach vorn oben, „leicht“ fühlen','os us kv']],
+    [['„Auf die Stöcke fallen“, Stöcke aktiv vor der Bindung setzen','ell ar hand rumpf'],['Bauch und Rumpf fest, Schultergelenk stabilisieren',''],['Druck auf den Fußballen spüren','gl knie us'],['Blick nach vorn leicht unten','']],
+    [['Gleichmäßiger Druck auf die Stockspitzen','ell'],['Bauchmuskeln fest – Gegenstütze halten','rumpf'],['Druck auf den Fußballen','gl knie us'],['Blick zu den Skispitzen','']],
+    [['Hände nach hinten unten „wegpeitschen“','ell hand'],['Bewusst warten, bis der Stockschub endet – erst dann aufrichten','rumpf'],['Nicht auf die Fersen absitzen','gl us kv'],['Bauch fest, Blick zu den Skispitzen','']],
+    [['Aktiv nach vorn oben streben','rumpf'],['Druck auf den Fußballen','gl us'],['Stöcke greifen',''],['Blick nach vorn','']]
+  ]},
+  dsAn: { src:'Doppelstockschub am Anstieg', p:[
+    [['Blick nach vorn, Hände im Blick','hand ar'],['Ellbogen locker nach unten hängen lassen',''],['Stöcke mit kleinem und Ringfinger bremsen',''],['Nach vorn oben streben, leicht fühlen – Bauch und Rumpf fest','os us kv']],
+    [['„Auf die Stöcke fallen“, Stöcke aktiv setzen','ell ar hand rumpf par'],['Bauch und Rumpf fest, Schultergelenk stabil',''],['Druck über dem Vorfuß spüren','knie us'],['Blick nach vorn unten','']],
+    [['Gleichmäßiger Druck auf die Stockspitzen','ell'],['Bauchmuskeln fest – Gegenstütze halten','rumpf'],['Druck über dem Vorfuß','gl knie us'],['Blick zu den Skispitzen','']],
+    [['Hände nach hinten unten werfen','ell hand'],['Bewusst warten, bis der Stockschub endet – erst dann aufrichten','rumpf'],['Bauch fest, Druck über dem Vorfuß','gl us kv'],['Blick zu den Skispitzen','']],
+    [['Aktiv nach vorn oben streben','rumpf hand'],['Druck über dem Vorfuß','gl us'],['Stöcke greifen',''],['Blick nach vorn','']]
+  ]},
+  dsZw: { src:'Doppelstockschub mit Zwischenschritt', p:[
+    [['Blick nach vorn, Hände auf Augenhöhe im Blick','hand ar'],['Ellbogen locker hängen, mit kleinem und Ringfinger bremsen',''],['Nach vorn oben strecken, leicht fühlen – Bauch und Rumpf fest','hf knie'],['Oberkörper und Oberschenkel des Abdruckbeins in einer Linie','']],
+    [['„Auf die Stöcke fallen“, Stöcke aktiv vor der Bindung setzen','ell hand'],['Bauch und Rumpf fest, Schultergelenk stabil',''],['Druck auf den Fußballen','gl knie us hf'],['Blick nach vorn unten','']],
+    [['Gleichmäßiger Druck auf die Stockspitzen','ell rumpf'],['Abdruckbein aktiv nach vorn auf Höhe des Gleitbeins schwingen – ohne „Klatschen“ aufsetzen','knie'],['Nicht absitzen, Gesäßlot nah an der Ferse','gl us'],['Blick zu den Skispitzen','']],
+    [['Arme gestreckt, Blick zu den Skispitzen','ell hand'],['Bauch und Rumpf fest','hf'],['Nicht absitzen, Druck auf den Fußballen','knie us']],
+    [['Arme nach vorn oben schwingen',''],['Hüfte und Oberkörper stabil und aufrecht','hf'],['Abdruckfuß etwa eine Fußlänge vor dem Gleitfuß','knie'],['Druckpunkt bewusst vor dem Körper nehmen','']],
+    [['Hüfte „nach vorn oben“ schieben','hf'],['Explosiv abdrücken, den Abdruck aber früh beenden','knie'],['Hände im Blick, Ellbogen locker','ell ar hand'],['Vorfußdruck auf dem Gleitbein spüren','us']]
+  ]},
+  front: { src:'Skating 2:1 und Doppelstockschub in der Ebene (Hinweise zu Achsen und Skistellung)', p:[
+    [['Schulter- und Hüftachse parallel und in Gleitrichtung','fs fh fpar'],['Bauch und Rumpf fest – keine Seitneigung','fseit'],['Beinachsen stabil','fbein'],['Gleitski flach unter dem Körper aufsetzen; FAS-Ski etwas kleiner ausstellen',''],['Linie KSP–Mittelfuß im rechten Winkel zur Skikante','fkopf fksp']],
+    [['Hände schulterbreit, Stöcke parallel','fhand'],['Bauch und Rumpf fest – keine Seitneigung','fseit fs fh fpar'],['Ski plan und parallel (klassisch)','fbein'],['Stöcke vor der Bindung setzen','']]
+  ]}
 };
-function kneeCat(a){
-  if (a < CFG.KNIE_GUT_MIN) return 'tief';
-  if (a <= CFG.KNIE_GUT_MAX) return 'gut';
-  if (a <= CFG.KNIE_AUFRECHT) return 'fast';
-  return 'aufrecht';
+
+function phaseHints(){
+  const H = HINTS[techMode];
+  return H ? { src: H.src, list: H.p[Math.min(techPhase, H.p.length - 1)] || [] } : null;
 }
-function leanCat(l){
-  if (l == null) return 'unbekannt';
-  if (l >= CFG.VORLAGE_GUT) return 'gut';
-  if (l >= CFG.VORLAGE_OK) return 'mittel';
-  return 'wenig';
-}
-function setTrainer(kind, tip, measured){
+function setTrainer(kind, tip, measured, hints = null, src = ''){
   $('trainer').className = 'card trainer ' + (kind || '');
   $('tip').textContent = tip;
   $('measured').textContent = measured || '';
+  const ul = $('hintList');
+  ul.innerHTML = hints && hints.length ? hints.map(h => `<li>${esc(h)}</li>`).join('') : '';
+  ul.classList.toggle('hidden', !(hints && hints.length));
+  $('hintSrc').textContent = src;
 }
 function updateTrainer(){
   const a = analysis;
   if (currentTech()){
-    const tr = techResults();
+    const tr = techResults(), ph = phaseHints();
+    const src = ph ? `Quelle: DSV-Technikmanual ${ph.src}, Methodische Hinweise Phase ${techPhase + 1} (sinngemäß, gekürzt)` : '';
+    const all = ph ? ph.list.map(h => h[0]) : [];
     if (!tr || tr.res.every(r => r.st === 'na')){
-      setTrainer('warn', `Ich kann dich gerade nicht gut erkennen. 🙈 Filme ${currentTech().front ? 'genau von vorne oder hinten' : 'von der Seite'} – mit dem ganzen Körper von Kopf bis Ski im Bild!`, '');
+      setTrainer('warn', `Person nicht gut erkannt – ${currentTech().front ? 'genau von vorne oder hinten' : 'von der Seite'} filmen, ganzer Körper von Kopf bis Ski im Bild.`, '', all, src);
       return;
     }
     const measured = tr.res.filter(r => r.st !== 'na');
@@ -1733,34 +1759,33 @@ function updateTrainer(){
     const bad = tr.res.find(r => r.st === 'bad') || tr.res.find(r => r.st === 'near');
     const info = `Phase ${techPhase + 1} (${tr.P.name}): ${good} von ${measured.length} Messpunkten im Soll`;
     if (!bad){
-      const praise = ['Super! In dieser Phase passt alles, was ich messen kann! 🏆', 'Mega – genau wie im Lehrbuch! ⭐', 'Klasse Position! Weiter so! 💪'];
-      setTrainer('good', praise[Math.floor(video.currentTime * 7) % praise.length], info);
-    } else {
-      const lead = good >= measured.length / 2 ? 'Schon richtig gut! ' : '';
-      setTrainer(bad.st === 'near' ? 'ok' : 'warn', lead + bad.tip(bad.d), info);
+      setTrainer('good', ph && ph.list.length ? ph.list[0][0] : 'Alle messbaren Punkte im Soll.', info + ' ✓', all.slice(1), src);
+      return;
     }
+    const idx = tr.res.indexOf(bad), type = tr.P.checks[idx][0].split(':')[0];
+    let main = ph ? ph.list.find(h => h[1].split(' ').includes(type)) : null;
+    if (!main && ph && ph.list.length) main = ph.list[0];
+    const dev = `Abweichung: ${idx + 1}. ${bad.label} – ${bad.ist}${bad.target && bad.target.txt ? ' (Soll ' + bad.target.txt + ')' : ''}`;
+    setTrainer(bad.st === 'near' ? 'ok' : 'warn', main ? main[0] : dev, `${dev} · ${info}`,
+               all.filter(t => !main || t !== main[0]), src);
     return;
   }
   if (!a || a.frontKnee == null){
-    setTrainer('warn', 'Ich kann dich gerade nicht gut erkennen. 🙈 Filme von der Seite – mit dem ganzen Körper von Kopf bis Ski im Bild!', '');
+    setTrainer('warn', 'Person nicht gut erkannt – von der Seite filmen, ganzer Körper von Kopf bis Ski im Bild.', '');
     return;
   }
-  const k = kneeCat(a.frontKnee), l = leanCat(a.lean);
-  const list = TIPS[k][l];
-  const tip = list[Math.floor(video.currentTime * 7) % list.length];
-  const kind = (k === 'gut' && (l === 'gut' || l === 'unbekannt')) ? 'good' : (k === 'fast' ? 'ok' : 'warn');
   const measured = `Gemessen (vorderes Bein): Kniewinkel ${Math.round(a.frontKnee)}°` +
-                   (a.lean != null ? ` · Körpervorlage ${Math.round(a.lean)}°` : ' · Körpervorlage nicht messbar');
-  setTrainer(kind, tip, measured);
+                   (a.lean != null ? ` · Körpervorlage ${Math.round(a.lean)}°` : '');
+  setTrainer('', 'Im Basis-Modus gibt es keine Hinweise aus den Manuals. Wähle oben eine Technik und Phase – dann erscheinen hier die Methodischen Hinweise des DSV.', measured);
 }
 function handleTip(){
   if (!tipPending || isPlaying() || video.seeking || !video.videoWidth) return;
   if (!skeletonOn){
-    setTrainer('', 'Schalte das 🦴 Skelett ein, dann kann ich dir einen Tipp geben!', '');
+    setTrainer('', 'Schalte das 🦴 Skelett ein, damit gemessen werden kann.', '');
     tipPending = false; return;
   }
   if (!poseLandmarker){
-    if (mpLoading) setTrainer('', '⏳ Die KI wird noch geladen … gleich gibt es deinen Tipp!', '');
+    if (mpLoading) setTrainer('', '⏳ Die KI wird noch geladen …', '');
     return;
   }
   updateTrainer();
