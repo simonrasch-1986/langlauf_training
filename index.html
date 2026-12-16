@@ -91,7 +91,7 @@
   .chips button{min-height:48px;font-size:.92rem;padding:8px 10px}
   .axisnote{font-size:.82rem;color:var(--muted);font-weight:700;margin:2px 2px 12px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-  #phaseRow button{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
+  .chips button{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;min-width:0}
   .techcard h3{margin:0 0 8px;font-size:1.05rem}
   .chk{display:grid;grid-template-columns:1.6rem 1fr auto auto;gap:4px 10px;align-items:baseline;font-weight:700;font-size:.95rem}
   .chk .soll{color:var(--muted);font-size:.85rem;text-align:right}
@@ -177,9 +177,16 @@
           <button data-rate="0.25" aria-pressed="false">25 %</button>
           <button data-rate="0.1" aria-pressed="false">10 %</button>
         </div>
-        <div class="label">Technik</div>
-        <div class="chips" id="techRow">
-          <button data-tech="klassisch">Klassisch (Basis)</button>
+        <div class="label">Technik – Klassisch</div>
+        <div class="chips techrow">
+          <button data-tech="klassisch">Basis (Knie &amp; Vorlage)</button>
+          <button data-tech="diag">Diagonal&shy;schritt</button>
+          <button data-tech="dsEb">Doppelstock Ebene</button>
+          <button data-tech="dsAn">Doppelstock Anstieg</button>
+          <button data-tech="dsZw">Doppelstock mit Zwischen&shy;schritt</button>
+        </div>
+        <div class="label">Technik – Skating</div>
+        <div class="chips techrow">
           <button data-tech="s21">Skating 2:1</button>
           <button data-tech="s21arm">2:1 aktiver Armschwung</button>
           <button data-tech="s21berg">2:1 am Berg gesprungen</button>
@@ -207,17 +214,19 @@
           <button id="clearBtn">🗑 Linien löschen</button>
         </div>
 
-        <div class="label">Winkel anzeigen</div>
-        <div class="chips" id="axisRow">
-          <button data-axis="knie">Kniewinkel</button>
-          <button data-axis="huefte">Hüftwinkel</button>
-          <button data-axis="rumpf">Rumpf</button>
-          <button data-axis="schien">Schienbein</button>
-          <button data-axis="koerper">Körperlinie</button>
-          <button data-axis="vorlage">Soll-Linie</button>
-          <button id="rateBtn">🎨 Farb-Bewertung</button>
+        <div id="axisBox">
+          <div class="label">Winkel anzeigen (Basis-Modus)</div>
+          <div class="chips" id="axisRow">
+            <button data-axis="knie">Kniewinkel</button>
+            <button data-axis="huefte">Hüftwinkel</button>
+            <button data-axis="rumpf">Rumpfwinkel</button>
+            <button data-axis="schien">Unterschenkel&shy;winkel</button>
+            <button data-axis="vorlage">Soll-Linie</button>
+            <button id="rateBtn">🎨 Farb-Bewertung</button>
+          </div>
+          <p class="axisnote">Wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Knie- und Hüftwinkel am vorderen Bein. Die Soll-Linie (Nase vor dem Knöchel) ist eine einfache Hilfe für die Körpervorlage.</p>
         </div>
-        <p class="axisnote">Rumpf, Schienbein und Körperlinie = Neigung zur Senkrechten (+ nach vorne, − nach hinten). Körperlinie = vorderer Knöchel → Schulter.</p>
+        <p id="techHint" class="axisnote hidden">Im Technik-Modus zeigt das Video automatisch die Winkel der gewählten Phase – nummeriert wie in der Checkliste und gleich eingefärbt (grün ✓, gelb ≈, orange ✗).</p>
 
         <div id="trainer" class="card trainer">
           <h2>🧑‍🏫 Trainer-Tipp</h2>
@@ -765,9 +774,11 @@ function analyze(lm){
   const shM = best(P(11), P(12)), hipM = best(L.hip, R.hip);
   const tilt = (base, top) => (base && top && base.ok && top.ok && base.y - top.y > 1)
     ? Math.atan2((top.x - base.x) * dir, base.y - top.y) * 180 / Math.PI : null;
-  const rumpf   = tilt(hipM, shM);
-  const schien  = front ? tilt(front.ank, front.knee) : null;
-  const koerper = front ? tilt(front.ank, shM) : null;
+  const rumpf   = (hipM.ok && shM.ok && hipM.y > shM.y)
+    ? Math.atan2(hipM.y - shM.y, Math.abs(shM.x - hipM.x)) * 180 / Math.PI : null;          // zur Waagerechten
+  const schien  = (front && front.ank.ok && front.knee.ok && front.ank.y > front.knee.y)
+    ? Math.atan2(front.ank.y - front.knee.y, (front.knee.x - front.ank.x) * dir) * 180 / Math.PI : null;  // zum Boden
+  const koerper = null;
   const huefte  = (front && shM.ok && front.hip.ok && front.knee.ok) ? angleAt(shM, front.hip, front.knee) : null;
 
   const all = lm.map((_, i) => ({ ...P(i), v: lm[i].visibility || 0 }));
@@ -825,13 +836,19 @@ function dot(p, rad, fill){
   ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
 }
-function pill(text, x, y, color, size, alignLeft = true){
+function pill(text, x, y, color, size, alignLeft = true, placed = null){
   ctx.font = `800 ${size}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
   const w = ctx.measureText(text).width + size * 0.9, h = size * 1.5;
   const cw = stage.clientWidth, ch = stage.clientHeight;
   let bx = alignLeft ? x : x - w;
   bx = Math.max(4, Math.min(cw - w - 4, bx));
-  const by = Math.max(4, Math.min(ch - h - 4, y - h / 2));
+  let by = Math.max(4, Math.min(ch - h - 4, y - h / 2));
+  if (placed){
+    const hit = (yy) => placed.some(p => bx < p.x + p.w && bx + w > p.x && yy < p.y + p.h + 2 && yy + h + 2 > p.y);
+    const y0 = by, clampY = v => Math.max(4, Math.min(ch - h - 4, v));
+    for (let k = 1; k <= 8 && hit(by); k++) by = clampY(y0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * (h + 3));
+    placed.push({ x:bx, y:by, w, h });
+  }
   ctx.fillStyle = 'rgba(0,0,0,.82)';
   ctx.beginPath();
   if (ctx.roundRect) ctx.roundRect(bx, by, w, h, h / 2); else ctx.rect(bx, by, w, h);
@@ -849,7 +866,7 @@ function drawSkeleton(r){
   const vis = i => !hasVis || lm[i].visibility >= CFG.MIN_SICHT;
 
   // Soll-Linie vom vorderen Knöchel senkrecht nach oben
-  if (a && a.front && axesOn.has('vorlage')){
+  if (a && a.front && axesOn.has('vorlage') && !currentTech()){
     const ank = toCanvasPx(a.front.ank, r);
     const col = leanColor(a.lean);
     ctx.save();
@@ -869,36 +886,40 @@ function drawSkeleton(r){
     ctx.restore();
   }
 
-  // Skelett-Linien
+  // Skelett-Linien (im Technik-Modus dezent weiß, damit die Prüfwinkel herausstechen)
+  const skCol = currentTech() ? 'rgba(255,255,255,.8)' : NEON;
+  const skW = currentTech() ? Math.max(2, lw - 1.5) : lw;
   for (const [i, j] of CONN){
-    if (vis(i) && vis(j)) glowLine(pts[i], pts[j], NEON, lw);
+    if (vis(i) && vis(j)) glowLine(pts[i], pts[j], skCol, skW);
   }
   // Gelenkpunkte
-  for (const i of KEYPTS) if (vis(i)) dot(pts[i], lw + 2.5, NEON);
+  for (const i of KEYPTS) if (vis(i)) dot(pts[i], skW + 2, skCol);
 
-  // Körperachsen mit Neigungswinkel
+  // Technik-Modus: nur die Winkel der gewählten Phase
+  if (currentTech()){ drawTechOverlay(r, lw); return; }
+
+  // Basis: Rumpf- und Unterschenkelwinkel wie im Manual (mit waagerechter Bezugslinie)
+  const placed = [];
   if (a){
     const fs = Math.max(13, Math.min(22, SZ() / 28));
     const side = a.dir > 0 ? 1 : -1;
     const axis = (base, top, label, val) => {
       if (val == null) return;
       const b = toCanvasPx(base, r), t = toCanvasPx(top, r);
-      const len = Math.hypot(t.x - b.x, t.y - b.y);
+      const len = Math.hypot(t.x - b.x, t.y - b.y) * 0.8;
       ctx.save();
       ctx.setLineDash([6, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,.9)';
-      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x, b.y - len); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + side * len, b.y); ctx.stroke();
       ctx.restore();
       glowLine(b, t, AXIS, lw + 1.5);
       dot(b, lw + 1.5, AXIS); dot(t, lw + 1.5, AXIS);
-      const sign = Math.round(val) > 0 ? '+' : '';
-      pill(`${label} ${sign}${Math.round(val)}°`, (b.x + t.x) / 2 + side * (fs * 0.8), (b.y + t.y) / 2, AXIS, fs, side > 0);
+      pill(`${label} ${Math.round(val)}°`, (b.x + t.x) / 2 - side * (fs * 0.8), (b.y + t.y) / 2, AXIS, fs, side < 0, placed);
     };
     if (axesOn.has('rumpf'))   axis(a.hipM, a.shM, 'Rumpf', a.rumpf);
-    if (axesOn.has('schien') && a.front)  axis(a.front.ank, a.front.knee, 'Schienbein', a.schien);
-    if (axesOn.has('koerper') && a.front) axis(a.front.ank, a.shM, 'Körperlinie', a.koerper);
+    if (axesOn.has('schien') && a.front)  axis(a.front.ank, a.front.knee, 'Unterschenkel', a.schien);
     if (axesOn.has('huefte') && a.huefte != null){
       const h = toCanvasPx(a.front.hip, r);
-      pill(`Hüfte ${Math.round(a.huefte)}°`, h.x - side * (fs * 0.9 + lw), h.y, AXIS, fs, side < 0);
+      pill(`Hüfte ${Math.round(a.huefte)}°`, h.x - side * (fs * 0.9 + lw), h.y, AXIS, fs, side < 0, placed);
       dot(h, lw + 3, AXIS);
     }
   }
@@ -912,10 +933,38 @@ function drawSkeleton(r){
       const isFront = s === a.front;
       const txt = `${Math.round(s.angle)}°${isFront ? ' vorne' : ''}`;
       const off = (fs * 0.9 + lw) * (a.dir > 0 ? -1 : 1);   // auf die Rückseite des Knies
-      pill(txt, k.x + off, k.y, kneeColor(s.angle), isFront ? fs : fs * 0.8, off > 0);
+      pill(txt, k.x + off, k.y, kneeColor(s.angle), isFront ? fs : fs * 0.8, off > 0, placed);
       dot(k, lw + 3.5, kneeColor(s.angle));
     }
   }
+}
+
+const ST_COL = { ok: NEON, near: YELLOW, bad: ORANGE };
+function drawTechOverlay(r, lw){
+  const tr = techResults();
+  if (!tr) return;
+  const fs = Math.max(13, Math.min(20, SZ() / 30));
+  const placed = [];
+  const side = analysis.dir > 0 ? 1 : -1;
+  // erst Linien, dann Beschriftungen
+  tr.res.forEach(res => {
+    if (res.val == null || !res.geo) return;
+    const col = ST_COL[res.st] || WHITE;
+    (res.geo.refs || []).forEach(([p, q]) => {
+      const a = toCanvasPx(p, r), b = toCanvasPx(q, r);
+      ctx.save(); ctx.setLineDash([6, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,.9)';
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+    });
+    (res.geo.segs || []).forEach(([p, q]) => glowLine(toCanvasPx(p, r), toCanvasPx(q, r), col, lw + 1));
+    if (res.geo.at) dot(toCanvasPx(res.geo.at, r), lw + 2.5, col);
+  });
+  tr.res.forEach((res, i) => {
+    if (res.val == null || !res.geo || !res.geo.at) return;
+    const col = ST_COL[res.st] || WHITE;
+    const at = toCanvasPx(res.geo.at, r);
+    const right = (res.geo.side || side) > 0;
+    pill(`${i + 1} ${res.short} ${res.ist}`, at.x + (right ? 1 : -1) * (fs * 0.9 + lw), at.y, col, fs, right, placed);
+  });
 }
 
 function drawUserLines(r){
@@ -945,14 +994,19 @@ function updateInfobox(){
   }
   const row = (label, val, col) =>
     `<div>${label}: <span class="v" style="color:${col}">${val == null ? '–' : Math.round(val) + '°'}</span></div>`;
-  const tilt = v => v == null ? '–' : (Math.round(v) > 0 ? '+' : '') + Math.round(v) + '°';
-  const trow = (label, val) => `<div>${label}: <span class="v" style="color:${AXIS}">${tilt(val)}</span></div>`;
+  if (currentTech()){
+    const tr = techResults(), T = currentTech();
+    const m = tr ? tr.res.filter(x => x.st !== 'na') : [];
+    const ok = m.filter(x => x.st === 'ok').length;
+    infobox.innerHTML = `<div>${esc(T.name)}</div><div>Phase ${techPhase + 1}: ${esc(T.phases[techPhase].name)}</div>` +
+      `<div>Im Soll: <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok} / ${m.length}</span></div>`;
+    return;
+  }
   let h = '';
   if (axesOn.has('knie'))    h += row('Knie vorne', a.frontKnee, kneeColor(a.frontKnee)) + row('Knie hinten', a.backKnee, kneeColor(a.backKnee));
-  if (axesOn.has('huefte'))  h += `<div>Hüfte: <span class="v" style="color:${AXIS}">${a.huefte == null ? '–' : Math.round(a.huefte) + '°'}</span></div>`;
-  if (axesOn.has('rumpf'))   h += trow('Rumpf', a.rumpf);
-  if (axesOn.has('schien'))  h += trow('Schienbein', a.schien);
-  if (axesOn.has('koerper')) h += trow('Körperlinie', a.koerper);
+  if (axesOn.has('huefte'))  h += row('Hüftwinkel', a.huefte, AXIS);
+  if (axesOn.has('rumpf'))   h += row('Rumpfwinkel', a.rumpf, AXIS);
+  if (axesOn.has('schien'))  h += row('Unterschenkel', a.schien, AXIS);
   if (axesOn.has('vorlage')) h += row('Vorlage', a.lean, leanColor(a.lean));
   infobox.innerHTML = h || 'Keine Winkel gewählt';
 }
@@ -1102,6 +1156,96 @@ const TECH = {
   ]}
 };
 
+/* Klassische Techniken. Optionales 3. Element = eigene Beschriftung.
+   Diagonal: gewählte Seite = Abdruckarm in Phase 1 → FA = Abdruckarm, NFA = Schwungarm,
+   NFAS = Bein gegenüber (Gleitbein in Phase 1–2, danach Abdruckbein), FAS = Bein gleiche Seite (Schwungbein, ab Phase 4 Gleitbein).
+   Doppelstock mit Zwischenschritt: GL = vorderes, AB = hinteres Bein (Beschriftung je Phase). */
+Object.assign(TECH, {
+  diag: { name:'Diagonalschritt', side:'Abdruckarm in Phase 1', phases:[
+    { name:'Ausgangsposition', checks:[
+        ['ar:FA','80-100','Arm-Rumpf-Winkel Abdruckarm'], ['ell:FA','80-100','Ellbogenwinkel Abdruckarm'], ['hand:FA:auge:at','','Abdruckarm-Hand auf Augenhöhe'],
+        ['ar:NFA','ca45','Arm-Rumpf-Winkel Schwungarm'], ['rumpf','ca70'],
+        ['hf:NFAS','120-130','Hüftwinkel Gleitbein'], ['knie:NFAS','120-130','Kniewinkel Gleitbein'], ['us:NFAS','ca70','Unterschenkelwinkel Gleitbein'],
+        ['par:NFAS','','Rumpf ∥ Unterschenkel Gleitbein'], ['gl:NFAS','','Hüftlot über Ferse Gleitbein'],
+        ['hf:FAS','>174','Hüftwinkel Schwungbein'], ['knie:FAS','ca150','Kniewinkel Schwungbein']],
+      self:['Stock nahezu senkrecht','Ellbogen nah am Körper, vorderer Ellbogen locker','Keine Gleitbeinstreckung'] },
+    { name:'Stocksetzen', checks:[
+        ['ar:FA','>70','Arm-Rumpf-Winkel Abdruckarm'], ['ell:FA','ca90','Ellbogenwinkel Abdruckarm'], ['ar:NFA','<50','Arm-Rumpf-Winkel Schwungarm'],
+        ['hf:NFAS','120-130','Hüftwinkel Gleitbein'], ['knie:NFAS','130-140','Kniewinkel Gleitbein'],
+        ['hf:FAS','>170','Hüftwinkel Schwungbein'], ['knie:FAS','>140','Kniewinkel Schwungbein']],
+      self:['Stockwinkel unter 90°, Stock aktiv und impulsartig setzen','Stabile, hohe Hüfte – stolz und aufrecht','Nicht nach hinten absitzen'] },
+    { name:'Druckpunkt nehmen', checks:[
+        ['ell:FA','>90','Ellbogenwinkel Abdruckarm'], ['ar:NFA','<20','Arm-Rumpf-Winkel Schwungarm'], ['ell:NFA','>130','Ellbogenwinkel Schwungarm'],
+        ['hf:NFAS','ca120','Hüftwinkel Abdruckbein'], ['knie:NFAS','130-140','Kniewinkel Abdruckbein'], ['us:NFAS','<80','Unterschenkelwinkel Abdruckbein'],
+        ['hf:FAS','<150','Hüftwinkel Schwungbein'], ['knie:FAS','<120','Kniewinkel Schwungbein']],
+      self:['Stockwinkel ca. 45°, permanent Druck auf den Stock','Hohe Hüfte halten, Bauch fest','„Auf den Ski fallen“, Schwungbein nach vorn schieben'] },
+    { name:'Beinabdruck', checks:[
+        ['ell:FA','>120','Ellbogenwinkel Abdruckarm'], ['ar:NFA','ca45','Arm-Rumpf-Winkel Schwungarm'], ['ell:NFA','<110','Ellbogenwinkel Schwungarm'],
+        ['hf:NFAS','120-130','Hüftwinkel Abdruckbein'], ['knie:NFAS','<120','Kniewinkel Abdruckbein'], ['us:NFAS','45-60','Unterschenkelwinkel Abdruckbein'],
+        ['os:NFAS','<12','Oberschenkel Abdruckbein fast senkrecht'],
+        ['hf:FAS','120-130','Hüftwinkel Gleitbein'], ['knie:FAS','<120','Kniewinkel Gleitbein']],
+      self:['Beine auf gleicher Höhe','Stockwinkel ca. 40°, Druck auf dem Stock halten','Schwungarm aktiv nach vorn oben'] },
+    { name:'Ende Beinabdruck', checks:[
+        ['ar:FA','<40','Arm-Rumpf-Winkel Abdruckarm'], ['ell:FA','>165','Abdruckarm gestreckt'], ['ar:NFA','ca80','Arm-Rumpf-Winkel Schwungarm'], ['ell:NFA','ca90','Ellbogenwinkel Schwungarm'],
+        ['hf:NFAS','160-170','Hüftwinkel Abdruckbein'], ['knie:NFAS','ca150','Kniewinkel Abdruckbein'],
+        ['hf:FAS','120-130','Hüftwinkel Gleitbein'], ['knie:FAS','120-130','Kniewinkel Gleitbein']],
+      self:['Stockspitze hat den Schnee verlassen','Explosive Streckung in Hüfte, Knie und Fuß','Schwungarm nach vorn oben führen und abstoppen'] }
+  ]},
+  dsEb: { name:'Doppelstockschub in der Ebene', side:null, phases:[
+    { name:'Ausgangsposition', checks:[['hand:ARM:auge:above'],['ar:ARM','>85'],['os:GL','<12','Oberschenkel senkrecht'],['us:GL','<80','Unterschenkelwinkel'],['kv:GL','','Knie über Vorfuß']],
+      self:['Stockspitzen deutlich über dem Schnee','Ellbogen nah am Körper, zeigen nach unten','Becken kippen, kein Hohlkreuz','Plane, parallele Skistellung'] },
+    { name:'Stocksetzen', checks:[['ell:ARM','70-80'],['ar:ARM','>80'],['rumpf','50-60'],['gl:GL','','Gesäßlot nah an Ferse'],['knie:GL','>140','Kniewinkel'],['us:GL','<80','Unterschenkelwinkel'],['hand:ARM:auge:at','','Hände vor den Augen']],
+      self:['Stockwinkel unter 80°, Stöcke parallel zum Unterschenkel','Stock vor der Bindung einsetzen','Stöcke aktiv und impulsartig setzen'] },
+    { name:'Schieben', checks:[['ell:ARM','60-70'],['rumpf','40-50'],['knie:GL','ca130','Kniewinkel'],['us:GL','ca70','Unterschenkelwinkel'],['gl:GL','','Gesäßlot nah an Ferse']],
+      self:['Ellbogen nah am Stock','Knie über der Bindung','Kleinster Hüftwinkel wird hier erreicht'] },
+    { name:'Stocklösen', checks:[['rumpf','30-50'],['ell:ARM','>150','Arme gestreckt'],['hand:ARM:huefte:below','','Hände unter dem Gesäß'],['gl:GL','','Gesäßlot nah an Ferse'],['us:GL','ca80','Unterschenkelwinkel'],['kv:GL','','Knie über Vorfuß']],
+      self:['Oberkörper erst nach dem Stocklösen aufrichten','Nicht nach hinten absitzen'] },
+    { name:'Aufrichten', checks:[['rumpf','<70'],['gl:GL','','Gesäßlot nah an Ferse'],['us:GL','<85','Unterschenkelwinkel']],
+      self:['Stöcke annähernd waagerecht','Hände passieren die Oberschenkel','Aktiv nach vorn oben streben'] }
+  ]},
+  dsAn: { name:'Doppelstockschub am Anstieg', side:null, phases:[
+    { name:'Ausgangsposition', checks:[['hand:ARM:auge:at'],['ar:ARM','>60'],['os:GL','<12','Oberschenkel senkrecht'],['us:GL','<75','Unterschenkelwinkel'],['kv:GL','','Knie über Vorfuß']],
+      self:['Stockspitzen über dem Schnee','Ellbogen nah am Körper, hängen locker','Becken kippen, kein Hohlkreuz'] },
+    { name:'Stocksetzen', checks:[['ell:ARM','<70'],['ar:ARM','<70'],['rumpf','50-60'],['par:GL','','Rumpf ∥ Unterschenkel'],['knie:GL','>140','Kniewinkel'],['us:GL','<70','Unterschenkelwinkel'],['hand:ARM:auge:at','','Hände vor den Augen']],
+      self:['Gesäßlot vor der Ferse','Stockwinkel unter 80°, Stock vor der Bindung','Stöcke aktiv setzen, „auf die Stöcke fallen“'] },
+    { name:'Schieben', checks:[['ell:ARM','60-70'],['rumpf','40-50'],['knie:GL','110-120','Kniewinkel'],['us:GL','50-60','Unterschenkelwinkel'],['gl:GL','','Gesäßlot nah an Ferse']],
+      self:['Ellbogen nah am Stock','Knie über der Bindung','Stetiger Druck auf die Stockspitzen'] },
+    { name:'Stocklösen', checks:[['rumpf','30-50'],['us:GL','ca70','Unterschenkelwinkel'],['ell:ARM','>150','Arme gestreckt'],['hand:ARM:huefte:below','','Hände unter dem Gesäß'],['gl:GL','','Gesäßlot nah an Ferse'],['kv:GL','','Knie über Vorfuß']],
+      self:['Oberkörper erst nach dem Stocklösen aufrichten','Bewusst warten, bis der Stockschub endet'] },
+    { name:'Aufrichten', checks:[['rumpf','ca60'],['us:GL','ca70','Unterschenkelwinkel'],['gl:GL','','Gesäßlot nah an Ferse'],['hand:ARM:ueberKnie:at','','Hände deutlich über den Knien']],
+      self:['Stöcke annähernd waagerecht','Aktiv nach vorn oben streben'] }
+  ]},
+  dsZw: { name:'Doppelstockschub mit Zwischenschritt', side:null, phases:[
+    { name:'Ausgangsposition', checks:[
+        ['hf:AB','170-180','Hüftwinkel Abdruckbein (hinten)'], ['knie:AB','140-160','Kniewinkel Abdruckbein (hinten)'],
+        ['hf:GL','140-160','Hüftwinkel Gleitbein'], ['knie:GL','140-160','Kniewinkel Gleitbein'],
+        ['ar:ARM','ca90'], ['hand:ARM:auge:at']],
+      self:['Kopf, Hüfte, Knie und Sprunggelenk des Gleitbeins auf einer Linie','Stockspitzen über dem Schnee','Hüfte stabil und nach vorn gerichtet'] },
+    { name:'Stocksetzen', checks:[
+        ['hf:AB','150-160','Hüftwinkel Schwungbein'], ['knie:AB','<160','Kniewinkel Schwungbein'],
+        ['hf:GL','130-150','Hüftwinkel Gleitbein'], ['knie:GL','140-160','Kniewinkel Gleitbein'], ['us:GL','<80','Unterschenkelwinkel Gleitbein'],
+        ['ell:ARM','ca90'], ['gl:GL','','Gesäßlot nah an Ferse Gleitbein'], ['hand:ARM:auge:at','','Hände vor den Augen']],
+      self:['Stockwinkel unter 80°, Stöcke parallel zum Unterschenkel','Stockeinsatz vor der Bindung','Schwungbein aktiv nach vorn schieben'] },
+    { name:'Schieben', checks:[
+        ['rumpf','ca50'], ['knie:GL','ca130','Kniewinkel vorderes Bein'], ['knie:AB','ca130','Kniewinkel hinteres Bein'],
+        ['us:GL','ca70','Unterschenkelwinkel'], ['ell:ARM','<85'], ['gl:GL','','Gesäßlot nah an Ferse']],
+      self:['Oberkörper und Stöcke nahezu parallel','Füße nahezu auf gleicher Höhe','Schwungbein ohne Klatschen aufsetzen'] },
+    { name:'Stocklösen', checks:[
+        ['knie:GL','ca130','Kniewinkel vorderes Bein'], ['knie:AB','ca130','Kniewinkel hinteres Bein'], ['us:GL','ca70','Unterschenkelwinkel'],
+        ['hf:GL','110-130','Hüftwinkel'], ['ell:ARM','>150','Arme gestreckt'], ['hand:ARM:huefte:below','','Hände nahe am Gesäß']],
+      self:['Oberkörper erst nach dem Stocklösen aufrichten','Füße nahezu auf gleicher Höhe'] },
+    { name:'Druckpunkt nehmen', checks:[
+        ['hf:GL','130-150','Hüftwinkel Abdruckbein (vorne)'], ['knie:GL','ca170','Kniewinkel Abdruckbein (vorne)'],
+        ['hf:AB','130-140','Hüftwinkel neues Gleitbein'], ['knie:AB','ca140','Kniewinkel neues Gleitbein']],
+      self:['Abdruckfuß liegt eine Fußlänge vor dem neuen Gleitbeinfuß','Hände im Lot zum Sprunggelenk des Abdruckbeins','Arme nach vorn oben schwingen'] },
+    { name:'Ende Beinabdruck', checks:[
+        ['hf:AB','>174','Hüftwinkel Abdruckbein (hinten)'], ['knie:AB','ca160','Kniewinkel Abdruckbein (hinten)'],
+        ['hf:GL','120-130','Hüftwinkel Gleitbein'], ['knie:GL','120-130','Kniewinkel Gleitbein'], ['us:GL','ca70','Unterschenkelwinkel Gleitbein'],
+        ['ell:ARM','ca120'], ['ar:ARM','<80'], ['hand:ARM:auge:at','','Hände vor den Augen']],
+      self:['Explosive Streckung unter dem KSP','Beinabdruck früh beenden','Ellbogen locker hängen lassen'] }
+  ]}
+});
+
 let techMode = 'klassisch', techSide = 'L', techPhase = 0;
 try{
   techMode  = localStorage.getItem('ll-tech') || 'klassisch';
@@ -1145,32 +1289,39 @@ function measure(a, spec){
   const type = parts[0], role = parts[1];
   const dir = a.dir;
   const trunkOk = okAll(a.hipM, a.shM);
-  let val = null, kind = 'deg', target = parseTarget(tRaw), label = '', tip = () => '';
+  let val = null, kind = 'deg', target = parseTarget(tRaw), label = '', tip = () => '', geo = null, short = '';
+  const H = (p, len) => ({ x: p.x + dir * len, y: p.y });   // waagerechter Bezugspunkt nach vorne
 
   if (type === 'rumpf'){
-    label = 'Rumpfwinkel';
-    if (trunkOk && a.hipM.y > a.shM.y) val = deg(Math.atan2(a.hipM.y - a.shM.y, Math.abs(a.shM.x - a.hipM.x)));
+    label = 'Rumpfwinkel'; short = 'Rumpf';
+    if (trunkOk && a.hipM.y > a.shM.y){
+      val = deg(Math.atan2(a.hipM.y - a.shM.y, Math.abs(a.shM.x - a.hipM.x)));
+      geo = { segs:[[a.hipM, a.shM]], refs:[[a.hipM, H(a.hipM, dist(a.hipM, a.shM) * 0.8)]], at:{ x:(a.hipM.x + a.shM.x) / 2, y:(a.hipM.y + a.shM.y) / 2 }, side:-dir };
+    }
     tip = d => d > 0 ? 'Oberkörper weiter nach vorne beugen – mach dich kleiner!' : 'Nicht so tief abknicken – Bauch fest und Brust etwas hoch!';
   }
   else if (type === 'knie' || type === 'streck'){
     const leg = legOf(a, role);
     label = type === 'streck' ? `Bein ${ROLE_NAME[role]} gestreckt` : `Kniewinkel ${ROLE_NAME[role]}`;
     if (type === 'streck') target = { min:165, txt:'> 165°' };
-    if (leg && leg.angle != null) val = leg.angle;
+    short = type === 'streck' ? 'Streckung' : 'Knie';
+    if (leg && leg.angle != null){ val = leg.angle; geo = { segs:[[leg.hip, leg.knee], [leg.knee, leg.ank]], at:leg.knee }; }
     tip = d => type === 'streck' ? 'Drück dich ganz lang ab – Bein bis zum Ende strecken!'
                                  : (d > 0 ? 'Knie mehr beugen – wie eine Sprungfeder!' : 'Nicht ganz so tief in die Knie – bleib etwas höher.');
   }
   else if (type === 'us'){
     const leg = legOf(a, role);
-    label = `Unterschenkelwinkel ${ROLE_NAME[role]}`;
-    if (leg && okAll(leg.ank, leg.knee) && leg.ank.y > leg.knee.y)
+    label = `Unterschenkelwinkel ${ROLE_NAME[role]}`; short = 'Untersch.';
+    if (leg && okAll(leg.ank, leg.knee) && leg.ank.y > leg.knee.y){
       val = deg(Math.atan2(leg.ank.y - leg.knee.y, (leg.knee.x - leg.ank.x) * dir));
+      geo = { segs:[[leg.ank, leg.knee]], refs:[[leg.ank, H(leg.ank, dist(leg.ank, leg.knee) * 0.7)]], at:{ x:(leg.ank.x + leg.knee.x) / 2, y:(leg.ank.y + leg.knee.y) / 2 } };
+    }
     tip = d => d > 0 ? 'Knie weiter nach vorne über die Zehen schieben!' : 'Knie nicht ganz so weit nach vorne.';
   }
   else if (type === 'hf'){
     const leg = legOf(a, role);
-    label = `Hüftwinkel ${ROLE_NAME[role]}`;
-    if (leg && okAll(a.shM, leg.hip, leg.knee)) val = angleAt(a.shM, leg.hip, leg.knee);
+    label = `Hüftwinkel ${ROLE_NAME[role]}`; short = 'Hüfte';
+    if (leg && okAll(a.shM, leg.hip, leg.knee)){ val = angleAt(a.shM, leg.hip, leg.knee); geo = { segs:[[a.shM, leg.hip], [leg.hip, leg.knee]], at:leg.hip, side:-dir }; }
     tip = d => d > 0 ? 'Bein weiter nach vorne holen – großer Schritt!' : 'Oberkörper etwas aufrichten.';
   }
   else if (type === 'par'){
@@ -1181,20 +1332,22 @@ function measure(a, spec){
       const tr = deg(Math.atan2((a.shM.x - a.hipM.x) * dir, a.hipM.y - a.shM.y));
       const sh = deg(Math.atan2((leg.knee.x - leg.ank.x) * dir, leg.ank.y - leg.knee.y));
       val = Math.abs(tr - sh); kind = 'diff';
+      geo = { segs:[[a.hipM, a.shM], [leg.ank, leg.knee]], at:{ x:(a.hipM.x + a.shM.x) / 2, y:(a.hipM.y + a.shM.y) / 2 }, side:-dir };
     }
+    short = '∥';
     tip = () => 'Oberkörper und Schienbein sollen parallel sein – wie zwei Stöcke nebeneinander!';
   }
   else if (type === 'ell'){
     const arm = armOf(a, role);
-    label = `Ellbogenwinkel (${ARM_NAME[role]})`;
-    if (okAll(arm.sh, arm.el, arm.wr)) val = angleAt(arm.sh, arm.el, arm.wr);
-    tip = d => d > 0 ? (target.min >= 150 ? 'Arme ganz lang nach hinten durchschieben!' : 'Ellbogen etwas mehr öffnen.') : 'Ellbogen etwas mehr beugen.';
+    label = `Ellbogenwinkel (${ARM_NAME[role]})`; short = 'Ellb.';
+    if (okAll(arm.sh, arm.el, arm.wr)){ val = angleAt(arm.sh, arm.el, arm.wr); geo = { segs:[[arm.sh, arm.el], [arm.el, arm.wr]], at:arm.el }; }
+    tip = d => d > 0 ? 'Ellbogen etwas mehr beugen.' : (target && target.min >= 150 ? 'Arme ganz lang nach hinten durchschieben!' : 'Ellbogen etwas mehr öffnen.');
   }
   else if (type === 'ar'){
     const arm = armOf(a, role);
-    label = `Arm-Rumpf-Winkel (${ARM_NAME[role]})`;
-    if (okAll(arm.sh, arm.el, arm.hip)) val = angleAt(arm.el, arm.sh, arm.hip);
-    tip = d => d > 0 ? 'Arme weiter nach vorne oben holen!' : 'Arme nicht ganz so hoch reißen.';
+    label = `Arm-Rumpf-Winkel (${ARM_NAME[role]})`; short = 'Arm-Rumpf';
+    if (okAll(arm.sh, arm.el, arm.hip)){ val = angleAt(arm.el, arm.sh, arm.hip); geo = { segs:[[arm.hip, arm.sh], [arm.sh, arm.el]], at:arm.sh, side:-dir }; }
+    tip = d => d > 0 ? 'Arme nicht ganz so weit vom Körper wegreißen.' : 'Arme weiter nach vorne oben holen!';
   }
   else if (type === 'hand'){
     const arm = armOf(a, role), lvl = parts[2], mode = parts[3];
@@ -1203,6 +1356,7 @@ function measure(a, spec){
     label = `${ARM_NAME[role] === 'Arme' ? 'Hände' : ARM_NAME[role] + '-Hand'} ` +
             (lvl === 'kopf' ? 'über Kopf' : mode === 'above' ? `mind. auf ${lvlTxt}` : mode === 'below' ? `unter ${lvlTxt}` : `auf ${lvlTxt}`);
     target = { txt: mode === 'above' ? 'höher' : mode === 'below' ? 'tiefer' : 'gleich' };
+    short = 'Hand';
     const nose = a.all[0], eye = okAll(a.all[2]) ? a.all[2] : a.all[5];
     if (okAll(arm.wr, a.shM, a.hipM, nose)){
       const torso = a.hipM.y - a.shM.y, tol = 0.12 * Math.abs(torso);
@@ -1214,6 +1368,10 @@ function measure(a, spec){
       else if (mode === 'above') val = y <= Y[lvl] + tol;
       else if (mode === 'below') val = y >= Y[lvl] - tol;
       else val = Math.abs(y - Y[lvl]) <= tol * 1.5;
+      if (val != null){
+        const refY = lvl === 'ueberKnie' ? (knee && knee.ok ? knee.y : a.hipM.y) : Y[lvl];
+        geo = { refs:[[{ x: arm.wr.x - 0.4 * Math.abs(torso), y: refY }, { x: arm.wr.x + 0.4 * Math.abs(torso), y: refY }]], at:arm.wr };
+      }
     }
     tip = () => lvl === 'kopf' ? 'Führarm hoch – Hand über den Kopf!' : mode === 'below' ? 'Arme ganz nach unten hinten durchschieben!' : `Hände auf ${lvlTxt} bringen!`;
   }
@@ -1226,9 +1384,25 @@ function measure(a, spec){
       const len = dist(leg.hip, leg.knee) + dist(leg.knee, leg.ank);
       const ref = type === 'gl' ? (leg.heel.ok ? leg.heel : leg.ank) : leg.ank;
       const top = type === 'gl' ? a.hipM : a.all[0];
-      if (top && top.ok && len > 0) val = Math.abs(top.x - ref.x) / len;
+      if (top && top.ok && len > 0){
+        val = Math.abs(top.x - ref.x) / len;
+        geo = { refs:[[top, { x: top.x, y: ref.y }]], segs:[], at:{ x: top.x, y: (top.y + ref.y) / 2 } };
+        geo.segs.push([{ x: ref.x - 1, y: ref.y }, { x: ref.x + 1, y: ref.y }]);
+      }
     }
+    short = type === 'gl' ? 'Gesäßlot' : 'Kopflot';
     tip = () => type === 'gl' ? 'Po nach vorne über die Ferse – nicht nach hinten absitzen!' : 'Kopf über den Fuß – stell dich über deinen Ski!';
+  }
+  else if (type === 'os'){
+    const leg = legOf(a, role);
+    label = `Oberschenkel senkrecht (${ROLE_NAME[role]})`;
+    kind = 'diff';
+    short = 'Oberschenkel';
+    if (leg && okAll(leg.hip, leg.knee) && leg.knee.y > leg.hip.y){
+      val = Math.abs(deg(Math.atan2(leg.knee.x - leg.hip.x, leg.knee.y - leg.hip.y)));
+      geo = { segs:[[leg.hip, leg.knee]], refs:[[leg.hip, { x: leg.hip.x, y: leg.knee.y }]], at:{ x:(leg.hip.x + leg.knee.x) / 2, y:(leg.hip.y + leg.knee.y) / 2 } };
+    }
+    tip = () => 'Oberschenkel senkrecht stellen – Knie genau unter die Hüfte!';
   }
   else if (type === 'kv'){
     const leg = legOf(a, role);
@@ -1239,14 +1413,17 @@ function measure(a, spec){
       const fwd = (leg.knee.x - leg.ank.x) * dir;
       const foot = leg.toe.ok ? Math.max(1, (leg.toe.x - leg.ank.x) * dir) : 0.15 * dist(leg.knee, leg.ank);
       val = fwd >= 0.4 * foot;
+      geo = { refs:[[leg.knee, { x: leg.knee.x, y: leg.ank.y }]], at:leg.knee, side:-dir };
     }
+    short = 'Knie/Vorfuß';
     tip = () => 'Knie nach vorne schieben, bis es den Fuß verdeckt!';
   }
-  return { val, kind, target, label, tip };
+  return { val, kind, target, label, tip, geo, short };
 }
 
 function evaluate(a, spec){
   const r = measure(a, spec);
+  if (spec[2]) r.label = spec[2];
   let st = 'na', d = 0, ist = '–';
   if (r.val != null){
     if (r.kind === 'bool'){ st = r.val ? 'ok' : 'bad'; ist = r.val ? 'ja' : 'nein'; }
@@ -1284,7 +1461,7 @@ function renderTechCard(){
   if (!skeletonOn || !poseLandmarker) rows = '<p class="hint">Skelett einschalten, damit die Werte gemessen werden.</p>';
   else if (!tr) rows = '<p class="hint">Keine Person erkannt.</p>';
   else rows = '<div class="chk">' + tr.res.map(r =>
-      `<span class="st-${r.st}">${icon[r.st]}</span><span>${esc(r.label)}</span><span class="soll">${esc(r.target ? r.target.txt : '')}</span><span class="ist st-${r.st}">${esc(r.ist)}</span>`).join('') + '</div>';
+      `<span class="st-${r.st}">${icon[r.st]}</span><span>${tr.res.indexOf(r) + 1}. ${esc(r.label)}</span><span class="soll">${esc(r.target ? r.target.txt : '')}</span><span class="ist st-${r.st}">${esc(r.ist)}</span>`).join('') + '</div>';
   const self = P.self.length ? `<div class="label" style="margin-top:12px">Selbst im Video prüfen</div><ul class="selfchk">${P.self.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
   const html = `<h3>${esc(T.name)} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${rows}${self}
     <p class="technote">Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.</p>`;
@@ -1292,10 +1469,13 @@ function renderTechCard(){
 }
 
 function syncTechUI(){
-  document.querySelectorAll('#techRow [data-tech]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tech === techMode)));
+  document.querySelectorAll('.techrow [data-tech]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tech === techMode)));
   const T = currentTech();
   $('techOpts').classList.toggle('hidden', !T);
   document.querySelector('.legend').classList.toggle('hidden', !!T);
+  $('axisBox').classList.toggle('hidden', !!T);
+  $('techHint').classList.toggle('hidden', !T);
+  dirty = true;
   if (!T) return;
   if (techPhase >= T.phases.length) techPhase = 0;
   $('sideBox').classList.toggle('hidden', !T.side);
@@ -1309,7 +1489,7 @@ function syncTechUI(){
 function saveTech(){
   try{ localStorage.setItem('ll-tech', techMode); localStorage.setItem('ll-side', techSide); localStorage.setItem('ll-phase', String(techPhase)); }catch(e){}
 }
-document.querySelectorAll('#techRow [data-tech]').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('.techrow [data-tech]').forEach(b => b.addEventListener('click', () => {
   techMode = b.dataset.tech; techPhase = 0; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
 document.querySelectorAll('#sideRow [data-side]').forEach(b => b.addEventListener('click', () => {
