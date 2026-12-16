@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0e13">
 <title>Langlauf-Videoanalyse</title>
-<meta name="claude:search" content="Videoanalyse-App für das Kinder-Langlauftraining. Man lädt ein Trainingsvideo, spielt es in Zeitlupe oder Bild für Bild ab und sieht ein KI-Skelett mit Kniewinkel, Soll-Linie für die Körpervorlage und kindgerechte Trainer-Tipps. Dunkles, kontrastreiches Design mit großen Touch-Buttons.">
+<meta name="claude:search" content="Videoanalyse-App für das Kinder-Langlauftraining. Man lädt ein Trainingsvideo, spielt es in Zeitlupe oder Bild für Bild ab und sieht ein KI-Skelett, Winkeln und Loten nach dem DSV-Technikmanual, Technik-Checklisten für klassische und Skating-Techniken und kindgerechten Trainer-Tipps. Dunkles, kontrastreiches Design mit großen Touch-Buttons.">
 <style>
   :root{
     --bg:#0a0e13; --panel:#141b24; --panel2:#1f2a37; --text:#ffffff; --muted:#c3ccd6;
@@ -52,8 +52,8 @@
   .zoomctl span{color:#fff;font-weight:800;font-size:.9rem;min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
   .stage canvas{pointer-events:none}
   .stage canvas.drawing{pointer-events:auto;touch-action:none;cursor:crosshair}
-  .infobox{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.8);color:#fff;border-radius:12px;padding:8px 11px;
-    font-weight:800;font-size:clamp(.85rem,2.8vw,1.05rem);line-height:1.4;pointer-events:none;border:1px solid rgba(255,255,255,.25);max-width:62%}
+  .infobox{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.8);color:#fff;border-radius:12px;padding:6px 10px;
+    font-weight:800;font-size:clamp(.78rem,2.5vw,1rem);line-height:1.35;pointer-events:none;border:1px solid rgba(255,255,255,.25);max-width:62%}
   .infobox .v{font-variant-numeric:tabular-nums}
   .chip{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.8);color:#fff;font-weight:800;font-size:.8rem;
     padding:6px 10px;border-radius:999px;pointer-events:none;border:1px solid rgba(255,255,255,.25)}
@@ -91,6 +91,8 @@
   .chips button{min-height:48px;font-size:.92rem;padding:8px 10px}
   .axisnote{font-size:.82rem;color:var(--muted);font-weight:700;margin:2px 2px 12px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;min-height:46px;font-size:.9rem;padding:6px 4px}
   .chips button{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;min-width:0}
   .techcard h3{margin:0 0 8px;font-size:1.05rem}
   .chk{display:grid;grid-template-columns:1.6rem 1fr auto auto;gap:4px 10px;align-items:baseline;font-weight:700;font-size:.95rem}
@@ -215,16 +217,29 @@
         </div>
 
         <div id="axisBox">
-          <div class="label">Winkel anzeigen (Basis-Modus)</div>
+          <div class="label">Winkel &amp; Lote anzeigen (Basis-Modus)</div>
           <div class="chips" id="axisRow">
             <button data-axis="knie">Kniewinkel</button>
             <button data-axis="huefte">Hüftwinkel</button>
             <button data-axis="rumpf">Rumpfwinkel</button>
-            <button data-axis="schien">Unterschenkel&shy;winkel</button>
-            <button data-axis="vorlage">Soll-Linie</button>
-            <button id="rateBtn">🎨 Farb-Bewertung</button>
+            <button data-axis="schien">Unter&shy;schenkel&shy;winkel</button>
+            <button data-axis="ell">Ellbogen&shy;winkel</button>
+            <button data-axis="ar">Arm-Rumpf-Winkel</button>
+            <button data-axis="gl">Gesäßlot / Hüftlot</button>
+            <button data-axis="kl">Kopflot</button>
           </div>
-          <p class="axisnote">Wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Knie- und Hüftwinkel am vorderen Bein. Die Soll-Linie (Nase vor dem Knöchel) ist eine einfache Hilfe für die Körpervorlage.</p>
+          <div class="grid2">
+            <div>
+              <div class="label">Bein</div>
+              <div class="seg" id="legRow"><button data-leg="GL">vorne</button><button data-leg="AB">hinten</button></div>
+            </div>
+            <div>
+              <div class="label">Arm</div>
+              <div class="seg" id="armRow"><button data-arm="auto">auto</button><button data-arm="L">links</button><button data-arm="R">rechts</button></div>
+            </div>
+          </div>
+          <div class="chips"><button id="rateBtn">🎨 Kniewinkel-Bewertung (110–140°)</button></div>
+          <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: Stock mit „Linie zeichnen“ nachziehen – die Linie zeigt den Winkel zum Boden.</p>
         </div>
         <p id="techHint" class="axisnote hidden">Im Technik-Modus zeigt das Video automatisch die Winkel der gewählten Phase – nummeriert wie in der Checkliste und gleich eingefärbt (grün ✓, gelb ≈, orange ✗).</p>
 
@@ -239,7 +254,7 @@
           <span><span class="dot" style="background:#ffffff"></span>141–145° fast</span>
           <span><span class="dot" style="background:#ffe600"></span>über 145° zu aufrecht</span>
           <span><span class="dot" style="background:#ff9f1a"></span>unter 110° sehr tief</span>
-          <span>┆ gestrichelt = Soll-Linie vom vorderen Knöchel</span>
+          <span>┆ weiß gestrichelt = Bezugslinie (Waagerechte bzw. Senkrechte)</span>
         </div>
       </div>
     </div>
@@ -291,11 +306,13 @@ let lastPose = null, analysis = null;
 let lines = [], dragStart = null, dragCur = null;
 let lastT = -1, needDetect = true, dirty = true, tipPending = false, scrubbing = false;
 let dpr = 1;
-let axesOn = new Set(['knie','rumpf','schien','vorlage']), rateColors = true;
+let axesOn = new Set(['knie','rumpf','schien']), rateColors = true, basisLeg = 'GL', basisArm = 'auto';
 try{
   const sa = JSON.parse(localStorage.getItem('ll-axes') || 'null');
   if (Array.isArray(sa)) axesOn = new Set(sa);
   if (localStorage.getItem('ll-rate') === '0') rateColors = false;
+  basisLeg = localStorage.getItem('ll-leg') || 'GL';
+  basisArm = localStorage.getItem('ll-arm') || 'auto';
 }catch(e){}
 
 { const j = $('jsStatus'); j.className = 'hint'; j.textContent = '✅ App bereit'; }
@@ -865,86 +882,31 @@ function drawSkeleton(r){
   const hasVis = lm.some(p => (p.visibility || 0) > 0);
   const vis = i => !hasVis || lm[i].visibility >= CFG.MIN_SICHT;
 
-  // Soll-Linie vom vorderen Knöchel senkrecht nach oben
-  if (a && a.front && axesOn.has('vorlage') && !currentTech()){
-    const ank = toCanvasPx(a.front.ank, r);
-    const col = leanColor(a.lean);
-    ctx.save();
-    ctx.setLineDash([14, 10]);
-    ctx.lineWidth = lw + 4; ctx.strokeStyle = 'rgba(0,0,0,.7)';
-    ctx.beginPath(); ctx.moveTo(ank.x, ank.y); ctx.lineTo(ank.x, r.y); ctx.stroke();
-    ctx.lineWidth = lw; ctx.strokeStyle = col;
-    ctx.beginPath(); ctx.moveTo(ank.x, ank.y); ctx.lineTo(ank.x, r.y); ctx.stroke();
-    // Abstand Nase <-> Soll-Linie
-    if (a.nose.ok){
-      const n = toCanvasPx(a.nose, r);
-      ctx.setLineDash([4, 6]); ctx.lineWidth = 3; ctx.strokeStyle = col;
-      ctx.beginPath(); ctx.moveTo(ank.x, n.y); ctx.lineTo(n.x, n.y); ctx.stroke();
-      ctx.setLineDash([]);
-      dot(n, lw + 2, col);
-    }
-    ctx.restore();
-  }
-
   // Skelett-Linien (im Technik-Modus dezent weiß, damit die Prüfwinkel herausstechen)
-  const skCol = currentTech() ? 'rgba(255,255,255,.8)' : NEON;
-  const skW = currentTech() ? Math.max(2, lw - 1.5) : lw;
+  const skCol = (currentTech() || basisResults().length) ? 'rgba(255,255,255,.8)' : NEON;
+  const skW = (currentTech() || basisResults().length) ? Math.max(2, lw - 1.5) : lw;
   for (const [i, j] of CONN){
     if (vis(i) && vis(j)) glowLine(pts[i], pts[j], skCol, skW);
   }
   // Gelenkpunkte
   for (const i of KEYPTS) if (vis(i)) dot(pts[i], skW + 2, skCol);
 
-  // Technik-Modus: nur die Winkel der gewählten Phase
-  if (currentTech()){ drawTechOverlay(r, lw); return; }
-
-  // Basis: Rumpf- und Unterschenkelwinkel wie im Manual (mit waagerechter Bezugslinie)
-  const placed = [];
-  if (a){
-    const fs = Math.max(13, Math.min(22, SZ() / 28));
-    const side = a.dir > 0 ? 1 : -1;
-    const axis = (base, top, label, val) => {
-      if (val == null) return;
-      const b = toCanvasPx(base, r), t = toCanvasPx(top, r);
-      const len = Math.hypot(t.x - b.x, t.y - b.y) * 0.8;
-      ctx.save();
-      ctx.setLineDash([6, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,.9)';
-      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + side * len, b.y); ctx.stroke();
-      ctx.restore();
-      glowLine(b, t, AXIS, lw + 1.5);
-      dot(b, lw + 1.5, AXIS); dot(t, lw + 1.5, AXIS);
-      pill(`${label} ${Math.round(val)}°`, (b.x + t.x) / 2 - side * (fs * 0.8), (b.y + t.y) / 2, AXIS, fs, side < 0, placed);
-    };
-    if (axesOn.has('rumpf'))   axis(a.hipM, a.shM, 'Rumpf', a.rumpf);
-    if (axesOn.has('schien') && a.front)  axis(a.front.ank, a.front.knee, 'Unterschenkel', a.schien);
-    if (axesOn.has('huefte') && a.huefte != null){
-      const h = toCanvasPx(a.front.hip, r);
-      pill(`Hüfte ${Math.round(a.huefte)}°`, h.x - side * (fs * 0.9 + lw), h.y, AXIS, fs, side < 0, placed);
-      dot(h, lw + 3, AXIS);
-    }
-  }
-
-  // Kniewinkel direkt am Knie
-  if (a && axesOn.has('knie')){
-    const fs = Math.max(14, Math.min(26, SZ() / 24));
-    for (const s of [a.L, a.R]){
-      if (s.angle == null) continue;
-      const k = toCanvasPx(s.knee, r);
-      const isFront = s === a.front;
-      const txt = `${Math.round(s.angle)}°${isFront ? ' vorne' : ''}`;
-      const off = (fs * 0.9 + lw) * (a.dir > 0 ? -1 : 1);   // auf die Rückseite des Knies
-      pill(txt, k.x + off, k.y, kneeColor(s.angle), isFront ? fs : fs * 0.8, off > 0, placed);
-      dot(k, lw + 3.5, kneeColor(s.angle));
-    }
-  }
+  // Technik-Modus: Winkel der gewählten Phase · Basis: gewählte Winkel & Lote
+  drawTechOverlay(r, lw);
 }
 
-const ST_COL = { ok: NEON, near: YELLOW, bad: ORANGE };
+const ST_COL = { ok: NEON, near: YELLOW, bad: ORANGE, info: AXIS };
 function drawTechOverlay(r, lw){
-  const tr = techResults();
-  if (!tr) return;
+  const tr = currentTech() ? techResults() : { res: basisResults() };
+  if (!tr || !tr.res.length) return;
   const fs = Math.max(13, Math.min(20, SZ() / 30));
   const placed = [];
+  // Infobox freihalten
+  if (!infobox.classList.contains('hidden')){
+    const sb = stage.getBoundingClientRect(), ib = infobox.getBoundingClientRect();
+    placed.push({ x: ib.left - sb.left, y: ib.top - sb.top, w: ib.width, h: ib.height });
+  }
+  const compact = tr.res.filter(x => x.val != null).length > 4;   // viele Werte: nur Nummern am Körper
   const side = analysis.dir > 0 ? 1 : -1;
   // erst Linien, dann Beschriftungen
   tr.res.forEach(res => {
@@ -963,7 +925,8 @@ function drawTechOverlay(r, lw){
     const col = ST_COL[res.st] || WHITE;
     const at = toCanvasPx(res.geo.at, r);
     const right = (res.geo.side || side) > 0;
-    pill(`${i + 1} ${res.short} ${res.ist}`, at.x + (right ? 1 : -1) * (fs * 0.9 + lw), at.y, col, fs, right, placed);
+    const txt = compact ? `${i + 1}` : `${i + 1} ${res.short} ${res.ist}`;
+    pill(txt, at.x + (right ? 1 : -1) * (fs * 0.9 + lw), at.y, col, compact ? fs * 1.05 : fs, right, placed);
   });
 }
 
@@ -978,7 +941,7 @@ function drawUserLines(r){
     const dx = (ln.b.x - ln.a.x) * W, dy = (ln.b.y - ln.a.y) * H;
     if (Math.hypot(dx, dy) > 5){
       const ang = Math.atan2(Math.abs(dx), Math.abs(dy)) * 180 / Math.PI;
-      pill(`${Math.round(ang)}° zur Senkrechten`, (a.x + b.x) / 2 + 10, (a.y + b.y) / 2, MAGENTA, fs);
+      pill(`${Math.round(90 - ang)}° zum Boden · ${Math.round(ang)}° zur Senkrechten`, (a.x + b.x) / 2 + 10, (a.y + b.y) / 2, MAGENTA, fs);
     }
   }
 }
@@ -988,7 +951,7 @@ function updateInfobox(){
   infobox.classList.toggle('hidden', !skeletonOn || !poseLandmarker);
   if (!skeletonOn || !poseLandmarker) return;
   const a = analysis;
-  if (!a || (a.frontKnee == null && a.backKnee == null && a.rumpf == null)){
+  if (!a){
     infobox.innerHTML = 'Keine Person erkannt';
     return;
   }
@@ -998,16 +961,11 @@ function updateInfobox(){
     const tr = techResults(), T = currentTech();
     const m = tr ? tr.res.filter(x => x.st !== 'na') : [];
     const ok = m.filter(x => x.st === 'ok').length;
-    infobox.innerHTML = `<div>${esc(T.name)}</div><div>Phase ${techPhase + 1}: ${esc(T.phases[techPhase].name)}</div>` +
-      `<div>Im Soll: <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok} / ${m.length}</span></div>`;
+    infobox.innerHTML = `<div>Phase ${techPhase + 1}: ${esc(T.phases[techPhase].name)} · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span></div>`;
     return;
   }
-  let h = '';
-  if (axesOn.has('knie'))    h += row('Knie vorne', a.frontKnee, kneeColor(a.frontKnee)) + row('Knie hinten', a.backKnee, kneeColor(a.backKnee));
-  if (axesOn.has('huefte'))  h += row('Hüftwinkel', a.huefte, AXIS);
-  if (axesOn.has('rumpf'))   h += row('Rumpfwinkel', a.rumpf, AXIS);
-  if (axesOn.has('schien'))  h += row('Unterschenkel', a.schien, AXIS);
-  if (axesOn.has('vorlage')) h += row('Vorlage', a.lean, leanColor(a.lean));
+  const br = basisResults();
+  const h = br.map((x, i) => `<div>${i + 1} ${esc(x.short)}: <span class="v" style="color:${ST_COL[x.st] || WHITE}">${esc(x.ist)}</span></div>`).join('');
   infobox.innerHTML = h || 'Keine Winkel gewählt';
 }
 
@@ -1055,7 +1013,15 @@ function syncAxisButtons(){
   document.querySelectorAll('#axisRow [data-axis]').forEach(b => b.setAttribute('aria-pressed', String(axesOn.has(b.dataset.axis))));
   $('rateBtn').setAttribute('aria-pressed', String(rateColors));
   document.querySelector('.legend').style.opacity = rateColors ? '1' : '.45';
+  document.querySelectorAll('#legRow [data-leg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.leg === basisLeg)));
+  document.querySelectorAll('#armRow [data-arm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arm === basisArm)));
 }
+document.querySelectorAll('#legRow [data-leg]').forEach(b => b.addEventListener('click', () => {
+  basisLeg = b.dataset.leg; try{ localStorage.setItem('ll-leg', basisLeg); }catch(e){} syncAxisButtons(); dirty = true;
+}));
+document.querySelectorAll('#armRow [data-arm]').forEach(b => b.addEventListener('click', () => {
+  basisArm = b.dataset.arm; try{ localStorage.setItem('ll-arm', basisArm); }catch(e){} syncAxisButtons(); dirty = true;
+}));
 document.querySelectorAll('#axisRow [data-axis]').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.axis;
   axesOn.has(k) ? axesOn.delete(k) : axesOn.add(k);
@@ -1255,7 +1221,7 @@ try{
 if (!TECH[techMode] && techMode !== 'klassisch') techMode = 'klassisch';
 
 const ROLE_NAME = { FAS:'FAS', NFAS:'NFAS', SSS:'SSS', ASS:'ASS', GL:'Gleitbein', AB:'Abdruckbein' };
-const ARM_NAME  = { FA:'Führarm', NFA:'Nicht-Führarm', ARM:'Arme' };
+const ARM_NAME  = { FA:'Führarm', NFA:'Nicht-Führarm', ARM:'Arme', ARMSEL:'Arm' };
 const LEVEL_TXT = { kopf:'Kopf', auge:'Augenhöhe', schulter:'Schulterhöhe', brust:'Brusthöhe', huefte:'Hüfthöhe', ueberKnie:'knapp über Knie' };
 
 function parseTarget(t){
@@ -1275,6 +1241,7 @@ function armOf(a, role){
   const L = { sh:a.all[11], el:a.all[13], wr:a.all[15], hip:a.L.hip };
   const R = { sh:a.all[12], el:a.all[14], wr:a.all[16], hip:a.R.hip };
   const own = techSide === 'L' ? L : R, other = techSide === 'L' ? R : L;
+  if (role === 'ARMSEL' && basisArm !== 'auto') return basisArm === 'L' ? L : R;
   if (role === 'FA') return own;
   if (role === 'NFA') return other;
   const vis = s => (s.sh.v || 0) + (s.el.v || 0) + (s.wr.v || 0);
@@ -1379,7 +1346,7 @@ function measure(a, spec){
     const leg = legOf(a, role);
     kind = 'frac';
     label = type === 'gl' ? `Gesäßlot nah an Ferse (${ROLE_NAME[role]})` : `Kopflot über Fuß (${ROLE_NAME[role]})`;
-    target = { max:0.15, txt:'nah' };
+    target = spec[3] === 'info' ? null : { max:0.15, txt:'nah' };
     if (leg && okAll(leg.hip, leg.knee, leg.ank)){
       const len = dist(leg.hip, leg.knee) + dist(leg.knee, leg.ank);
       const ref = type === 'gl' ? (leg.heel.ok ? leg.heel : leg.ank) : leg.ank;
@@ -1427,6 +1394,10 @@ function evaluate(a, spec){
   let st = 'na', d = 0, ist = '–';
   if (r.val != null){
     if (r.kind === 'bool'){ st = r.val ? 'ok' : 'bad'; ist = r.val ? 'ja' : 'nein'; }
+    else if (!r.target){
+      st = 'info';
+      ist = r.kind === 'frac' ? Math.round(r.val * 100) + ' %' : Math.round(r.val) + '°';
+    }
     else {
       const t = r.target, v = r.val;
       const tol = r.kind === 'frac' ? 0.08 : r.kind === 'diff' ? 6 : 5;
@@ -1442,6 +1413,31 @@ function evaluate(a, spec){
 }
 
 function currentTech(){ return TECH[techMode] || null; }
+/* Basis-Modus: gewählte Winkel/Lote mit denselben Messfunktionen wie die Technik-Checklisten */
+const BASIS_ORDER = ['knie','huefte','rumpf','schien','ell','ar','gl','kl'];
+function basisResults(){
+  if (currentTech() || !analysis) return [];
+  const L = basisLeg, legTxt = L === 'GL' ? 'vorderes Bein' : 'hinteres Bein';
+  const armTxt = basisArm === 'auto' ? 'Arm' : basisArm === 'L' ? 'linker Arm' : 'rechter Arm';
+  const spec = {
+    knie:  [`knie:${L}`, '', `Kniewinkel (${legTxt})`, 'info'],
+    huefte:[`hf:${L}`, '', `Hüftwinkel (${legTxt})`, 'info'],
+    rumpf: ['rumpf', '', 'Rumpfwinkel', 'info'],
+    schien:[`us:${L}`, '', `Unterschenkelwinkel (${legTxt})`, 'info'],
+    ell:   ['ell:ARMSEL', '', `Ellbogenwinkel (${armTxt})`, 'info'],
+    ar:    ['ar:ARMSEL', '', `Arm-Rumpf-Winkel (${armTxt})`, 'info'],
+    gl:    [`gl:${L}`, '', `Gesäßlot zur Ferse (${legTxt})`, 'info'],
+    kl:    [`kl:${L}`, '', `Kopflot zum Fuß (${legTxt})`, 'info']
+  };
+  return BASIS_ORDER.filter(k => axesOn.has(k)).map(k => {
+    const r = evaluate(analysis, spec[k]);
+    if (k === 'knie' && rateColors && r.val != null){
+      const c = kneeColor(r.val);
+      r.st = c === NEON ? 'ok' : c === YELLOW ? 'near' : c === ORANGE ? 'bad' : 'info';
+    }
+    return r;
+  });
+}
 function techResults(){
   const T = currentTech();
   if (!T || !analysis) return null;
@@ -1464,7 +1460,7 @@ function renderTechCard(){
       `<span class="st-${r.st}">${icon[r.st]}</span><span>${tr.res.indexOf(r) + 1}. ${esc(r.label)}</span><span class="soll">${esc(r.target ? r.target.txt : '')}</span><span class="ist st-${r.st}">${esc(r.ist)}</span>`).join('') + '</div>';
   const self = P.self.length ? `<div class="label" style="margin-top:12px">Selbst im Video prüfen</div><ul class="selfchk">${P.self.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
   const html = `<h3>${esc(T.name)} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${rows}${self}
-    <p class="technote">Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.</p>`;
+    <p class="technote">Die Nummern entsprechen den Markierungen im Video. Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.</p>`;
   if (html !== lastTechHtml){ $('techCard').innerHTML = html; lastTechHtml = html; }
 }
 
@@ -1581,7 +1577,7 @@ function updateTrainer(){
   const tip = list[Math.floor(video.currentTime * 7) % list.length];
   const kind = (k === 'gut' && (l === 'gut' || l === 'unbekannt')) ? 'good' : (k === 'fast' ? 'ok' : 'warn');
   const measured = `Gemessen (vorderes Bein): Kniewinkel ${Math.round(a.frontKnee)}°` +
-                   (a.lean != null ? ` · Vorlage ${Math.round(a.lean)}°` : ' · Vorlage nicht messbar');
+                   (a.lean != null ? ` · Körpervorlage ${Math.round(a.lean)}°` : ' · Körpervorlage nicht messbar');
   setTrainer(kind, tip, measured);
 }
 function handleTip(){
