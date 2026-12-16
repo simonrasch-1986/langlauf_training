@@ -44,7 +44,12 @@
 
   .stage{position:relative;width:100%;height:56vh;background:#000;border-radius:16px;overflow:hidden;margin:0 auto 10px;border:2px solid var(--line)}
   .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
-  .stage video{object-fit:contain;background:#000}
+  .stage video{object-fit:contain;background:#000;transform-origin:0 0;will-change:transform}
+  .stage{touch-action:pan-y}
+  .zoomctl{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.75);
+    padding:5px;border-radius:14px;border:1px solid rgba(255,255,255,.25)}
+  .zoomctl button{min-height:44px;min-width:44px;padding:0;font-size:1.3rem;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+  .zoomctl span{color:#fff;font-weight:800;font-size:.9rem;min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
   .stage canvas{pointer-events:none}
   .stage canvas.drawing{pointer-events:auto;touch-action:none;cursor:crosshair}
   .infobox{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.8);color:#fff;border-radius:12px;padding:8px 11px;
@@ -53,7 +58,7 @@
   .chip{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.8);color:#fff;font-weight:800;font-size:.8rem;
     padding:6px 10px;border-radius:999px;pointer-events:none;border:1px solid rgba(255,255,255,.25)}
   .chip.ok{color:#39ff14}.chip.err{color:#ff6b78}.chip.loading{color:#ffe600}
-  .drawhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(255,43,214,.92);color:#fff;
+  .drawhint{position:absolute;left:8px;bottom:14px;background:rgba(255,43,214,.92);color:#fff;
     font-weight:800;padding:6px 12px;border-radius:999px;font-size:.88rem;pointer-events:none;white-space:nowrap}
 
   .timerow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
@@ -85,6 +90,16 @@
   .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:6px}
   .chips button{min-height:48px;font-size:.92rem;padding:8px 10px}
   .axisnote{font-size:.82rem;color:var(--muted);font-weight:700;margin:2px 2px 12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  #phaseRow button{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
+  .techcard h3{margin:0 0 8px;font-size:1.05rem}
+  .chk{display:grid;grid-template-columns:1.6rem 1fr auto auto;gap:4px 10px;align-items:baseline;font-weight:700;font-size:.95rem}
+  .chk .soll{color:var(--muted);font-size:.85rem;text-align:right}
+  .chk .ist{font-variant-numeric:tabular-nums;text-align:right;min-width:3.2em}
+  .st-ok{color:#22c55e}.st-near{color:#eab308}.st-bad{color:#f97316}.st-na{color:var(--muted)}
+  body.sun .st-ok{color:#0b7a00}body.sun .st-near{color:#8a5a00}body.sun .st-bad{color:#b33c00}
+  .selfchk{margin:10px 0 0;padding-left:1.2em;font-size:.88rem;color:var(--muted);font-weight:600}
+  .technote{font-size:.78rem;color:var(--muted);font-weight:600;margin:10px 0 0}
   .err{color:var(--danger);font-weight:800;white-space:pre-line;text-align:left}
   .loadingmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;background:rgba(0,0,0,.6);pointer-events:none}
 
@@ -131,6 +146,12 @@
       <div id="infobox" class="infobox hidden"></div>
       <div id="aiChip" class="chip hidden"></div>
       <div id="loadingMsg" class="loadingmsg hidden">⏳ Video wird geladen …</div>
+      <div id="zoomCtl" class="zoomctl">
+        <button id="zoomOut" aria-label="Herauszoomen">−</button>
+        <span id="zoomLabel">1,0×</span>
+        <button id="zoomIn" aria-label="Hineinzoomen">+</button>
+        <button id="zoomReset" aria-label="Zoom zurücksetzen">⟲</button>
+      </div>
       <div id="drawHint" class="drawhint hidden">✏️ Finger ziehen = Linie</div>
     </div>
 
@@ -155,6 +176,27 @@
           <button data-rate="0.5" aria-pressed="false">50 %</button>
           <button data-rate="0.25" aria-pressed="false">25 %</button>
           <button data-rate="0.1" aria-pressed="false">10 %</button>
+        </div>
+        <div class="label">Technik</div>
+        <div class="chips" id="techRow">
+          <button data-tech="klassisch">Klassisch (Basis)</button>
+          <button data-tech="s21">Skating 2:1</button>
+          <button data-tech="s21arm">2:1 aktiver Armschwung</button>
+          <button data-tech="s21berg">2:1 am Berg gesprungen</button>
+          <button data-tech="s11eb">1:1 in der Ebene</button>
+          <button data-tech="s11an">1:1 am Anstieg</button>
+        </div>
+        <div id="techOpts" class="hidden">
+          <div id="sideBox">
+            <div class="label" id="sideLabel">Führarmseite (FAS)</div>
+            <div class="grid2" id="sideRow">
+              <button data-side="L">Links</button>
+              <button data-side="R">Rechts</button>
+            </div>
+          </div>
+          <div class="label">Phase – Video auf das passende Bild stellen</div>
+          <div class="chips" id="phaseRow"></div>
+          <div id="techCard" class="card techcard"></div>
         </div>
       </div>
       <div>
@@ -357,6 +399,7 @@ video.addEventListener('loadedmetadata', () => {
   $('workspace').classList.remove('hidden');
   timeline.max = video.duration || 1;
   layoutStage();
+  resetZoom();
   setRate(rate);
   try{ video.currentTime = 0.001; }catch(e){}   // erstes Bild anzeigen (iOS)
   emuTime = 0;
@@ -401,10 +444,43 @@ function layoutStage(){
   }
   resizeCanvas();
 }
+/* Zoom & Verschieben */
+const view = { s: 1, tx: 0, ty: 0 };
+const ZMAX = 6;
+function contentRect(){
+  const b = baseRect();
+  return { x: b.x * view.s + view.tx, y: b.y * view.s + view.ty, w: b.w * view.s, h: b.h * view.s };
+}
+function clampView(){
+  view.s = Math.max(1, Math.min(ZMAX, view.s));
+  const b = baseRect(), cw = stage.clientWidth, ch = stage.clientHeight;
+  const fit = (pos, size, box) => size <= box ? (box - size) / 2 : Math.min(0, Math.max(box - size, pos));
+  const x = fit(b.x * view.s + view.tx, b.w * view.s, cw);
+  const y = fit(b.y * view.s + view.ty, b.h * view.s, ch);
+  view.tx = x - b.x * view.s; view.ty = y - b.y * view.s;
+}
+function applyView(){
+  clampView();
+  video.style.transform = view.s === 1 ? '' : `translate(${view.tx}px,${view.ty}px) scale(${view.s})`;
+  stage.style.touchAction = view.s > 1.001 ? 'none' : 'pan-y';
+  $('zoomLabel').textContent = view.s.toFixed(1).replace('.', ',') + '×';
+  dirty = true;
+}
+function zoomAt(px, py, ns){
+  ns = Math.max(1, Math.min(ZMAX, ns));
+  view.tx = px - (px - view.tx) * ns / view.s;
+  view.ty = py - (py - view.ty) * ns / view.s;
+  view.s = ns;
+  applyView();
+}
+function resetZoom(){ view.s = 1; view.tx = 0; view.ty = 0; applyView(); }
+function zoomCenter(f){ zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, view.s * f); }
+
 function resizeCanvas(){
   dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   canvas.width  = Math.round(stage.clientWidth * dpr);
   canvas.height = Math.round(stage.clientHeight * dpr);
+  if (typeof view !== 'undefined') applyView();
   dirty = true;
 }
 new ResizeObserver(resizeCanvas).observe(stage);
@@ -412,7 +488,7 @@ window.addEventListener('resize', layoutStage);
 window.addEventListener('orientationchange', () => setTimeout(layoutStage, 300));
 
 /* Sichtbarer Videobereich bei object-fit: contain */
-function contentRect(){
+function baseRect(){
   const cw = stage.clientWidth, ch = stage.clientHeight;
   const vw = video.videoWidth, vh = video.videoHeight;
   if (!vw || !vh) return { x:0, y:0, w:cw, h:ch };
@@ -462,7 +538,66 @@ function onPlayState(){
 }
 
 playBtn.onclick = togglePlay;
-stage.addEventListener('click', () => { if (!drawMode) togglePlay(); });
+/* Gesten: Tippen = Play/Pause, 2 Finger = Zoom, 1 Finger (gezoomt) = verschieben, Mausrad = Zoom */
+const ptrs = new Map();
+let gStart = null, gMoved = false;
+function stagePt(e){ const b = stage.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+function startGesture(){
+  const p = [...ptrs.values()];
+  if (p.length >= 2){
+    const m = { x:(p[0].x + p[1].x) / 2, y:(p[0].y + p[1].y) / 2 };
+    gStart = { pinch:true, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, m, s: view.s, tx: view.tx, ty: view.ty };
+  } else if (p.length === 1){
+    gStart = { pinch:false, x: p[0].x, y: p[0].y, tx: view.tx, ty: view.ty };
+  } else gStart = null;
+}
+stage.addEventListener('pointerdown', e => {
+  if (drawMode || e.target.closest('.zoomctl')) return;
+  if (ptrs.size === 0) gMoved = false;
+  ptrs.set(e.pointerId, stagePt(e));
+  try{ stage.setPointerCapture(e.pointerId); }catch(_){}
+  startGesture();
+});
+stage.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId) || !gStart) return;
+  ptrs.set(e.pointerId, stagePt(e));
+  const p = [...ptrs.values()];
+  if (gStart.pinch && p.length >= 2){
+    gMoved = true;
+    const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+    const m = { x:(p[0].x + p[1].x) / 2, y:(p[0].y + p[1].y) / 2 };
+    const ns = Math.max(1, Math.min(ZMAX, gStart.s * d / gStart.d));
+    view.tx = m.x - (gStart.m.x - gStart.tx) * ns / gStart.s;
+    view.ty = m.y - (gStart.m.y - gStart.ty) * ns / gStart.s;
+    view.s = ns;
+    applyView();
+  } else if (!gStart.pinch){
+    const dx = p[0].x - gStart.x, dy = p[0].y - gStart.y;
+    if (Math.hypot(dx, dy) > 8) gMoved = true;
+    if (view.s > 1.001 && gMoved){ view.tx = gStart.tx + dx; view.ty = gStart.ty + dy; applyView(); }
+  }
+});
+function endPtr(e){
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size === 0){
+    if (!gMoved && e.type === 'pointerup') togglePlay();
+    gStart = null;
+  } else startGesture();
+}
+stage.addEventListener('pointerup', endPtr);
+stage.addEventListener('pointercancel', endPtr);
+stage.addEventListener('wheel', e => {
+  if (!video.videoWidth) return;
+  e.preventDefault();
+  const p = stagePt(e);
+  zoomAt(p.x, p.y, view.s * Math.exp(-e.deltaY * 0.0015));
+}, { passive:false });
+stage.addEventListener('dblclick', e => e.preventDefault());
+
+$('zoomIn').onclick    = e => { e.stopPropagation(); zoomCenter(1.5); };
+$('zoomOut').onclick   = e => { e.stopPropagation(); zoomCenter(1 / 1.5); };
+$('zoomReset').onclick = e => { e.stopPropagation(); resetZoom(); };
 
 /* Einzelbild-Schritte */
 function step(n){
@@ -635,7 +770,8 @@ function analyze(lm){
   const koerper = front ? tilt(front.ank, shM) : null;
   const huefte  = (front && shM.ok && front.hip.ok && front.knee.ok) ? angleAt(shM, front.hip, front.knee) : null;
 
-  return { L, R, nose, dir, front, back, frontKnee: front ? front.angle : null, backKnee: back ? back.angle : null, lean,
+  const all = lm.map((_, i) => ({ ...P(i), v: lm[i].visibility || 0 }));
+  return { all, L, R, nose, dir, front, back, frontKnee: front ? front.angle : null, backKnee: back ? back.angle : null, lean,
            shM, hipM, rumpf, schien, koerper, huefte };
 }
 function kneeColor(a){
@@ -667,8 +803,10 @@ function render(){
   if (skeletonOn && lastPose) drawSkeleton(r);
   drawUserLines(r);
   updateInfobox();
+  if (currentTech()) renderTechCard();
 }
 
+function SZ(){ return baseRect().w; }
 function toCanvasNorm(p, r){ return { x: r.x + p.x * r.w, y: r.y + p.y * r.h }; }
 function toCanvasPx(p, r){ return { x: r.x + p.x / video.videoWidth * r.w, y: r.y + p.y / video.videoHeight * r.h }; }
 
@@ -705,7 +843,7 @@ function pill(text, x, y, color, size, alignLeft = true){
 
 function drawSkeleton(r){
   const lm = lastPose, a = analysis;
-  const lw = Math.max(3, Math.min(7, r.w / 140));
+  const lw = Math.max(3, Math.min(7, SZ() / 140));
   const pts = lm.map(p => toCanvasNorm(p, r));
   const hasVis = lm.some(p => (p.visibility || 0) > 0);
   const vis = i => !hasVis || lm[i].visibility >= CFG.MIN_SICHT;
@@ -740,7 +878,7 @@ function drawSkeleton(r){
 
   // Körperachsen mit Neigungswinkel
   if (a){
-    const fs = Math.max(13, Math.min(22, r.w / 28));
+    const fs = Math.max(13, Math.min(22, SZ() / 28));
     const side = a.dir > 0 ? 1 : -1;
     const axis = (base, top, label, val) => {
       if (val == null) return;
@@ -767,7 +905,7 @@ function drawSkeleton(r){
 
   // Kniewinkel direkt am Knie
   if (a && axesOn.has('knie')){
-    const fs = Math.max(14, Math.min(26, r.w / 24));
+    const fs = Math.max(14, Math.min(26, SZ() / 24));
     for (const s of [a.L, a.R]){
       if (s.angle == null) continue;
       const k = toCanvasPx(s.knee, r);
@@ -782,11 +920,11 @@ function drawSkeleton(r){
 
 function drawUserLines(r){
   const W = video.videoWidth || 1, H = video.videoHeight || 1;
-  const fs = Math.max(13, Math.min(20, r.w / 32));
+  const fs = Math.max(13, Math.min(20, SZ() / 32));
   const all = dragStart && dragCur ? [...lines, { a: dragStart, b: dragCur, preview: true }] : lines;
   for (const ln of all){
     const a = toCanvasNorm(ln.a, r), b = toCanvasNorm(ln.b, r);
-    glowLine(a, b, MAGENTA, Math.max(3, r.w / 180));
+    glowLine(a, b, MAGENTA, Math.max(3, SZ() / 180));
     dot(a, 5, MAGENTA); dot(b, 5, MAGENTA);
     const dx = (ln.b.x - ln.a.x) * W, dy = (ln.b.y - ln.a.y) * H;
     if (Math.hypot(dx, dy) > 5){
@@ -888,6 +1026,302 @@ $('skelBtn').onclick = () => {
 };
 
 /* =========================================================
+   Technik-Modus Skating (Kriterien nach DSV-Technikmanual, sinngemäß)
+   Metrik-Kürzel:
+     rumpf                 Rumpfwinkel (Rumpf zur Waagerechten)
+     knie:ROLLE            Kniewinkel  · us:ROLLE  Unterschenkelwinkel (Schienbein zum Boden, vorne)
+     hf:ROLLE              Hüftwinkel  · par:ROLLE Rumpf ∥ Unterschenkel
+     ell:ARM / ar:ARM      Ellbogenwinkel / Arm-Rumpf-Winkel
+     hand:ARM:HÖHE:MODUS   Handhöhe (kopf|auge|schulter|brust|huefte|ueberKnie, above|at|below)
+     gl / kl / kv / streck Gesäßlot nah Ferse / Kopflot über Fuß / Knie über Vorfuß / Bein gestreckt
+   Rollen: FAS NFAS SSS ASS GL (Gleitbein = vorderes) AB (Abdruckbein = hinteres)
+   Arme:   FA (Führarm) NFA ARM (besser sichtbarer Arm)
+   ========================================================= */
+const TECH = {
+  s21: { name:'Skating 2:1', side:'Führarmseite (FAS)', phases:[
+    { name:'Ausgangsposition', checks:[['hand:FA:kopf:above'],['hand:NFA:schulter:above'],['ell:FA','>90'],['ar:FA','>90'],['par:FAS']],
+      self:['Schulter- und Hüftachse parallel, nur leicht zur FAS gedreht','Stöcke und FAS-Ski noch nicht gesetzt','Nur das Abdruckbein hat Schneekontakt'] },
+    { name:'Stocksetzen', checks:[['us:FAS','<75'],['kv:FAS'],['kl:FAS'],['hand:FA:kopf:above'],['hand:NFA:brust:at']],
+      self:['Stöcke und FAS-Ski gleichzeitig setzen, Stöcke nah am Ski','Ski flach aufsetzen','Rumpf fest, keine Seitneigung'] },
+    { name:'Schieben', checks:[['rumpf','40-50'],['us:FAS','60-70'],['knie:FAS','ca110'],['gl:FAS'],['kv:FAS']],
+      self:['Rumpf und Stöcke nahezu parallel','Ski nur leicht gekantet','NFAS-Bein in der Luft'] },
+    { name:'Beinaufsatz NFAS', checks:[['rumpf','45-60'],['hf:NFAS','ca90'],['us:NFAS','ca70'],['kl:NFAS'],['knie:FAS','<170'],['ell:FA','>150']],
+      self:['NFAS-Ski flach unter dem Körper aufsetzen','NFAS-Bein deutlich vor dem Abdruckbein'] },
+    { name:'Beinabdruck FAS', checks:[['rumpf','<70'],['streck:FAS'],['knie:NFAS','90-110'],['us:NFAS','ca60'],['par:NFAS'],['kv:NFAS']],
+      self:['Abdruck nach vorn oben','Gewicht auf das NFAS-Bein verlagern'] }
+  ]},
+  s21arm: { name:'2:1 aktiver Armschwung', side:'Stockschubseite (SSS)', phases:[
+    { name:'Ausgangsposition', checks:[['hand:ARM:auge:above'],['ar:ARM','>90'],['par:SSS'],['us:SSS','<85'],['kv:SSS']],
+      self:['Stockspitzen deutlich über dem Schnee','Ski plan','Becken kippen, kein Hohlkreuz'] },
+    { name:'Stocksetzen', checks:[['ell:ARM','ca90'],['rumpf','50-60'],['par:SSS'],['knie:SSS','>140'],['us:SSS','<80'],['gl:SSS']],
+      self:['Stockeinsatz deutlich vor der Bindung','Stöcke nahezu parallel, Hände schulterbreit','Füße auf gleicher Höhe, enger Beinschluss'] },
+    { name:'Beinaufsatz ASS', checks:[['rumpf','ca40'],['ell:ARM','>150'],['hand:ARM:ueberKnie:at'],['us:ASS','<70'],['gl:SSS']],
+      self:['Abdruckbein (SSS) deutlich gekantet','Gleitbein (ASS) plan aufsetzen','Tiefster Punkt – „Feder gespannt“'] },
+    { name:'Ende Beinabdruck SSS', checks:[['rumpf','ca45'],['knie:ASS','ca110'],['us:ASS','ca60'],['kl:ASS']],
+      self:['Arme schwingen locker nach hinten aus','Gleitbein plan'] },
+    { name:'Beinaufsatz SSS', checks:[['rumpf','55-65'],['ar:ARM','55-65'],['par:SSS'],['knie:SSS','110-120'],['us:SSS','ca70'],['hand:ARM:huefte:at'],['kl:SSS']],
+      self:['Gleitbein schnell über den Beinschluss nach vorn bringen','Arme aktiv nach vorn oben beschleunigen'] },
+    { name:'Ende Beinabdruck ASS', checks:[['rumpf','60-70'],['ar:ARM','ca90'],['knie:SSS','110-130'],['us:SSS','ca70'],['par:SSS'],['hand:ARM:brust:at'],['kl:SSS']],
+      self:['Arme nach dem Schwung abstoppen','Gleitski plan'] }
+  ]},
+  s21berg: { name:'2:1 am Berg gesprungen', side:'Führarmseite (FAS)', phases:[
+    { name:'Ausgangsposition', checks:[['hand:FA:kopf:above'],['hand:NFA:schulter:at'],['ell:FA','>90'],['ar:FA','ca90'],['par:FAS']],
+      self:['Flugphase: Beinabdruck NFAS beendet','Schulterachse nur leicht zur FAS gedreht'] },
+    { name:'Stocksetzen', checks:[['hand:FA:kopf:above'],['hand:NFA:brust:at']],
+      self:['Beide Ski in der Luft','Stöcke nahezu gleichzeitig und nah am Ski setzen','KSP über dem FAS-Ski, keine Seitneigung'] },
+    { name:'Schieben', checks:[['rumpf','40-50'],['us:FAS','ca60'],['knie:FAS','ca110'],['kl:FAS'],['kv:FAS']],
+      self:['Rumpf und Stöcke nahezu parallel','NFAS-Bein in der Luft, etwa auf Höhe des FAS-Beins','Ski plan bzw. nur leicht gekantet'] },
+    { name:'Beinaufsatz NFAS', checks:[['rumpf','45-60'],['ell:FA','>150'],['hf:NFAS','ca90'],['par:NFAS'],['us:NFAS','ca70']],
+      self:['Stockschub beendet','Ski möglichst weit unter dem Körper, plan','„Großer Schritt“, Hüfte nach vorn mitnehmen'] },
+    { name:'Beinabdruck FAS', checks:[['rumpf','45-60'],['knie:NFAS','90-110'],['streck:FAS'],['par:NFAS'],['us:NFAS','ca60'],['kl:NFAS'],['kv:NFAS']],
+      self:['Frequenzorientiert, explosiv abdrücken','KSP nahezu über dem Gleitbein'] }
+  ]},
+  s11eb: { name:'1:1 in der Ebene', side:null, phases:[
+    { name:'Ausgangsposition', checks:[['ar:ARM','>80'],['us:GL','<85'],['hand:ARM:auge:at'],['par:GL'],['kv:GL']],
+      self:['Abdruckbein pendelt locker aus','Plane Skistellung','Stockspitzen über dem Schnee'] },
+    { name:'Stocksetzen', checks:[['ell:ARM','80-90'],['rumpf','50-60'],['knie:GL','>140'],['us:GL','<80'],['gl:GL'],['par:GL'],['hand:ARM:schulter:at']],
+      self:['Stockeinsatz vor der Bindung','Hände schulterbreit, Ellbogen zeigen nach unten'] },
+    { name:'Schieben', checks:[['ell:ARM','ca80'],['rumpf','40-50'],['knie:GL','120-130'],['us:GL','ca70'],['gl:GL']],
+      self:['Ellbogen nah am Stock','Füße nahezu auf gleicher Höhe, enger Beinschluss','Ski nur leicht gekantet'] },
+    { name:'Stocklösen', checks:[['rumpf','30-50'],['knie:AB','110-120'],['us:GL','ca70'],['gl:AB'],['kl:GL'],['ell:ARM','>150'],['hand:ARM:huefte:below']],
+      self:['Tiefste Position','Stockabdruck vor Beinabdruck','Gleitbein erst aufsetzen, wenn die Stöcke gelöst sind'] },
+    { name:'Ende Beinabdruck', checks:[['rumpf','ca60'],['us:GL','ca70'],['par:GL'],['kv:GL']],
+      self:['Arme hinter dem Körper, Schultern locker','Gleitski plan, ganzer Fuß belastet'] }
+  ]},
+  s11an: { name:'1:1 am Anstieg', side:null, phases:[
+    { name:'Ausgangsposition', checks:[['ar:ARM','ca45'],['us:GL','<80'],['par:GL'],['kv:GL'],['hand:ARM:auge:at']],
+      self:['Spielbein pendelt locker aus','Plane Skistellung'] },
+    { name:'Stocksetzen', checks:[['ell:ARM','60-70'],['rumpf','50-60'],['gl:GL'],['knie:GL','>140'],['us:GL','ca70'],['par:GL'],['hand:ARM:schulter:at']],
+      self:['Stockeinsatz im Bindungsbereich, Stockwinkel ca. 70°','Stöcke kraftvoll setzen'] },
+    { name:'Schieben', checks:[['ell:ARM','ca65'],['rumpf','ca50'],['gl:GL'],['knie:GL','120-130'],['us:GL','ca70']],
+      self:['Ellbogen nah am Stock','Füße nahezu auf gleicher Höhe','Ski leicht gekantet'] },
+    { name:'Stocklösen', checks:[['rumpf','30-50'],['knie:AB','ca110'],['gl:AB'],['us:GL','60-70'],['kl:GL'],['ell:ARM','>150'],['hand:ARM:huefte:below']],
+      self:['Tiefste Position','Erst Stockschub, dann Beinabstoß','Hüfte nicht vorzeitig aufdrehen'] },
+    { name:'Ende Beinabdruck', checks:[['rumpf','50-60'],['par:GL'],['us:GL','60-70'],['kv:GL']],
+      self:['Arme hinter dem Körper','Gleitski plan, ganzen Fuß belasten'] }
+  ]}
+};
+
+let techMode = 'klassisch', techSide = 'L', techPhase = 0;
+try{
+  techMode  = localStorage.getItem('ll-tech') || 'klassisch';
+  techSide  = localStorage.getItem('ll-side') || 'L';
+  techPhase = parseInt(localStorage.getItem('ll-phase') || '0', 10) || 0;
+}catch(e){}
+if (!TECH[techMode] && techMode !== 'klassisch') techMode = 'klassisch';
+
+const ROLE_NAME = { FAS:'FAS', NFAS:'NFAS', SSS:'SSS', ASS:'ASS', GL:'Gleitbein', AB:'Abdruckbein' };
+const ARM_NAME  = { FA:'Führarm', NFA:'Nicht-Führarm', ARM:'Arme' };
+const LEVEL_TXT = { kopf:'Kopf', auge:'Augenhöhe', schulter:'Schulterhöhe', brust:'Brusthöhe', huefte:'Hüfthöhe', ueberKnie:'knapp über Knie' };
+
+function parseTarget(t){
+  if (!t) return null;
+  if (t.startsWith('ca')){ const v = +t.slice(2); return { min:v - 6, max:v + 6, txt:`ca. ${v}°` }; }
+  if (t[0] === '<'){ const v = +t.slice(1); return { max:v, txt:`< ${v}°` }; }
+  if (t[0] === '>'){ const v = +t.slice(1); return { min:v, txt:`> ${v}°` }; }
+  const [a, b] = t.split('-').map(Number); return { min:a, max:b, txt:`${a}–${b}°` };
+}
+const deg = r => r * 180 / Math.PI;
+const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+function legOf(a, role){
+  const own = techSide === 'L' ? a.L : a.R, other = techSide === 'L' ? a.R : a.L;
+  return { FAS:own, SSS:own, NFAS:other, ASS:other, GL:a.front, AB:a.back }[role] || null;
+}
+function armOf(a, role){
+  const L = { sh:a.all[11], el:a.all[13], wr:a.all[15], hip:a.L.hip };
+  const R = { sh:a.all[12], el:a.all[14], wr:a.all[16], hip:a.R.hip };
+  const own = techSide === 'L' ? L : R, other = techSide === 'L' ? R : L;
+  if (role === 'FA') return own;
+  if (role === 'NFA') return other;
+  const vis = s => (s.sh.v || 0) + (s.el.v || 0) + (s.wr.v || 0);
+  return vis(L) >= vis(R) ? L : R;
+}
+const okAll = (...p) => p.every(x => x && x.ok);
+
+/* liefert { val, kind:'deg'|'bool'|'frac', target, label, tip(dir) } */
+function measure(a, spec){
+  const [m, tRaw] = spec;
+  const parts = m.split(':');
+  const type = parts[0], role = parts[1];
+  const dir = a.dir;
+  const trunkOk = okAll(a.hipM, a.shM);
+  let val = null, kind = 'deg', target = parseTarget(tRaw), label = '', tip = () => '';
+
+  if (type === 'rumpf'){
+    label = 'Rumpfwinkel';
+    if (trunkOk && a.hipM.y > a.shM.y) val = deg(Math.atan2(a.hipM.y - a.shM.y, Math.abs(a.shM.x - a.hipM.x)));
+    tip = d => d > 0 ? 'Oberkörper weiter nach vorne beugen – mach dich kleiner!' : 'Nicht so tief abknicken – Bauch fest und Brust etwas hoch!';
+  }
+  else if (type === 'knie' || type === 'streck'){
+    const leg = legOf(a, role);
+    label = type === 'streck' ? `Bein ${ROLE_NAME[role]} gestreckt` : `Kniewinkel ${ROLE_NAME[role]}`;
+    if (type === 'streck') target = { min:165, txt:'> 165°' };
+    if (leg && leg.angle != null) val = leg.angle;
+    tip = d => type === 'streck' ? 'Drück dich ganz lang ab – Bein bis zum Ende strecken!'
+                                 : (d > 0 ? 'Knie mehr beugen – wie eine Sprungfeder!' : 'Nicht ganz so tief in die Knie – bleib etwas höher.');
+  }
+  else if (type === 'us'){
+    const leg = legOf(a, role);
+    label = `Unterschenkelwinkel ${ROLE_NAME[role]}`;
+    if (leg && okAll(leg.ank, leg.knee) && leg.ank.y > leg.knee.y)
+      val = deg(Math.atan2(leg.ank.y - leg.knee.y, (leg.knee.x - leg.ank.x) * dir));
+    tip = d => d > 0 ? 'Knie weiter nach vorne über die Zehen schieben!' : 'Knie nicht ganz so weit nach vorne.';
+  }
+  else if (type === 'hf'){
+    const leg = legOf(a, role);
+    label = `Hüftwinkel ${ROLE_NAME[role]}`;
+    if (leg && okAll(a.shM, leg.hip, leg.knee)) val = angleAt(a.shM, leg.hip, leg.knee);
+    tip = d => d > 0 ? 'Bein weiter nach vorne holen – großer Schritt!' : 'Oberkörper etwas aufrichten.';
+  }
+  else if (type === 'par'){
+    const leg = legOf(a, role);
+    label = `Rumpf ∥ Unterschenkel ${ROLE_NAME[role]}`;
+    target = { max:12, txt:'parallel' };
+    if (leg && trunkOk && okAll(leg.ank, leg.knee)){
+      const tr = deg(Math.atan2((a.shM.x - a.hipM.x) * dir, a.hipM.y - a.shM.y));
+      const sh = deg(Math.atan2((leg.knee.x - leg.ank.x) * dir, leg.ank.y - leg.knee.y));
+      val = Math.abs(tr - sh); kind = 'diff';
+    }
+    tip = () => 'Oberkörper und Schienbein sollen parallel sein – wie zwei Stöcke nebeneinander!';
+  }
+  else if (type === 'ell'){
+    const arm = armOf(a, role);
+    label = `Ellbogenwinkel (${ARM_NAME[role]})`;
+    if (okAll(arm.sh, arm.el, arm.wr)) val = angleAt(arm.sh, arm.el, arm.wr);
+    tip = d => d > 0 ? (target.min >= 150 ? 'Arme ganz lang nach hinten durchschieben!' : 'Ellbogen etwas mehr öffnen.') : 'Ellbogen etwas mehr beugen.';
+  }
+  else if (type === 'ar'){
+    const arm = armOf(a, role);
+    label = `Arm-Rumpf-Winkel (${ARM_NAME[role]})`;
+    if (okAll(arm.sh, arm.el, arm.hip)) val = angleAt(arm.el, arm.sh, arm.hip);
+    tip = d => d > 0 ? 'Arme weiter nach vorne oben holen!' : 'Arme nicht ganz so hoch reißen.';
+  }
+  else if (type === 'hand'){
+    const arm = armOf(a, role), lvl = parts[2], mode = parts[3];
+    kind = 'bool';
+    const lvlTxt = LEVEL_TXT[lvl];
+    label = `${ARM_NAME[role] === 'Arme' ? 'Hände' : ARM_NAME[role] + '-Hand'} ` +
+            (lvl === 'kopf' ? 'über Kopf' : mode === 'above' ? `mind. auf ${lvlTxt}` : mode === 'below' ? `unter ${lvlTxt}` : `auf ${lvlTxt}`);
+    target = { txt: mode === 'above' ? 'höher' : mode === 'below' ? 'tiefer' : 'gleich' };
+    const nose = a.all[0], eye = okAll(a.all[2]) ? a.all[2] : a.all[5];
+    if (okAll(arm.wr, a.shM, a.hipM, nose)){
+      const torso = a.hipM.y - a.shM.y, tol = 0.12 * Math.abs(torso);
+      const knee = legOf(a, 'GL') ? legOf(a, 'GL').knee : null;
+      const Y = { kopf: nose.y - 0.5 * (a.shM.y - nose.y), auge: eye && eye.ok ? eye.y : nose.y, schulter: a.shM.y,
+                  brust: a.shM.y + 0.35 * torso, huefte: a.hipM.y };
+      const y = arm.wr.y;
+      if (lvl === 'ueberKnie'){ if (knee && knee.ok) val = y > a.hipM.y && y < knee.y + tol; }
+      else if (mode === 'above') val = y <= Y[lvl] + tol;
+      else if (mode === 'below') val = y >= Y[lvl] - tol;
+      else val = Math.abs(y - Y[lvl]) <= tol * 1.5;
+    }
+    tip = () => lvl === 'kopf' ? 'Führarm hoch – Hand über den Kopf!' : mode === 'below' ? 'Arme ganz nach unten hinten durchschieben!' : `Hände auf ${lvlTxt} bringen!`;
+  }
+  else if (type === 'gl' || type === 'kl'){
+    const leg = legOf(a, role);
+    kind = 'frac';
+    label = type === 'gl' ? `Gesäßlot nah an Ferse (${ROLE_NAME[role]})` : `Kopflot über Fuß (${ROLE_NAME[role]})`;
+    target = { max:0.15, txt:'nah' };
+    if (leg && okAll(leg.hip, leg.knee, leg.ank)){
+      const len = dist(leg.hip, leg.knee) + dist(leg.knee, leg.ank);
+      const ref = type === 'gl' ? (leg.heel.ok ? leg.heel : leg.ank) : leg.ank;
+      const top = type === 'gl' ? a.hipM : a.all[0];
+      if (top && top.ok && len > 0) val = Math.abs(top.x - ref.x) / len;
+    }
+    tip = () => type === 'gl' ? 'Po nach vorne über die Ferse – nicht nach hinten absitzen!' : 'Kopf über den Fuß – stell dich über deinen Ski!';
+  }
+  else if (type === 'kv'){
+    const leg = legOf(a, role);
+    kind = 'bool';
+    label = `Knie über Vorfuß (${ROLE_NAME[role]})`;
+    target = { txt:'ja' };
+    if (leg && okAll(leg.knee, leg.ank)){
+      const fwd = (leg.knee.x - leg.ank.x) * dir;
+      const foot = leg.toe.ok ? Math.max(1, (leg.toe.x - leg.ank.x) * dir) : 0.15 * dist(leg.knee, leg.ank);
+      val = fwd >= 0.4 * foot;
+    }
+    tip = () => 'Knie nach vorne schieben, bis es den Fuß verdeckt!';
+  }
+  return { val, kind, target, label, tip };
+}
+
+function evaluate(a, spec){
+  const r = measure(a, spec);
+  let st = 'na', d = 0, ist = '–';
+  if (r.val != null){
+    if (r.kind === 'bool'){ st = r.val ? 'ok' : 'bad'; ist = r.val ? 'ja' : 'nein'; }
+    else {
+      const t = r.target, v = r.val;
+      const tol = r.kind === 'frac' ? 0.08 : r.kind === 'diff' ? 6 : 5;
+      const lo = t.min != null ? t.min - v : -Infinity;   // >0: zu klein
+      const hi = t.max != null ? v - t.max : -Infinity;   // >0: zu groß
+      const off = Math.max(lo, hi);
+      st = off <= 0 ? 'ok' : off <= tol ? 'near' : 'bad';
+      d = hi > 0 ? 1 : lo > 0 ? -1 : 0;
+      ist = r.kind === 'frac' ? Math.round(v * 100) + ' %' : r.kind === 'diff' ? Math.round(v) + '° Abw.' : Math.round(v) + '°';
+    }
+  }
+  return { ...r, st, d, ist };
+}
+
+function currentTech(){ return TECH[techMode] || null; }
+function techResults(){
+  const T = currentTech();
+  if (!T || !analysis) return null;
+  const P = T.phases[Math.min(techPhase, T.phases.length - 1)];
+  return { T, P, res: P.checks.map(c => evaluate(analysis, c)) };
+}
+
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lastTechHtml = '';
+function renderTechCard(){
+  const T = currentTech();
+  if (!T) return;
+  const P = T.phases[Math.min(techPhase, T.phases.length - 1)];
+  const tr = techResults();
+  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–' };
+  let rows = '';
+  if (!skeletonOn || !poseLandmarker) rows = '<p class="hint">Skelett einschalten, damit die Werte gemessen werden.</p>';
+  else if (!tr) rows = '<p class="hint">Keine Person erkannt.</p>';
+  else rows = '<div class="chk">' + tr.res.map(r =>
+      `<span class="st-${r.st}">${icon[r.st]}</span><span>${esc(r.label)}</span><span class="soll">${esc(r.target ? r.target.txt : '')}</span><span class="ist st-${r.st}">${esc(r.ist)}</span>`).join('') + '</div>';
+  const self = P.self.length ? `<div class="label" style="margin-top:12px">Selbst im Video prüfen</div><ul class="selfchk">${P.self.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const html = `<h3>${esc(T.name)} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${rows}${self}
+    <p class="technote">Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.</p>`;
+  if (html !== lastTechHtml){ $('techCard').innerHTML = html; lastTechHtml = html; }
+}
+
+function syncTechUI(){
+  document.querySelectorAll('#techRow [data-tech]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tech === techMode)));
+  const T = currentTech();
+  $('techOpts').classList.toggle('hidden', !T);
+  document.querySelector('.legend').classList.toggle('hidden', !!T);
+  if (!T) return;
+  if (techPhase >= T.phases.length) techPhase = 0;
+  $('sideBox').classList.toggle('hidden', !T.side);
+  if (T.side) $('sideLabel').textContent = T.side;
+  document.querySelectorAll('#sideRow [data-side]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.side === techSide)));
+  $('phaseRow').innerHTML = T.phases.map((p, i) =>
+    `<button data-phase="${i}" aria-pressed="${i === techPhase}">${i + 1} · ${esc(p.name)}</button>`).join('');
+  lastTechHtml = '';
+  renderTechCard();
+}
+function saveTech(){
+  try{ localStorage.setItem('ll-tech', techMode); localStorage.setItem('ll-side', techSide); localStorage.setItem('ll-phase', String(techPhase)); }catch(e){}
+}
+document.querySelectorAll('#techRow [data-tech]').forEach(b => b.addEventListener('click', () => {
+  techMode = b.dataset.tech; techPhase = 0; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
+}));
+document.querySelectorAll('#sideRow [data-side]').forEach(b => b.addEventListener('click', () => {
+  techSide = b.dataset.side; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
+}));
+$('phaseRow').addEventListener('click', e => {
+  const b = e.target.closest('[data-phase]'); if (!b) return;
+  techPhase = +b.dataset.phase; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
+});
+syncTechUI();
+
+/* =========================================================
    Trainer-Box
    ========================================================= */
 const TIPS = {
@@ -939,6 +1373,25 @@ function setTrainer(kind, tip, measured){
 }
 function updateTrainer(){
   const a = analysis;
+  if (currentTech()){
+    const tr = techResults();
+    if (!tr || tr.res.every(r => r.st === 'na')){
+      setTrainer('warn', 'Ich kann dich gerade nicht gut erkennen. 🙈 Filme von der Seite – mit dem ganzen Körper von Kopf bis Ski im Bild!', '');
+      return;
+    }
+    const measured = tr.res.filter(r => r.st !== 'na');
+    const good = measured.filter(r => r.st === 'ok').length;
+    const bad = tr.res.find(r => r.st === 'bad') || tr.res.find(r => r.st === 'near');
+    const info = `Phase ${techPhase + 1} (${tr.P.name}): ${good} von ${measured.length} Messpunkten im Soll`;
+    if (!bad){
+      const praise = ['Super! In dieser Phase passt alles, was ich messen kann! 🏆', 'Mega – genau wie im Lehrbuch! ⭐', 'Klasse Position! Weiter so! 💪'];
+      setTrainer('good', praise[Math.floor(video.currentTime * 7) % praise.length], info);
+    } else {
+      const lead = good >= measured.length / 2 ? 'Schon richtig gut! ' : '';
+      setTrainer(bad.st === 'near' ? 'ok' : 'warn', lead + bad.tip(bad.d), info);
+    }
+    return;
+  }
   if (!a || a.frontKnee == null){
     setTrainer('warn', 'Ich kann dich gerade nicht gut erkennen. 🙈 Filme von der Seite – mit dem ganzen Körper von Kopf bis Ski im Bild!', '');
     return;
