@@ -200,10 +200,6 @@
           <button data-tech="s11eb">1:1 in der Ebene</button>
           <button data-tech="s11an">1:1 am Anstieg</button>
         </div>
-        <div class="label">Frontalansicht – von vorne oder hinten gefilmt</div>
-        <div class="chips techrow">
-          <button data-tech="front">🎥 Frontal: Achsen, Seitneigung, Beinachse, KSP</button>
-        </div>
         <div id="techOpts" class="hidden">
           <div id="sideBox">
             <div class="label" id="sideLabel">Führarmseite (FAS)</div>
@@ -211,6 +207,11 @@
               <button data-side="L">Links</button>
               <button data-side="R">Rechts</button>
             </div>
+          </div>
+          <div class="label">Ansicht – wie wurde gefilmt?</div>
+          <div class="grid2" id="viewRow">
+            <button data-view="side">Seite (lateral)</button>
+            <button data-view="front">Frontal (vorne/hinten)</button>
           </div>
           <div class="label">Phase – Video auf das passende Bild stellen</div>
           <div class="chips" id="phaseRow"></div>
@@ -1278,26 +1279,88 @@ Object.assign(TECH, {
   ]}
 });
 
-/* Frontalansicht: Kriterien, die nur von vorne/hinten sichtbar sind.
-   Gewählte Seite = Gleitbein (anatomisch links/rechts). Sollwerte sind Richtwerte – die Manuals nennen hierfür keine Zahlen. */
-TECH.front = { name:'Frontalansicht', side:'Gleitbein (anatomisch)', front:true, phases:[
-  { name:'Gleitphase (auf einem Ski)', checks:[
-      ['fs','<6'], ['fh','<6'], ['fpar','<6'], ['fseit','<8'], ['fbein:FAS','<10'], ['fkopf:FAS'], ['fksp:FAS']],
-    self:['Gleitski plan aufsetzen, nur leicht gekantet','Skiausstellwinkel FAS etwas kleiner als NFAS','Linie KSP–Mittelfuß im rechten Winkel zur Skilängskante'] },
-  { name:'Stockeinsatz / Doppelstock', checks:[
-      ['fs','<6'], ['fh','<6'], ['fpar','<6'], ['fseit','<8'], ['fhand'], ['fbein:FAS','<10'], ['fbein:NFAS','<10']],
-    self:['Stöcke nahezu parallel, nah am Ski gesetzt','Ellbogen zeigen nach unten','Plane, parallele Skistellung (klassisch)'] }
-]};
+/* Frontalansicht je Technik und Phase (Kriterien aus der frontalen Sicht der Manuals).
+   fchecks = messbare Punkte, fself = nur im Video prüfbar. Achsen-/Beinachsen-/Lot-Grenzen sind Richtwerte (Manual ohne Zahlen). */
+const FRONT = {
+  s21: [
+    { c:[['fpar','<6'],['fbein:NFAS','<10','Beinachse Abdruckbein (Hüfte–Knie–Sprunggelenk)'],['hand:FA:kopf:above'],['hand:NFA:schulter:above']], s:['Schulterachse nur leicht zur FAS gedreht','Unterschenkel nahezu parallel','Hände im Blickfeld'] },
+    { c:[['fpar','<6'],['fseit','<8'],['fkopf:FAS','','Kopflot trifft Gleitfuß (FAS)'],['hand:FA:kopf:above'],['hand:NFA:brust:at']], s:['Achsen in Gleitrichtung','FAS-Ski etwas kleiner ausgestellt als NFAS','Ski flach, Stöcke nah am Ski gesetzt'] },
+    { c:[['fpar','<6'],['fbein:FAS','<10','Beinachse FAS'],['fkopf:FAS','','Kopf über Gleitfuß (Kopf–Hüfte–Knie–Fuß eine Linie)']], s:['Stöcke nahezu parallel','Ski nur leicht gekantet'] },
+    { c:[['fpar','<6'],['fkopf:NFAS','','Kopflot nah am Fuß (NFAS)'],['fbein:NFAS','<10','Beinachse NFAS'],['fbein:FAS','<10','Beinachse FAS']], s:['NFAS-Ski flach unter dem Körper aufsetzen','NFAS-Ski etwas größer ausgestellt als FAS'] },
+    { c:[['fpar','<6'],['fkopf:NFAS','','Kopflot nah am Fuß (NFAS)'],['fksp:NFAS','','KSP über dem Gleitbein (NFAS)'],['fbein:NFAS','<10','Beinachse NFAS']], s:['Linie KSP–Mittelfuß im rechten Winkel zur Skilängskante','Abdruckbein voll gestreckt'] }
+  ],
+  s21arm: [
+    { c:[['fhand'],['fpar','<6'],['fbein:SSS','<10','Beinachse SSS'],['hand:ARM:auge:above']], s:['Ski plan (nicht gekantet)'] },
+    { c:[['fhand'],['fpar','<6'],['fbein:SSS','<10','Beinachse SSS']], s:['Füße auf gleicher Höhe, enger Beinschluss','Stöcke nahezu parallel','Ski plan'] },
+    { c:[['fhand'],['fpar','<6'],['fbein:ASS','<10','Beinachse ASS'],['fbein:SSS','<10','Beinachse SSS']], s:['Hände neben den Oberschenkeln','Abdruckbein (SSS) deutlich gekantet','Gleitbein (ASS) plan aufsetzen'] },
+    { c:[['fpar','<6'],['fbein:ASS','<10','Beinachse ASS'],['fkopf:ASS','','Kopflot trifft Gleitschuh (ASS)']], s:['Gleitski plan'] },
+    { c:[['fpar','<6'],['fkopf:SSS','','Kopflot trifft Gleitschuh (SSS)'],['hand:ARM:huefte:at'],['fbein:SSS','<10','Kniachse SSS']], s:['SSS-Ski plan aufsetzen'] },
+    { c:[['fpar','<6'],['fkopf:SSS','','Kopflot trifft Gleitschuh'],['hand:ARM:brust:at'],['fbein:SSS','<10','Beinachse Gleitbein']], s:['Gleitski plan'] }
+  ],
+  s21berg: [
+    { c:[['fpar','<6'],['fbein:NFAS','<10','Beinachse Abdruckbein (NFAS)'],['hand:FA:kopf:above'],['hand:NFA:schulter:at']], s:['Schulterachse nur leicht zur FAS gedreht','Unterschenkel nahezu parallel'] },
+    { c:[['fpar','<6'],['fseit','<8'],['fksp:FAS','','KSP über dem FAS-Ski'],['hand:FA:kopf:above'],['hand:NFA:brust:at']], s:['Stöcke nahezu gleichzeitig und nah am Ski setzen','FAS-Ski kleiner ausgestellt'] },
+    { c:[['fpar','<6'],['fkopf:FAS','','Kopflot am Sprunggelenk FAS']], s:['Stöcke nahezu parallel','Ski plan oder nur leicht gekantet'] },
+    { c:[['fpar','<6'],['fbein:NFAS','<10','Beinachse NFAS'],['fbein:FAS','<10','Beinachse FAS']], s:['NFAS-Ski möglichst weit unter dem Körper, plan','FAS-Ausstellwinkel etwas kleiner als NFAS'] },
+    { c:[['fpar','<6'],['fkopf:NFAS','','Kopflot nah am Gleitsprunggelenk'],['fksp:NFAS','','KSP über dem Gleitbein'],['fbein:NFAS','<10','Beinachse NFAS'],['fbein:FAS','<10','Beinachse FAS']], s:['Linie KSP–Mittelfuß im rechten Winkel zur Skilängskante'] }
+  ],
+  s11eb: [
+    { c:[['hand:ARM:auge:at'],['fpar','<6'],['fbein:GLF','<10']], s:['Plane Skistellung'] },
+    { c:[['fhand'],['hand:ARM:schulter:at'],['fpar','<6'],['fbein:GLF','<10']], s:['Stöcke nahezu parallel','Ski plan'] },
+    { c:[['fhand'],['fpar','<6'],['fbein:ABF','<10']], s:['Füße nahezu auf gleicher Höhe, enger Beinschluss','Ski nur leicht gekantet','Stöcke nahezu parallel'] },
+    { c:[['fkopf:GLF','','Kopflot trifft Sprunggelenk Gleitbein'],['fhand'],['hand:ARM:huefte:below'],['fpar','<6'],['fbein:ABF','<10']], s:['Ski gekantet'] },
+    { c:[['fpar','<6'],['fbein:GLF','<10']], s:['Gleitski plan aufsetzen'] }
+  ],
+  s11an: [
+    { c:[['hand:ARM:auge:at'],['fpar','<6']], s:['Stöcke parallel, Spitzen über dem Schnee','Plane Skistellung'] },
+    { c:[['fhand'],['hand:ARM:schulter:at'],['fpar','<6'],['fbein:GLF','<10']], s:['Stöcke nahezu parallel','Ski leicht gekantet'] },
+    { c:[['fhand'],['fpar','<6'],['fbein:ABF','<10']], s:['Füße nahezu auf gleicher Höhe, enger Beinschluss','Ski leicht gekantet'] },
+    { c:[['fhand'],['hand:ARM:huefte:below'],['fpar','<6'],['fbein:ABF','<10'],['fkopf:GLF','','Kopflot nah am Sprunggelenk Gleitbein']], s:['Ski gekantet'] },
+    { c:[['fpar','<6'],['fbein:GLF','<10'],['fkopf:GLF','','Kopf–Hüfte–Knie–Fuß eine Linie']], s:['Gleitski plan aufsetzen','Schultern locker'] }
+  ],
+  diag: [
+    { c:[['hand:FA:auge:at','','Abdruckarm-Hand auf Augenhöhe'],['fksp:NFAS','','Hüftlot über dem Gleitbein'],['fbein:NFAS','<10','Beinachse Gleitbein']], s:['Stöcke nahezu parallel','Ellbogen nah am Körper'] },
+    { c:[['hand:FA:auge:at','','Abdruckarm-Hand auf Augenhöhe'],['fksp:NFAS','','Hüftlot über dem Gleitbein'],['fbein:NFAS','<10','Beinachse Gleitbein']], s:['Stöcke parallel, Ellbogen nah am Körper','Stabile, hohe Hüfte'] },
+    { c:[['fksp:NFAS','','Körpergewicht über dem Ski'],['fbein:NFAS','<10','Beinachse Abdruckbein']], s:['Stöcke parallel, Ellbogen nah am Körper'] },
+    { c:[['fbein:NFAS','<10','Beinachse Abdruckbein'],['fbein:FAS','<10','Beinachse Gleitbein']], s:['Schwungski auf Höhe des Abdruckskis aufsetzen','Stöcke parallel, Ellbogen nah am Körper'] },
+    { c:[['fksp:FAS','','Hüftlot über dem Gleitbein'],['fbein:FAS','<10','Beinachse Gleitbein']], s:['Stöcke parallel, Ellbogen nah am Körper'] }
+  ],
+  dsEb: [
+    { c:[['fhand'],['hand:ARM:auge:above']], s:['Stöcke parallel','Ski plan und parallel','Schultern locker, Ellbogen hängen nach unten'] },
+    { c:[['fhand'],['hand:ARM:auge:at','','Hände vor den Augen']], s:['Stöcke parallel','Ellbogen zeigen nach unten','Ski plan und parallel'] },
+    { c:[['fhand']], s:['Ellbogen nah am Stock, zeigen nach unten','Stöcke parallel','Ski plan und parallel'] },
+    { c:[['fhand'],['hand:ARM:huefte:below','','Hände unter dem Gesäß']], s:['Arme gestreckt','Stöcke parallel','Ski plan und parallel'] },
+    { c:[['fhand']], s:['Stöcke parallel, annähernd waagerecht','Kopf neutral, Blick nach vorn','Ski plan und parallel'] }
+  ],
+  dsAn: [
+    { c:[['fhand'],['hand:ARM:auge:at']], s:['Stöcke parallel','Ski plan und parallel','Schultern locker, Ellbogen nah am Körper'] },
+    { c:[['fhand'],['hand:ARM:auge:at','','Hände vor den Augen']], s:['Stöcke parallel','Ellbogen zeigen nach unten','Ski plan und parallel'] },
+    { c:[['fhand']], s:['Ellbogen zeigen nach unten','Stöcke parallel','Ski plan und parallel'] },
+    { c:[['fhand'],['hand:ARM:huefte:below','','Hände unter dem Gesäß']], s:['Arme gestreckt','Stöcke parallel','Ski plan und parallel'] },
+    { c:[['fhand'],['hand:ARM:ueberKnie:at','','Hände deutlich über den Knien']], s:['Stöcke parallel, annähernd waagerecht','Ski plan und parallel'] }
+  ],
+  dsZw: [
+    { c:[['fhand'],['fbein:GLF','<10'],['fkopf:GLF','','Kopf–Hüfte–Knie–Fuß Gleitbein eine Linie']], s:['Stöcke parallel','Ellbogen nah am Körper'] },
+    { c:[['fhand']], s:['Stöcke parallel','Ellbogen nah am Körper'] },
+    { c:[['fhand'],['fbein:LA','<10'],['fbein:RA','<10']], s:['Füße nahezu auf gleicher Höhe','Ski plan und parallel','Ellbogen zeigen nach unten'] },
+    { c:[['fhand'],['fbein:LA','<10'],['fbein:RA','<10']], s:['Füße nahezu auf gleicher Höhe','Ski plan und parallel'] },
+    { c:[['fhand']], s:['Hände im Lot zum Sprunggelenk des Abdruckbeins','Ski plan und parallel'] },
+    { c:[['fhand']], s:['Stöcke parallel','Ski plan und parallel'] }
+  ]
+};
+for (const k in FRONT) FRONT[k].forEach((f, i) => { const P = TECH[k].phases[i]; P.fchecks = f.c; P.fself = f.s; });
 
-let techMode = 'klassisch', techSide = 'L', techPhase = 0, focusIdx = null;
+let techMode = 'klassisch', techSide = 'L', techPhase = 0, focusIdx = null, techView = 'side';
 try{
   techMode  = localStorage.getItem('ll-tech') || 'klassisch';
   techSide  = localStorage.getItem('ll-side') || 'L';
   techPhase = parseInt(localStorage.getItem('ll-phase') || '0', 10) || 0;
+  techView  = localStorage.getItem('ll-view') === 'front' ? 'front' : 'side';
 }catch(e){}
+if (techMode === 'front'){ techMode = 's21'; techView = 'front'; }
 if (!TECH[techMode] && techMode !== 'klassisch') techMode = 'klassisch';
 
-const ROLE_NAME = { FAS:'FAS', NFAS:'NFAS', SSS:'SSS', ASS:'ASS', GL:'Gleitbein', AB:'Abdruckbein' };
+const ROLE_NAME = { FAS:'FAS', NFAS:'NFAS', SSS:'SSS', ASS:'ASS', GL:'Gleitbein', AB:'Abdruckbein', GLF:'Gleitbein', ABF:'Abdruckbein', LA:'linkes Bein', RA:'rechtes Bein' };
 const ARM_NAME  = { FA:'Führarm', NFA:'Nicht-Führarm', ARM:'Arme', ARMSEL:'Arm' };
 const LEVEL_TXT = { kopf:'Kopf', auge:'Augenhöhe', schulter:'Schulterhöhe', brust:'Brusthöhe', huefte:'Hüfthöhe', ueberKnie:'knapp über Knie' };
 
@@ -1312,6 +1375,14 @@ const deg = r => r * 180 / Math.PI;
 const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 function legOf(a, role){
   const own = techSide === 'L' ? a.L : a.R, other = techSide === 'L' ? a.R : a.L;
+  if (role === 'LA') return a.L;
+  if (role === 'RA') return a.R;
+  if (role === 'GLF' || role === 'ABF'){   // frontal: Gleitbein = Fuß näher unter der Hüfte
+    const c = [a.L, a.R].filter(l => l.ank.ok);
+    if (!c.length || !a.hipM.ok) return null;
+    c.sort((p, q) => Math.abs(p.ank.x - a.hipM.x) - Math.abs(q.ank.x - a.hipM.x));
+    return role === 'GLF' ? c[0] : (c[1] || null);
+  }
   return { FAS:own, SSS:own, NFAS:other, ASS:other, GL:a.front, AB:a.back }[role] || null;
 }
 function armOf(a, role){
@@ -1487,7 +1558,7 @@ function measure(a, spec){
     }
     else if (type === 'fbein'){
       const leg = legOf(a, role);
-      label = `Beinachse stabil (${role === 'FAS' ? 'Gleitbein' : 'anderes Bein'})`; short = 'Beinachse';
+      label = `Beinachse stabil (${ROLE_NAME[role]})`; short = 'Beinachse';
       if (leg && okAll(leg.hip, leg.knee, leg.ank)){
         val = 180 - angleAt(leg.hip, leg.knee, leg.ank);
         geo = { segs:[[leg.hip, leg.knee], [leg.knee, leg.ank]], at:leg.knee, ghost:{ type:'seg', p0:leg.hip, p1:leg.ank } };
@@ -1496,7 +1567,7 @@ function measure(a, spec){
     else if (type === 'fkopf' || type === 'fksp'){
       const leg = legOf(a, role);
       kind = 'frac'; target = { max:0.3, txt:'über Gleitfuß' };
-      label = type === 'fkopf' ? 'Kopf über dem Gleitfuß' : 'Körperschwerpunkt (Hüfte) über dem Gleitfuß';
+      label = type === 'fkopf' ? `Kopflot über dem Fuß (${ROLE_NAME[role]})` : `KSP (Hüfte) über dem Fuß (${ROLE_NAME[role]})`;
       short = type === 'fkopf' ? 'Kopflot' : 'KSP-Lot';
       const top = type === 'fkopf' ? a.all[0] : a.hipM;
       if (leg && sw && okAll(leg.ank, top)){
@@ -1588,7 +1659,8 @@ function techResults(){
   const T = currentTech();
   if (!T || !analysis) return null;
   const P = T.phases[Math.min(techPhase, T.phases.length - 1)];
-  return { T, P, res: P.checks.map(c => evaluate(analysis, c)) };
+  const checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks;
+  return { T, P, checks, res: checks.map(c => evaluate(analysis, c)) };
 }
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1607,10 +1679,11 @@ function renderTechCard(){
       return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st]}</span><span data-i="${i}" class="${sel}">${i + 1}. ${esc(r.label)}</span>` +
              `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>`;
     }).join('') + '</div>';
-  const self = P.self.length ? `<div class="label" style="margin-top:12px">Selbst im Video prüfen</div><ul class="selfchk">${P.self.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-  const html = `<h3>${esc(T.name)} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${rows}${self}
-    <p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${T.front
-      ? 'Frontalansicht: genau von vorne oder hinten filmen. „Gleitbein“ = anatomisch links/rechts. Die Sollwerte für Achsen, Seitneigung, Beinachse und Lote sind Richtwerte – die Manuals nennen dafür keine Zahlen.'
+  const selfL = techView === 'front' && P.fself ? P.fself : P.self;
+  const self = selfL.length ? `<div class="label" style="margin-top:12px">Selbst im Video prüfen</div><ul class="selfchk">${selfL.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${rows}${self}
+    <p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
+      ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < 6°, Seitneigung < 8°, Beinachse < 10°, Lot max. 30 % Schulterbreite, Hände 80–140 % Schulterbreite) sind Richtwerte.'
       : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p>`;
   if (html !== lastTechHtml){ $('techCard').innerHTML = html; lastTechHtml = html; }
 }
@@ -1628,19 +1701,23 @@ function syncTechUI(){
   $('sideBox').classList.toggle('hidden', !T.side);
   if (T.side) $('sideLabel').textContent = T.side;
   document.querySelectorAll('#sideRow [data-side]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.side === techSide)));
+  document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
   $('phaseRow').innerHTML = T.phases.map((p, i) =>
     `<button data-phase="${i}" aria-pressed="${i === techPhase}">${i + 1} · ${esc(p.name)}</button>`).join('');
   lastTechHtml = '';
   renderTechCard();
 }
 function saveTech(){
-  try{ localStorage.setItem('ll-tech', techMode); localStorage.setItem('ll-side', techSide); localStorage.setItem('ll-phase', String(techPhase)); }catch(e){}
+  try{ localStorage.setItem('ll-tech', techMode); localStorage.setItem('ll-side', techSide); localStorage.setItem('ll-phase', String(techPhase)); localStorage.setItem('ll-view', techView); }catch(e){}
 }
 document.querySelectorAll('.techrow [data-tech]').forEach(b => b.addEventListener('click', () => {
   techMode = b.dataset.tech; techPhase = 0; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
 document.querySelectorAll('#sideRow [data-side]').forEach(b => b.addEventListener('click', () => {
   techSide = b.dataset.side; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
+}));
+document.querySelectorAll('#viewRow [data-view]').forEach(b => b.addEventListener('click', () => {
+  techView = b.dataset.view; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
 $('techCard').addEventListener('click', e => {
   const c = e.target.closest('[data-i]'); if (!c) return;
@@ -1724,10 +1801,6 @@ const HINTS = {
     [['Arme gestreckt, Blick zu den Skispitzen','ell hand'],['Bauch und Rumpf fest','hf'],['Nicht absitzen, Druck auf den Fußballen','knie us']],
     [['Arme nach vorn oben schwingen',''],['Hüfte und Oberkörper stabil und aufrecht','hf'],['Abdruckfuß etwa eine Fußlänge vor dem Gleitfuß','knie'],['Druckpunkt bewusst vor dem Körper nehmen','']],
     [['Hüfte „nach vorn oben“ schieben','hf'],['Explosiv abdrücken, den Abdruck aber früh beenden','knie'],['Hände im Blick, Ellbogen locker','ell ar hand'],['Vorfußdruck auf dem Gleitbein spüren','us']]
-  ]},
-  front: { src:'Skating 2:1 und Doppelstockschub in der Ebene (Hinweise zu Achsen und Skistellung)', p:[
-    [['Schulter- und Hüftachse parallel und in Gleitrichtung','fs fh fpar'],['Bauch und Rumpf fest – keine Seitneigung','fseit'],['Beinachsen stabil','fbein'],['Gleitski flach unter dem Körper aufsetzen; FAS-Ski etwas kleiner ausstellen',''],['Linie KSP–Mittelfuß im rechten Winkel zur Skikante','fkopf fksp']],
-    [['Hände schulterbreit, Stöcke parallel','fhand'],['Bauch und Rumpf fest – keine Seitneigung','fseit fs fh fpar'],['Ski plan und parallel (klassisch)','fbein'],['Stöcke vor der Bindung setzen','']]
   ]}
 };
 
@@ -1751,7 +1824,7 @@ function updateTrainer(){
     const src = ph ? `Quelle: DSV-Technikmanual ${ph.src}, Methodische Hinweise Phase ${techPhase + 1} (sinngemäß, gekürzt)` : '';
     const all = ph ? ph.list.map(h => h[0]) : [];
     if (!tr || tr.res.every(r => r.st === 'na')){
-      setTrainer('warn', `Person nicht gut erkannt – ${currentTech().front ? 'genau von vorne oder hinten' : 'von der Seite'} filmen, ganzer Körper von Kopf bis Ski im Bild.`, '', all, src);
+      setTrainer('warn', `Person nicht gut erkannt – ${techView === 'front' ? 'genau von vorne oder hinten' : 'von der Seite'} filmen, ganzer Körper von Kopf bis Ski im Bild.`, '', all, src);
       return;
     }
     const measured = tr.res.filter(r => r.st !== 'na');
@@ -1762,8 +1835,10 @@ function updateTrainer(){
       setTrainer('good', ph && ph.list.length ? ph.list[0][0] : 'Alle messbaren Punkte im Soll.', info + ' ✓', all.slice(1), src);
       return;
     }
-    const idx = tr.res.indexOf(bad), type = tr.P.checks[idx][0].split(':')[0];
+    const idx = tr.res.indexOf(bad), type = tr.checks[idx][0].split(':')[0];
+    const KW = { fpar:/Achse/, fs:/Achse/, fh:/Achse/, fseit:/Seitneigung|Rumpf fest/, fbein:/Beinachse|Knie|Linie/, fkopf:/KSP|Kopf|über dem Gleit/, fksp:/KSP|über dem Gleit|Ski fallen/, fhand:/Hände|Stöcke/ };
     let main = ph ? ph.list.find(h => h[1].split(' ').includes(type)) : null;
+    if (!main && ph && KW[type]) main = ph.list.find(h => KW[type].test(h[0]));
     if (!main && ph && ph.list.length) main = ph.list[0];
     const dev = `Abweichung: ${idx + 1}. ${bad.label} – ${bad.ist}${bad.target && bad.target.txt ? ' (Soll ' + bad.target.txt + ')' : ''}`;
     setTrainer(bad.st === 'near' ? 'ok' : 'warn', main ? main[0] : dev, `${dev} · ${info}`,
