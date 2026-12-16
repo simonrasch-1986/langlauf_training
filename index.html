@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e13">
+<title>Langlauf-Videoanalyse</title>
+<meta name="claude:search" content="Videoanalyse-App für das Kinder-Langlauftraining. Man lädt ein Trainingsvideo, spielt es in Zeitlupe oder Bild für Bild ab und sieht ein KI-Skelett mit Kniewinkel, Soll-Linie für die Körpervorlage und kindgerechte Trainer-Tipps. Dunkles, kontrastreiches Design mit großen Touch-Buttons.">
+<style>
+  :root{
+    --bg:#0a0e13; --panel:#141b24; --panel2:#1f2a37; --text:#ffffff; --muted:#c3ccd6;
+    --accent:#39ff14; --accentText:#04200a; --warn:#ffe600; --orange:#ff9f1a; --line:#34465a; --danger:#ff4d5e;
+  }
+  body.sun{
+    --bg:#eef2f5; --panel:#ffffff; --panel2:#dfe6ec; --text:#05080b; --muted:#26323d;
+    --accent:#0b7a00; --accentText:#ffffff; --warn:#8a5a00; --orange:#b35a00; --line:#9fb0bf; --danger:#c0001a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:17px;line-height:1.35}
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 18px) env(safe-area-inset-left)}
+  .wrap{max-width:1100px;margin:0 auto;padding:12px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  h1{margin:0;font-size:clamp(1.25rem,5vw,1.8rem);font-weight:900;letter-spacing:-.01em}
+  .privacy{font-size:.85rem;font-weight:700;color:var(--muted);margin-top:2px}
+  .hidden{display:none!important}
+
+  button{font:inherit;font-weight:800;color:var(--text);background:var(--panel2);border:2px solid var(--line);
+    border-radius:14px;min-height:56px;padding:10px 14px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.4;cursor:default}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+  button[aria-pressed="true"],button.primary{background:var(--accent);border-color:var(--accent);color:var(--accentText)}
+  .small{min-height:46px;font-size:.92rem;padding:8px 12px}
+
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+  .hero{text-align:center;padding:26px 16px}
+  .hero p{color:var(--muted);font-weight:600;margin:8px 0 18px}
+  .bigbtn{width:100%;min-height:88px;font-size:1.35rem;margin-bottom:12px;border-radius:18px}
+  .hint{font-size:.95rem;color:var(--muted);font-weight:600;margin:6px 0 0}
+
+  .topbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .topbar button{flex:1 1 140px}
+
+  .stage{position:relative;width:100%;height:56vh;background:#000;border-radius:16px;overflow:hidden;margin:0 auto 10px;border:2px solid var(--line)}
+  .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+  .stage video{object-fit:contain;background:#000}
+  .stage canvas{pointer-events:none}
+  .stage canvas.drawing{pointer-events:auto;touch-action:none;cursor:crosshair}
+  .infobox{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.8);color:#fff;border-radius:12px;padding:8px 11px;
+    font-weight:800;font-size:clamp(.85rem,2.8vw,1.05rem);line-height:1.4;pointer-events:none;border:1px solid rgba(255,255,255,.25);max-width:62%}
+  .infobox .v{font-variant-numeric:tabular-nums}
+  .chip{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.8);color:#fff;font-weight:800;font-size:.8rem;
+    padding:6px 10px;border-radius:999px;pointer-events:none;border:1px solid rgba(255,255,255,.25)}
+  .chip.ok{color:#39ff14}.chip.err{color:#ff6b78}.chip.loading{color:#ffe600}
+  .drawhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(255,43,214,.92);color:#fff;
+    font-weight:800;padding:6px 12px;border-radius:999px;font-size:.88rem;pointer-events:none;white-space:nowrap}
+
+  .timerow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+  .time{font-weight:800;font-variant-numeric:tabular-nums;min-width:118px;text-align:right;font-size:.95rem}
+  input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:44px;background:transparent;margin:0;touch-action:none}
+  input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:8px;background:var(--panel2);border:2px solid var(--line)}
+  input[type=range]::-moz-range-track{height:12px;border-radius:8px;background:var(--panel2);border:2px solid var(--line)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--accent);
+    border:3px solid #fff;margin-top:-13px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+  input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--accent);border:3px solid #fff}
+
+  .grid3{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-bottom:10px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .playbtn{font-size:1.3rem}
+  .label{font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:2px 2px 6px}
+  .fpsinfo{font-size:.82rem;color:var(--muted);font-weight:700;text-align:center;margin:-4px 0 10px}
+
+  .trainer{border-left:10px solid var(--line)}
+  .trainer.good{border-left-color:#22c55e}
+  .trainer.warn{border-left-color:#facc15}
+  .trainer.ok{border-left-color:#a3e635}
+  .trainer h2{margin:0 0 6px;font-size:1.1rem}
+  .tip{font-size:clamp(1.1rem,4.4vw,1.4rem);font-weight:800;margin:0}
+  .measured{margin:8px 0 0;font-size:.9rem;color:var(--muted);font-weight:700}
+
+  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.88rem;font-weight:700;color:var(--muted)}
+  .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:5px;border:2px solid #000}
+  .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:6px}
+  .chips button{min-height:48px;font-size:.92rem;padding:8px 10px}
+  .axisnote{font-size:.82rem;color:var(--muted);font-weight:700;margin:2px 2px 12px}
+  .err{color:var(--danger);font-weight:800;white-space:pre-line;text-align:left}
+  .loadingmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;background:rgba(0,0,0,.6);pointer-events:none}
+
+  @media (orientation:landscape) and (min-width:900px){
+    .controls{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>⛷️ Langlauf-Videoanalyse</h1>
+      <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät</div>
+    </div>
+    <button id="sunBtn" class="small" aria-pressed="false">☀️ Sonnenmodus</button>
+  </header>
+
+  <!-- Datei-Eingaben (versteckt) -->
+  <input id="fileGallery" type="file" accept="video/*,video/quicktime,.mov,.mp4,.m4v" class="hidden">
+  <input id="fileCapture" type="file" accept="video/*,video/quicktime,.mov,.mp4,.m4v" capture="environment" class="hidden">
+
+  <!-- Startbildschirm -->
+  <section id="hero" class="card hero">
+    <p>Wähle ein Trainingsvideo aus oder nimm direkt ein neues auf.</p>
+    <button class="bigbtn primary" data-pick="gallery">📁 Video aus Galerie wählen</button>
+    <button class="bigbtn" data-pick="capture">🎥 Neues Video aufnehmen</button>
+    <p class="hint">Tipp: Von der Seite filmen – ganzer Körper von Kopf bis Ski im Bild.</p>
+    <p id="jsStatus" class="err">⚠️ Die App läuft hier nicht richtig (Skript blockiert). Bitte in einem normalen Browser öffnen.</p>
+    <p id="fileStatus" class="hint"></p>
+    <p id="loadError" class="err hidden"></p>
+  </section>
+
+  <!-- Arbeitsbereich -->
+  <section id="workspace" class="hidden">
+    <div class="topbar">
+      <button class="small" data-pick="gallery">📁 Anderes Video</button>
+      <button class="small" data-pick="capture">🎥 Neu aufnehmen</button>
+    </div>
+
+    <div id="stage" class="stage">
+      <video id="video" playsinline webkit-playsinline muted preload="auto"></video>
+      <canvas id="overlay"></canvas>
+      <div id="infobox" class="infobox hidden"></div>
+      <div id="aiChip" class="chip hidden"></div>
+      <div id="loadingMsg" class="loadingmsg hidden">⏳ Video wird geladen …</div>
+      <div id="drawHint" class="drawhint hidden">✏️ Finger ziehen = Linie</div>
+    </div>
+
+    <div class="timerow">
+      <input id="timeline" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste">
+      <div id="timeLabel" class="time">0:00.00 / 0:00.00</div>
+    </div>
+
+    <div class="controls">
+      <div>
+        <div class="label">Wiedergabe</div>
+        <div class="grid3">
+          <button id="backBtn" aria-label="Ein Bild zurück">⏮ −1 Bild</button>
+          <button id="playBtn" class="primary playbtn">▶ Abspielen</button>
+          <button id="fwdBtn" aria-label="Ein Bild vor">+1 Bild ⏭</button>
+        </div>
+        <div id="fpsInfo" class="fpsinfo">1 Bild ≈ 0,033 s (30 Bilder/s)</div>
+
+        <div class="label">Geschwindigkeit</div>
+        <div class="grid4" id="speedRow">
+          <button data-rate="1" aria-pressed="true">100 %</button>
+          <button data-rate="0.5" aria-pressed="false">50 %</button>
+          <button data-rate="0.25" aria-pressed="false">25 %</button>
+          <button data-rate="0.1" aria-pressed="false">10 %</button>
+        </div>
+      </div>
+      <div>
+        <div class="label">Werkzeuge</div>
+        <div class="tools">
+          <button id="skelBtn" aria-pressed="true">🦴 Skelett</button>
+          <button id="drawBtn" aria-pressed="false">📏 Linie zeichnen</button>
+          <button id="clearBtn">🗑 Linien löschen</button>
+        </div>
+
+        <div class="label">Winkel anzeigen</div>
+        <div class="chips" id="axisRow">
+          <button data-axis="knie">Kniewinkel</button>
+          <button data-axis="huefte">Hüftwinkel</button>
+          <button data-axis="rumpf">Rumpf</button>
+          <button data-axis="schien">Schienbein</button>
+          <button data-axis="koerper">Körperlinie</button>
+          <button data-axis="vorlage">Soll-Linie</button>
+          <button id="rateBtn">🎨 Farb-Bewertung</button>
+        </div>
+        <p class="axisnote">Rumpf, Schienbein und Körperlinie = Neigung zur Senkrechten (+ nach vorne, − nach hinten). Körperlinie = vorderer Knöchel → Schulter.</p>
+
+        <div id="trainer" class="card trainer">
+          <h2>🧑‍🏫 Trainer-Tipp</h2>
+          <p id="tip" class="tip">Pausiere das Video, dann bekommst du hier einen Tipp!</p>
+          <p id="measured" class="measured"></p>
+        </div>
+
+        <div class="legend">
+          <span><span class="dot" style="background:#39ff14"></span>Knie 110–140° gut gebeugt</span>
+          <span><span class="dot" style="background:#ffffff"></span>141–145° fast</span>
+          <span><span class="dot" style="background:#ffe600"></span>über 145° zu aufrecht</span>
+          <span><span class="dot" style="background:#ff9f1a"></span>unter 110° sehr tief</span>
+          <span>┆ gestrichelt = Soll-Linie vom vorderen Knöchel</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+/* =========================================================
+   Einstellungen
+   ========================================================= */
+const MP_VERSION = '0.10.14';
+const CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
+// Offizielle Quelle zuerst, danach Spiegel des gleichen Modells über jsDelivr
+const MP_SOURCES = [
+  { bundle: `${CDN}/vision_bundle.mjs`, wasm: `${CDN}/wasm`,
+    model: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task' },
+  { bundle: `${CDN}/vision_bundle.mjs`, wasm: `${CDN}/wasm`,
+    model: 'https://cdn.jsdelivr.net/npm/vision-camera-pose-landmarks-plugin@0.1.0/assets/pose_landmarker_full.task' }
+];
+
+const CFG = {
+  KNIE_GUT_MIN: 110,   // grün ab
+  KNIE_GUT_MAX: 140,   // grün bis
+  KNIE_AUFRECHT: 145,  // gelb über diesem Wert
+  VORLAGE_GUT: 6,      // Grad: Nase so weit vor dem vorderen Knöchel = gute Vorlage
+  VORLAGE_OK: 2,       // Grad: darunter = zu aufrecht
+  MIN_SICHT: 0.5       // Mindest-Sichtbarkeit eines Körperpunkts
+};
+const AXIS = '#00e5ff';
+const NEON = '#39ff14', YELLOW = '#ffe600', ORANGE = '#ff9f1a', WHITE = '#ffffff', MAGENTA = '#ff2bd6';
+
+/* =========================================================
+   DOM
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const video = $('video'), canvas = $('overlay'), ctx = canvas.getContext('2d'), stage = $('stage');
+const timeline = $('timeline'), timeLabel = $('timeLabel'), playBtn = $('playBtn');
+const infobox = $('infobox'), aiChip = $('aiChip');
+
+/* =========================================================
+   Zustand
+   ========================================================= */
+let objectUrl = null;
+let rate = 1, emulate = false, emuPlaying = false, emuTime = 0, lastTick = 0;
+let fps = 30, minFrameDelta = Infinity, lastMeta = null;
+let skeletonOn = true, drawMode = false;
+let poseLandmarker = null, mpLoading = null, tsLast = 0;
+let lastPose = null, analysis = null;
+let lines = [], dragStart = null, dragCur = null;
+let lastT = -1, needDetect = true, dirty = true, tipPending = false, scrubbing = false;
+let dpr = 1;
+let axesOn = new Set(['knie','rumpf','schien','vorlage']), rateColors = true;
+try{
+  const sa = JSON.parse(localStorage.getItem('ll-axes') || 'null');
+  if (Array.isArray(sa)) axesOn = new Set(sa);
+  if (localStorage.getItem('ll-rate') === '0') rateColors = false;
+}catch(e){}
+
+{ const j = $('jsStatus'); j.className = 'hint'; j.textContent = '✅ App bereit'; }
+
+/* =========================================================
+   Sonnenmodus
+   ========================================================= */
+const sunBtn = $('sunBtn');
+function setSun(on){
+  document.body.classList.toggle('sun', on);
+  sunBtn.setAttribute('aria-pressed', on);
+  try{ localStorage.setItem('ll-sun', on ? '1' : '0'); }catch(e){}
+}
+try{ setSun(localStorage.getItem('ll-sun') === '1'); }catch(e){}
+sunBtn.onclick = () => setSun(!document.body.classList.contains('sun'));
+
+/* =========================================================
+   Video laden (lokal per Object-URL -> kein Upload, kein CORS)
+   ========================================================= */
+document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+  $(b.dataset.pick === 'capture' ? 'fileCapture' : 'fileGallery').click();
+}));
+['fileGallery','fileCapture'].forEach(id => $(id).addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (f) loadVideo(f);
+}));
+
+let loadWatchdog = null, kickTimer = null, currentFile = null, triedDataUrl = false;
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && /Safari/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|Firefox/.test(navigator.userAgent));
+
+function loadVideo(file){
+  $('fileStatus').textContent = `Datei erhalten: ${file.name || 'ohne Namen'} · ${file.type || 'Typ unbekannt'} · ${(file.size/1048576).toFixed(1)} MB`;
+  triedDataUrl = false;
+  pause();
+  currentFile = file;
+  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  objectUrl = URL.createObjectURL(file);
+  lines = []; lastPose = null; analysis = null; lastT = -1;
+  fps = 30; minFrameDelta = Infinity; lastMeta = null; updateFpsInfo();
+  $('loadError').classList.add('hidden');
+
+  // Arbeitsbereich sofort zeigen: iOS lädt Videos in unsichtbaren Elementen teils nicht
+  $('hero').classList.add('hidden');
+  $('workspace').classList.remove('hidden');
+  $('loadingMsg').classList.remove('hidden');
+
+  video.muted = true;
+  video.setAttribute('playsinline', '');
+  video.src = objectUrl;
+  video.load();
+
+  // iOS-Trick: kurz stumm anspielen, falls Safari keine Metadaten lädt
+  clearTimeout(kickTimer); clearTimeout(loadWatchdog);
+  kickTimer = setTimeout(() => {
+    if (video.readyState < 1){
+      const p = video.play();
+      if (p && p.then) p.then(() => video.pause()).catch(() => {});
+    }
+  }, 1200);
+  loadWatchdog = setTimeout(() => { if (video.readyState < 1) showLoadError(); }, 10000);
+}
+
+/* Zweiter Ladeweg: Datei direkt einlesen (manche Umgebungen blockieren blob:-Adressen) */
+function tryDataUrl(){
+  if (triedDataUrl || !currentFile || currentFile.size > 300 * 1048576) return false;
+  triedDataUrl = true;
+  $('fileStatus').textContent += ' · versuche 2. Ladeweg …';
+  const fr = new FileReader();
+  fr.onload = () => {
+    video.src = fr.result; video.load();
+    clearTimeout(loadWatchdog);
+    loadWatchdog = setTimeout(() => { if (video.readyState < 1) showLoadError(); }, 10000);
+  };
+  fr.onerror = () => showLoadError();
+  fr.readAsDataURL(currentFile);
+  return true;
+}
+
+function showLoadError(){
+  if (tryDataUrl()) return;
+  clearTimeout(loadWatchdog); clearTimeout(kickTimer);
+  $('loadingMsg').classList.add('hidden');
+  $('hero').classList.remove('hidden');
+  $('workspace').classList.add('hidden');
+  const name = currentFile ? currentFile.name : '';
+  let msg = `Das Video „${name}“ kann dieser Browser nicht abspielen.\n\n`;
+  if (!isApple){
+    msg += 'iPhone-Videos sind meist im Format HEVC (.mov). Das können viele Browser auf Windows/Android (z. B. Firefox, manche Chrome-Versionen) nicht.\n\n' +
+           'So klappt es:\n• Die App direkt auf dem iPhone/iPad in Safari öffnen, oder\n' +
+           '• am iPhone: Einstellungen → Kamera → Formate → „Maximale Kompatibilität“ wählen und neu filmen, oder\n' +
+           '• „HDR-Video“ ausschalten (Einstellungen → Kamera → Video aufnehmen).';
+  } else {
+    msg += 'Tipp: HDR-/Dolby-Vision-Videos machen manchmal Probleme. Schalte am iPhone „HDR-Video“ aus (Einstellungen → Kamera → Video aufnehmen) oder wähle unter Kamera → Formate „Maximale Kompatibilität“.\n\n' +
+           'Falls du die App in einer Vorschau innerhalb einer anderen App geöffnet hast: Bitte direkt in Safari öffnen.';
+  }
+  const codes = {1:'abgebrochen',2:'Netzwerk/Lesefehler',3:'Dekodierfehler',4:'Format/Quelle nicht unterstützt'};
+  const er = video.error;
+  msg += `\n\nTechnik-Info: ${er ? 'Fehler ' + er.code + ' (' + (codes[er.code]||'?') + ')' + (er.message ? ' – ' + er.message : '') : 'Zeitüberschreitung, keine Metadaten'} · readyState ${video.readyState}`;
+  const el = $('loadError');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+video.addEventListener('loadedmetadata', () => {
+  clearTimeout(loadWatchdog); clearTimeout(kickTimer);
+  $('loadingMsg').classList.add('hidden');
+  $('hero').classList.add('hidden');
+  $('workspace').classList.remove('hidden');
+  timeline.max = video.duration || 1;
+  layoutStage();
+  setRate(rate);
+  try{ video.currentTime = 0.001; }catch(e){}   // erstes Bild anzeigen (iOS)
+  emuTime = 0;
+  needDetect = true; dirty = true; tipPending = true;
+  if (skeletonOn) loadPose().catch(()=>{});
+  if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(onVideoFrame);
+});
+video.addEventListener('error', () => {
+  if (!video.getAttribute('src')) return;
+  showLoadError();
+});
+
+/* Bildrate schätzen */
+function onVideoFrame(now, meta){
+  if (lastMeta && isPlaying() && meta.presentedFrames - lastMeta.presentedFrames === 1){
+    const d = meta.mediaTime - lastMeta.mediaTime;
+    if (d > 0.003 && d < minFrameDelta){
+      minFrameDelta = d;
+      fps = snapFps(1 / d);
+      updateFpsInfo();
+    }
+  }
+  lastMeta = meta;
+  video.requestVideoFrameCallback(onVideoFrame);
+}
+function snapFps(f){
+  for (const c of [24,25,30,48,50,60,90,100,120,240]) if (Math.abs(f - c) / c < 0.05) return c;
+  return Math.round(f);
+}
+function updateFpsInfo(){
+  $('fpsInfo').textContent = `1 Bild ≈ ${(1/fps).toFixed(3).replace('.', ',')} s (${fps} Bilder/s)`;
+}
+
+/* =========================================================
+   Layout: Bühne & Canvas exakt über dem Video
+   ========================================================= */
+function layoutStage(){
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (vw && vh){
+    const maxH = window.innerHeight * (window.innerWidth > window.innerHeight ? 0.8 : 0.62);
+    stage.style.height = Math.round(Math.min(stage.clientWidth * vh / vw, maxH)) + 'px';
+  }
+  resizeCanvas();
+}
+function resizeCanvas(){
+  dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width  = Math.round(stage.clientWidth * dpr);
+  canvas.height = Math.round(stage.clientHeight * dpr);
+  dirty = true;
+}
+new ResizeObserver(resizeCanvas).observe(stage);
+window.addEventListener('resize', layoutStage);
+window.addEventListener('orientationchange', () => setTimeout(layoutStage, 300));
+
+/* Sichtbarer Videobereich bei object-fit: contain */
+function contentRect(){
+  const cw = stage.clientWidth, ch = stage.clientHeight;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return { x:0, y:0, w:cw, h:ch };
+  const s = Math.min(cw / vw, ch / vh);
+  const w = vw * s, h = vh * s;
+  return { x:(cw - w) / 2, y:(ch - h) / 2, w, h };
+}
+
+/* =========================================================
+   Wiedergabe
+   ========================================================= */
+function isPlaying(){ return emulate ? emuPlaying : (!video.paused && !video.ended); }
+
+function play(){
+  if (!video.duration) return;
+  if (video.currentTime >= video.duration - 0.02){ video.currentTime = 0; emuTime = 0; }
+  if (emulate){
+    video.pause();
+    emuPlaying = true; emuTime = video.currentTime; lastTick = performance.now();
+    onPlayState();
+  } else {
+    video.play().catch(err => console.warn(err));
+  }
+}
+function pause(){
+  const was = isPlaying();
+  emuPlaying = false;
+  video.pause();
+  if (was) onPaused();
+  onPlayState();
+}
+function togglePlay(){ isPlaying() ? pause() : play(); }
+
+video.addEventListener('play',  () => { if (!emulate) onPlayState(); });
+video.addEventListener('pause', () => { if (!emulate){ onPaused(); onPlayState(); } });
+video.addEventListener('ended', () => { emuPlaying = false; onPlayState(); });
+video.addEventListener('seeked', () => {
+  needDetect = true; dirty = true;
+  if (!isPlaying()) tipPending = true;
+});
+
+function onPaused(){ tipPending = true; needDetect = true; }
+function onPlayState(){
+  const p = isPlaying();
+  playBtn.textContent = p ? '⏸ Pause' : '▶ Abspielen';
+  if (p) setTrainer('neutral', '▶ Video läuft … Pausiere, um einen Tipp zu bekommen!', '');
+}
+
+playBtn.onclick = togglePlay;
+stage.addEventListener('click', () => { if (!drawMode) togglePlay(); });
+
+/* Einzelbild-Schritte */
+function step(n){
+  if (!video.duration) return;
+  pause();
+  const idx = Math.floor(video.currentTime * fps + 1e-4);
+  const t = Math.min(Math.max((idx + n + 0.5) / fps, 0), video.duration - 0.001);
+  video.currentTime = t; emuTime = t;
+}
+$('backBtn').onclick = () => step(-1);
+$('fwdBtn').onclick  = () => step(+1);
+
+/* Geschwindigkeit (mit Ersatz-Zeitlupe, falls der Browser die Rate nicht kann) */
+function setRate(r){
+  rate = r;
+  const wasPlaying = isPlaying();
+  let ok = true;
+  try{ video.playbackRate = r; ok = Math.abs(video.playbackRate - r) < 0.01; }
+  catch(e){ ok = false; }
+  const newEmulate = !ok;
+  if (newEmulate !== emulate){
+    if (newEmulate){
+      emulate = true;
+      try{ video.playbackRate = 1; }catch(e){}
+      video.pause();
+      emuPlaying = wasPlaying; emuTime = video.currentTime; lastTick = performance.now();
+    } else {
+      emulate = false; emuPlaying = false;
+      if (wasPlaying) video.play().catch(()=>{});
+    }
+  }
+  document.querySelectorAll('#speedRow button').forEach(b =>
+    b.setAttribute('aria-pressed', String(parseFloat(b.dataset.rate) === r)));
+  onPlayState();
+}
+document.querySelectorAll('#speedRow button').forEach(b =>
+  b.addEventListener('click', () => setRate(parseFloat(b.dataset.rate))));
+
+function emuStep(now){
+  const dt = Math.min(0.1, (now - lastTick) / 1000);
+  lastTick = now;
+  emuTime += dt * rate;
+  if (emuTime >= video.duration){ emuTime = video.duration; pause(); return; }
+  if (!video.seeking && Math.abs(video.currentTime - emuTime) > 0.0005) video.currentTime = emuTime;
+}
+
+/* Zeitleiste */
+timeline.addEventListener('pointerdown', () => { scrubbing = true; if (isPlaying()) pause(); });
+timeline.addEventListener('input', () => {
+  if (isPlaying()) pause();
+  const t = parseFloat(timeline.value);
+  video.currentTime = t; emuTime = t;
+  updateTimeLabel(t);
+});
+timeline.addEventListener('change', () => { scrubbing = false; });
+window.addEventListener('pointerup', () => { scrubbing = false; });
+
+function fmt(t){
+  if (!isFinite(t)) t = 0;
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return `${m}:${s.toFixed(2).padStart(5, '0')}`;
+}
+function updateTimeLabel(t){ timeLabel.textContent = `${fmt(t)} / ${fmt(video.duration)}`; }
+
+/* Tastatur (Desktop) */
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || !video.duration) return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.key === 'ArrowLeft'){ e.preventDefault(); step(-1); }
+  else if (e.key === 'ArrowRight'){ e.preventDefault(); step(+1); }
+});
+
+/* =========================================================
+   MediaPipe Pose (nur das KI-Modell wird geladen, das Video bleibt lokal)
+   ========================================================= */
+function setAiStatus(kind, text){
+  aiChip.className = 'chip ' + kind;
+  aiChip.textContent = text;
+  aiChip.classList.toggle('hidden', !skeletonOn);
+}
+function loadPose(){
+  if (poseLandmarker) return Promise.resolve(poseLandmarker);
+  if (mpLoading) return mpLoading;
+  setAiStatus('loading', '⏳ KI wird geladen …');
+  mpLoading = (async () => {
+    let lastErr = null;
+    for (const src of MP_SOURCES){
+      try{
+        const { FilesetResolver, PoseLandmarker } = await import(src.bundle);
+        const fileset = await FilesetResolver.forVisionTasks(src.wasm);
+        const opts = delegate => ({
+          baseOptions: { modelAssetPath: src.model, delegate },
+          runningMode: 'VIDEO', numPoses: 1,
+          minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5
+        });
+        try{ poseLandmarker = await PoseLandmarker.createFromOptions(fileset, opts('GPU')); }
+        catch(e){ console.warn('GPU nicht verfügbar, nutze CPU', e); poseLandmarker = await PoseLandmarker.createFromOptions(fileset, opts('CPU')); }
+        break;
+      }catch(e){ console.warn('KI-Quelle fehlgeschlagen', src.bundle, e); lastErr = e; }
+    }
+    if (!poseLandmarker) throw lastErr;
+    setAiStatus('ok', '✅ KI bereit');
+    needDetect = true; dirty = true;
+    return poseLandmarker;
+  })().catch(e => {
+    console.error(e);
+    mpLoading = null;
+    setAiStatus('err', '⚠️ KI konnte nicht geladen werden');
+    if (tipPending) setTrainer('warn', 'Die KI konnte nicht geladen werden. Beim ersten Start braucht die App kurz Internet für das KI-Modell.', '');
+    throw e;
+  });
+  return mpLoading;
+}
+
+function detect(){
+  if (!poseLandmarker || !skeletonOn || video.readyState < 2 || !video.videoWidth) return;
+  const ts = Math.max(tsLast + 1, Math.round(performance.now()));
+  tsLast = ts;
+  try{
+    const r = poseLandmarker.detectForVideo(video, ts);
+    lastPose = (r && r.landmarks && r.landmarks[0]) ? r.landmarks[0] : null;
+  }catch(e){ console.warn(e); lastPose = null; }
+  analysis = lastPose ? analyze(lastPose) : null;
+}
+
+/* =========================================================
+   Auswertung: Kniewinkel, vorderer Fuß, Vorlage
+   ========================================================= */
+function angleAt(a, b, c){
+  const v1x = a.x - b.x, v1y = a.y - b.y, v2x = c.x - b.x, v2y = c.y - b.y;
+  const d = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y);
+  if (!d) return null;
+  return Math.acos(Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / d))) * 180 / Math.PI;
+}
+function analyze(lm){
+  const W = video.videoWidth, H = video.videoHeight;
+  const hasVis = lm.some(p => (p.visibility || 0) > 0);
+  const P = i => ({ x: lm[i].x * W, y: lm[i].y * H, ok: !hasVis || lm[i].visibility >= CFG.MIN_SICHT });
+  const L = { hip:P(23), knee:P(25), ank:P(27), heel:P(29), toe:P(31), side:'links' };
+  const R = { hip:P(24), knee:P(26), ank:P(28), heel:P(30), toe:P(32), side:'rechts' };
+  const nose = P(0);
+
+  // Laufrichtung: Ferse -> Zehen (Seitenansicht)
+  let sum = 0;
+  for (const s of [L, R]) if (s.heel.ok && s.toe.ok) sum += s.toe.x - s.heel.x;
+  let dir = Math.sign(sum);
+  if (!dir && nose.ok) dir = Math.sign(nose.x - (L.hip.x + R.hip.x) / 2);
+  if (!dir) dir = 1;
+
+  const legOk = s => s.hip.ok && s.knee.ok && s.ank.ok;
+  L.angle = legOk(L) ? angleAt(L.hip, L.knee, L.ank) : null;
+  R.angle = legOk(R) ? angleAt(R.hip, R.knee, R.ank) : null;
+
+  let front = null, back = null;
+  if (L.ank.ok && R.ank.ok){ front = (L.ank.x * dir >= R.ank.x * dir) ? L : R; back = front === L ? R : L; }
+  else if (L.ank.ok){ front = L; } else if (R.ank.ok){ front = R; }
+
+  let lean = null;
+  if (front && nose.ok){
+    const dx = (nose.x - front.ank.x) * dir, dy = front.ank.y - nose.y;
+    if (dy > 0) lean = Math.atan2(dx, dy) * 180 / Math.PI;
+  }
+  // Körperachsen
+  const best = (p, q) => p.ok && q.ok ? { x:(p.x+q.x)/2, y:(p.y+q.y)/2, ok:true } : p.ok ? p : q.ok ? q : { x:0, y:0, ok:false };
+  const shM = best(P(11), P(12)), hipM = best(L.hip, R.hip);
+  const tilt = (base, top) => (base && top && base.ok && top.ok && base.y - top.y > 1)
+    ? Math.atan2((top.x - base.x) * dir, base.y - top.y) * 180 / Math.PI : null;
+  const rumpf   = tilt(hipM, shM);
+  const schien  = front ? tilt(front.ank, front.knee) : null;
+  const koerper = front ? tilt(front.ank, shM) : null;
+  const huefte  = (front && shM.ok && front.hip.ok && front.knee.ok) ? angleAt(shM, front.hip, front.knee) : null;
+
+  return { L, R, nose, dir, front, back, frontKnee: front ? front.angle : null, backKnee: back ? back.angle : null, lean,
+           shM, hipM, rumpf, schien, koerper, huefte };
+}
+function kneeColor(a){
+  if (a == null || !rateColors) return WHITE;
+  if (a >= CFG.KNIE_GUT_MIN && a <= CFG.KNIE_GUT_MAX) return NEON;
+  if (a > CFG.KNIE_AUFRECHT) return YELLOW;
+  if (a < CFG.KNIE_GUT_MIN) return ORANGE;
+  return WHITE;
+}
+function leanColor(l){
+  if (l == null || !rateColors) return WHITE;
+  if (l >= CFG.VORLAGE_GUT) return NEON;
+  if (l >= CFG.VORLAGE_OK) return YELLOW;
+  return ORANGE;
+}
+
+/* =========================================================
+   Zeichnen
+   ========================================================= */
+const CONN = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],
+              [23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
+const KEYPTS = [11,12,23,24,25,26,27,28];
+
+function render(){
+  const cw = stage.clientWidth, ch = stage.clientHeight;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  const r = contentRect();
+  if (skeletonOn && lastPose) drawSkeleton(r);
+  drawUserLines(r);
+  updateInfobox();
+}
+
+function toCanvasNorm(p, r){ return { x: r.x + p.x * r.w, y: r.y + p.y * r.h }; }
+function toCanvasPx(p, r){ return { x: r.x + p.x / video.videoWidth * r.w, y: r.y + p.y / video.videoHeight * r.h }; }
+
+function glowLine(a, b, color, width){
+  ctx.lineCap = 'round';
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = width + 4;
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  ctx.shadowColor = color; ctx.shadowBlur = 10;
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+function dot(p, rad, fill){
+  ctx.beginPath(); ctx.arc(p.x, p.y, rad + 2.5, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
+  ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+}
+function pill(text, x, y, color, size, alignLeft = true){
+  ctx.font = `800 ${size}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
+  const w = ctx.measureText(text).width + size * 0.9, h = size * 1.5;
+  const cw = stage.clientWidth, ch = stage.clientHeight;
+  let bx = alignLeft ? x : x - w;
+  bx = Math.max(4, Math.min(cw - w - 4, bx));
+  const by = Math.max(4, Math.min(ch - h - 4, y - h / 2));
+  ctx.fillStyle = 'rgba(0,0,0,.82)';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx, by, w, h, h / 2); else ctx.rect(bx, by, w, h);
+  ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.stroke();
+  ctx.fillStyle = color; ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + size * 0.45, by + h / 2 + 1);
+}
+
+function drawSkeleton(r){
+  const lm = lastPose, a = analysis;
+  const lw = Math.max(3, Math.min(7, r.w / 140));
+  const pts = lm.map(p => toCanvasNorm(p, r));
+  const hasVis = lm.some(p => (p.visibility || 0) > 0);
+  const vis = i => !hasVis || lm[i].visibility >= CFG.MIN_SICHT;
+
+  // Soll-Linie vom vorderen Knöchel senkrecht nach oben
+  if (a && a.front && axesOn.has('vorlage')){
+    const ank = toCanvasPx(a.front.ank, r);
+    const col = leanColor(a.lean);
+    ctx.save();
+    ctx.setLineDash([14, 10]);
+    ctx.lineWidth = lw + 4; ctx.strokeStyle = 'rgba(0,0,0,.7)';
+    ctx.beginPath(); ctx.moveTo(ank.x, ank.y); ctx.lineTo(ank.x, r.y); ctx.stroke();
+    ctx.lineWidth = lw; ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.moveTo(ank.x, ank.y); ctx.lineTo(ank.x, r.y); ctx.stroke();
+    // Abstand Nase <-> Soll-Linie
+    if (a.nose.ok){
+      const n = toCanvasPx(a.nose, r);
+      ctx.setLineDash([4, 6]); ctx.lineWidth = 3; ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.moveTo(ank.x, n.y); ctx.lineTo(n.x, n.y); ctx.stroke();
+      ctx.setLineDash([]);
+      dot(n, lw + 2, col);
+    }
+    ctx.restore();
+  }
+
+  // Skelett-Linien
+  for (const [i, j] of CONN){
+    if (vis(i) && vis(j)) glowLine(pts[i], pts[j], NEON, lw);
+  }
+  // Gelenkpunkte
+  for (const i of KEYPTS) if (vis(i)) dot(pts[i], lw + 2.5, NEON);
+
+  // Körperachsen mit Neigungswinkel
+  if (a){
+    const fs = Math.max(13, Math.min(22, r.w / 28));
+    const side = a.dir > 0 ? 1 : -1;
+    const axis = (base, top, label, val) => {
+      if (val == null) return;
+      const b = toCanvasPx(base, r), t = toCanvasPx(top, r);
+      const len = Math.hypot(t.x - b.x, t.y - b.y);
+      ctx.save();
+      ctx.setLineDash([6, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,.9)';
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x, b.y - len); ctx.stroke();
+      ctx.restore();
+      glowLine(b, t, AXIS, lw + 1.5);
+      dot(b, lw + 1.5, AXIS); dot(t, lw + 1.5, AXIS);
+      const sign = Math.round(val) > 0 ? '+' : '';
+      pill(`${label} ${sign}${Math.round(val)}°`, (b.x + t.x) / 2 + side * (fs * 0.8), (b.y + t.y) / 2, AXIS, fs, side > 0);
+    };
+    if (axesOn.has('rumpf'))   axis(a.hipM, a.shM, 'Rumpf', a.rumpf);
+    if (axesOn.has('schien') && a.front)  axis(a.front.ank, a.front.knee, 'Schienbein', a.schien);
+    if (axesOn.has('koerper') && a.front) axis(a.front.ank, a.shM, 'Körperlinie', a.koerper);
+    if (axesOn.has('huefte') && a.huefte != null){
+      const h = toCanvasPx(a.front.hip, r);
+      pill(`Hüfte ${Math.round(a.huefte)}°`, h.x - side * (fs * 0.9 + lw), h.y, AXIS, fs, side < 0);
+      dot(h, lw + 3, AXIS);
+    }
+  }
+
+  // Kniewinkel direkt am Knie
+  if (a && axesOn.has('knie')){
+    const fs = Math.max(14, Math.min(26, r.w / 24));
+    for (const s of [a.L, a.R]){
+      if (s.angle == null) continue;
+      const k = toCanvasPx(s.knee, r);
+      const isFront = s === a.front;
+      const txt = `${Math.round(s.angle)}°${isFront ? ' vorne' : ''}`;
+      const off = (fs * 0.9 + lw) * (a.dir > 0 ? -1 : 1);   // auf die Rückseite des Knies
+      pill(txt, k.x + off, k.y, kneeColor(s.angle), isFront ? fs : fs * 0.8, off > 0);
+      dot(k, lw + 3.5, kneeColor(s.angle));
+    }
+  }
+}
+
+function drawUserLines(r){
+  const W = video.videoWidth || 1, H = video.videoHeight || 1;
+  const fs = Math.max(13, Math.min(20, r.w / 32));
+  const all = dragStart && dragCur ? [...lines, { a: dragStart, b: dragCur, preview: true }] : lines;
+  for (const ln of all){
+    const a = toCanvasNorm(ln.a, r), b = toCanvasNorm(ln.b, r);
+    glowLine(a, b, MAGENTA, Math.max(3, r.w / 180));
+    dot(a, 5, MAGENTA); dot(b, 5, MAGENTA);
+    const dx = (ln.b.x - ln.a.x) * W, dy = (ln.b.y - ln.a.y) * H;
+    if (Math.hypot(dx, dy) > 5){
+      const ang = Math.atan2(Math.abs(dx), Math.abs(dy)) * 180 / Math.PI;
+      pill(`${Math.round(ang)}° zur Senkrechten`, (a.x + b.x) / 2 + 10, (a.y + b.y) / 2, MAGENTA, fs);
+    }
+  }
+}
+
+/* Infobox */
+function updateInfobox(){
+  infobox.classList.toggle('hidden', !skeletonOn || !poseLandmarker);
+  if (!skeletonOn || !poseLandmarker) return;
+  const a = analysis;
+  if (!a || (a.frontKnee == null && a.backKnee == null && a.rumpf == null)){
+    infobox.innerHTML = 'Keine Person erkannt';
+    return;
+  }
+  const row = (label, val, col) =>
+    `<div>${label}: <span class="v" style="color:${col}">${val == null ? '–' : Math.round(val) + '°'}</span></div>`;
+  const tilt = v => v == null ? '–' : (Math.round(v) > 0 ? '+' : '') + Math.round(v) + '°';
+  const trow = (label, val) => `<div>${label}: <span class="v" style="color:${AXIS}">${tilt(val)}</span></div>`;
+  let h = '';
+  if (axesOn.has('knie'))    h += row('Knie vorne', a.frontKnee, kneeColor(a.frontKnee)) + row('Knie hinten', a.backKnee, kneeColor(a.backKnee));
+  if (axesOn.has('huefte'))  h += `<div>Hüfte: <span class="v" style="color:${AXIS}">${a.huefte == null ? '–' : Math.round(a.huefte) + '°'}</span></div>`;
+  if (axesOn.has('rumpf'))   h += trow('Rumpf', a.rumpf);
+  if (axesOn.has('schien'))  h += trow('Schienbein', a.schien);
+  if (axesOn.has('koerper')) h += trow('Körperlinie', a.koerper);
+  if (axesOn.has('vorlage')) h += row('Vorlage', a.lean, leanColor(a.lean));
+  infobox.innerHTML = h || 'Keine Winkel gewählt';
+}
+
+/* =========================================================
+   Zeichenwerkzeug
+   ========================================================= */
+function toNorm(e){
+  const b = canvas.getBoundingClientRect(), r = contentRect();
+  const x = (e.clientX - b.left - r.x) / r.w, y = (e.clientY - b.top - r.y) / r.h;
+  return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
+}
+canvas.addEventListener('pointerdown', e => {
+  if (!drawMode) return;
+  e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  dragStart = toNorm(e); dragCur = dragStart; dirty = true;
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drawMode || !dragStart) return;
+  e.preventDefault();
+  dragCur = toNorm(e); dirty = true;
+});
+function endDrag(){
+  if (dragStart && dragCur){
+    const r = contentRect();
+    if (Math.hypot((dragCur.x - dragStart.x) * r.w, (dragCur.y - dragStart.y) * r.h) > 12)
+      lines.push({ a: dragStart, b: dragCur });
+  }
+  dragStart = dragCur = null; dirty = true;
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+$('drawBtn').onclick = () => {
+  drawMode = !drawMode;
+  if (drawMode) pause();
+  $('drawBtn').setAttribute('aria-pressed', drawMode);
+  canvas.classList.toggle('drawing', drawMode);
+  $('drawHint').classList.toggle('hidden', !drawMode);
+};
+$('clearBtn').onclick = () => { lines = []; dirty = true; };
+
+/* Winkel-Auswahl */
+function syncAxisButtons(){
+  document.querySelectorAll('#axisRow [data-axis]').forEach(b => b.setAttribute('aria-pressed', String(axesOn.has(b.dataset.axis))));
+  $('rateBtn').setAttribute('aria-pressed', String(rateColors));
+  document.querySelector('.legend').style.opacity = rateColors ? '1' : '.45';
+}
+document.querySelectorAll('#axisRow [data-axis]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.axis;
+  axesOn.has(k) ? axesOn.delete(k) : axesOn.add(k);
+  try{ localStorage.setItem('ll-axes', JSON.stringify([...axesOn])); }catch(e){}
+  syncAxisButtons(); dirty = true;
+}));
+$('rateBtn').onclick = () => {
+  rateColors = !rateColors;
+  try{ localStorage.setItem('ll-rate', rateColors ? '1' : '0'); }catch(e){}
+  syncAxisButtons(); dirty = true;
+};
+syncAxisButtons();
+
+/* Skelett an/aus */
+$('skelBtn').onclick = () => {
+  skeletonOn = !skeletonOn;
+  $('skelBtn').setAttribute('aria-pressed', skeletonOn);
+  aiChip.classList.toggle('hidden', !skeletonOn);
+  if (skeletonOn){ loadPose().catch(()=>{}); needDetect = true; }
+  dirty = true;
+  if (!isPlaying()) tipPending = true;
+};
+
+/* =========================================================
+   Trainer-Box
+   ========================================================= */
+const TIPS = {
+  gut: {
+    gut:     ['Mega! Knie schön gebeugt und Nase vorne – so sieht ein Profi aus! 🏆',
+              'Perfekte Rennposition! Genau so weitermachen! ⭐'],
+    mittel:  ['Super Kniebeugung! Jetzt noch die Nase etwas weiter vor. 👃➡️',
+              'Tolle Knie! Schieb deinen Bauchnabel noch ein kleines bisschen nach vorne.'],
+    wenig:   ['Klasse Knie! Aber du stehst noch zu gerade – bring die Nase über die Zehen!',
+              'Deine Knie sind spitze! Stell dir vor, du stupst mit der Nase einen Luftballon vor dir an. 🎈'],
+    unbekannt:['Super Kniebeugung! 💪 Weiter so!']
+  },
+  fast: {
+    gut:     ['Fast perfekt! Noch ein kleines bisschen tiefer in die Knie – deine Vorlage ist schon top! 👍'],
+    mittel:  ['Fast geschafft! Ein bisschen tiefer in die Knie und die Nase etwas weiter vor.'],
+    wenig:   ['Gleich hast du es! Knie noch etwas beugen und die Nase nach vorne – wie beim Losrennen! 🏃'],
+    unbekannt:['Fast perfekt! Noch ein kleines bisschen tiefer in die Knie.']
+  },
+  aufrecht: {
+    gut:     ['Schöne Vorlage! 👏 Jetzt noch die Knie mehr beugen – wie eine Sprungfeder!'],
+    mittel:  ['Mach dich klein wie ein Frosch 🐸: Knie beugen und Nase etwas weiter nach vorne!'],
+    wenig:   ['Du stehst noch wie ein Turm 🗼. Werde zum Rennauto: Knie beugen und Nase vor! 🏎️',
+              'Mach dich klein wie ein Frosch 🐸: Knie beugen und Nase nach vorne!'],
+    unbekannt:['Beug deine Knie mehr – als ob du dich auf einen unsichtbaren Hocker setzt! 🪑']
+  },
+  tief: {
+    gut:     ['Wow, ganz schön tief! 😮 Bleib ein bisschen höher – dann hast du mehr Kraft zum Abstoßen.'],
+    mittel:  ['Ganz schön tief! Etwas weniger in die Knie gehen und die Nase noch etwas nach vorne.'],
+    wenig:   ['Ganz schön tief! Etwas höher bleiben und die Nase nach vorne schieben.'],
+    unbekannt:['Wow, ganz schön tief! Ein bisschen höher bleiben gibt dir mehr Kraft.']
+  }
+};
+function kneeCat(a){
+  if (a < CFG.KNIE_GUT_MIN) return 'tief';
+  if (a <= CFG.KNIE_GUT_MAX) return 'gut';
+  if (a <= CFG.KNIE_AUFRECHT) return 'fast';
+  return 'aufrecht';
+}
+function leanCat(l){
+  if (l == null) return 'unbekannt';
+  if (l >= CFG.VORLAGE_GUT) return 'gut';
+  if (l >= CFG.VORLAGE_OK) return 'mittel';
+  return 'wenig';
+}
+function setTrainer(kind, tip, measured){
+  $('trainer').className = 'card trainer ' + (kind || '');
+  $('tip').textContent = tip;
+  $('measured').textContent = measured || '';
+}
+function updateTrainer(){
+  const a = analysis;
+  if (!a || a.frontKnee == null){
+    setTrainer('warn', 'Ich kann dich gerade nicht gut erkennen. 🙈 Filme von der Seite – mit dem ganzen Körper von Kopf bis Ski im Bild!', '');
+    return;
+  }
+  const k = kneeCat(a.frontKnee), l = leanCat(a.lean);
+  const list = TIPS[k][l];
+  const tip = list[Math.floor(video.currentTime * 7) % list.length];
+  const kind = (k === 'gut' && (l === 'gut' || l === 'unbekannt')) ? 'good' : (k === 'fast' ? 'ok' : 'warn');
+  const measured = `Gemessen (vorderes Bein): Kniewinkel ${Math.round(a.frontKnee)}°` +
+                   (a.lean != null ? ` · Vorlage ${Math.round(a.lean)}°` : ' · Vorlage nicht messbar');
+  setTrainer(kind, tip, measured);
+}
+function handleTip(){
+  if (!tipPending || isPlaying() || video.seeking || !video.videoWidth) return;
+  if (!skeletonOn){
+    setTrainer('', 'Schalte das 🦴 Skelett ein, dann kann ich dir einen Tipp geben!', '');
+    tipPending = false; return;
+  }
+  if (!poseLandmarker){
+    if (mpLoading) setTrainer('', '⏳ Die KI wird noch geladen … gleich gibt es deinen Tipp!', '');
+    return;
+  }
+  updateTrainer();
+  tipPending = false;
+}
+
+/* =========================================================
+   Hauptschleife
+   ========================================================= */
+function loop(now){
+  requestAnimationFrame(loop);
+  if (emulate && emuPlaying) emuStep(now);
+  if (!video.videoWidth) return;
+
+  const t = video.currentTime;
+  const ready = !video.seeking && video.readyState >= 2;
+  const changed = ready && t !== lastT;
+
+  if ((changed || needDetect) && ready){
+    detect();
+    needDetect = false; lastT = t; dirty = true;
+  }
+  if (dirty){ render(); dirty = false; }
+  if (!scrubbing){ timeline.value = t; updateTimeLabel(t); }
+  handleTip();
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
