@@ -1,0 +1,14 @@
+{
+  "name": "Langlauf-Videoanalyse",
+  "short_name": "Langlauf",
+  "description": "Videoanalyse für das Kinder-Langlauftraining – alles lokal auf dem Gerät.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0e13",
+  "theme_color": "#0a0e13",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
