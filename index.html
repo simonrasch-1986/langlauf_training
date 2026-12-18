@@ -58,7 +58,7 @@
     padding:6px 10px;border-radius:999px;pointer-events:none;border:1px solid rgba(255,255,255,.25)}
   .chip.ok{color:#39ff14}.chip.err{color:#ff6b78}.chip.loading{color:#ffe600}
   .drawhint{position:absolute;left:8px;bottom:14px;background:rgba(255,43,214,.92);color:#fff;
-    font-weight:800;padding:6px 12px;border-radius:999px;font-size:.88rem;pointer-events:none;white-space:nowrap}
+    font-weight:800;padding:6px 12px;border-radius:14px;font-size:.88rem;pointer-events:none;max-width:calc(100% - 16px)}
 
   .timerow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
   .time{font-weight:800;font-variant-numeric:tabular-nums;min-width:118px;text-align:right;font-size:.95rem}
@@ -249,7 +249,7 @@
             </div>
           </div>
           <div class="chips"><button id="rateBtn">🎨 Kniewinkel-Bewertung (110–140°)</button></div>
-          <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: mit 🦯 Stock einzeichnen. Am Hang 🎿 Ski einzeichnen – dann beziehen sich Unterschenkel- und Stockwinkel auf den Ski statt auf die Waagerechte. Linien gelten nur für das Bild, auf dem sie gezeichnet wurden; Endpunkte lassen sich verschieben, Antippen + ✕ löscht.</p>
+          <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: mit 🦯 Stock einzeichnen (max. 2, Pfeil = Stockspitze). Am Hang 🎿 Ski einzeichnen (max. 2) – dann beziehen sich Unterschenkel- und Stockwinkel auf den Ski statt auf die Waagerechte. Linien gelten nur für das Bild, auf dem sie gezeichnet wurden. Mit aktivem Werkzeug lassen sich nur Linien dieser Art verschieben; Antippen + ✕ löscht.</p>
         </div>
         <p id="techHint" class="axisnote hidden">Im Technik-Modus zeigt das Video automatisch die Winkel der gewählten Phase – nummeriert wie in der Checkliste und gleich eingefärbt (grün ✓, gelb ≈, orange ✗).</p>
 
@@ -586,17 +586,17 @@ function stageToNorm(p){
   return { x: Math.max(0, Math.min(1, (p.x - r.x) / r.w)), y: Math.max(0, Math.min(1, (p.y - r.y) / r.h)) };
 }
 function captureP(e){ try{ stage.setPointerCapture(e.pointerId); }catch(_){} }
-function hitEnd(p){
+function hitEnd(p, type){
   const r = contentRect(); let best = null, bd = 26;
-  for (const m of marksNow()) for (const end of ['a', 'b']){
+  for (const m of marksNow().filter(m => !type || m.type === type)) for (const end of ['a', 'b']){
     const q = toCanvasNorm(m[end], r), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d < bd){ bd = d; best = { m, end }; }
   }
   return best;
 }
-function hitLine(p){
+function hitLine(p, type){
   const r = contentRect(); let best = null, bd = 16;
-  for (const m of marksNow()){
+  for (const m of marksNow().filter(m => !type || m.type === type)){
     const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r);
     const vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy || 1;
     const t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2));
@@ -622,9 +622,16 @@ stage.addEventListener('pointerdown', e => {
       marks = marks.filter(m => m !== selMark); selMark = null; delBtn = null; markChanged();
       edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return;
     }
-    const h = hitEnd(p);
+    // Mit aktivem Werkzeug lassen sich nur Linien dieses Typs greifen (Ski-Werkzeug bewegt keine Stöcke)
+    const h = hitEnd(p, tool);
     if (h){ edit = { id:e.pointerId, m:h.m, end:h.end }; selMark = h.m; captureP(e); e.preventDefault(); dirty = true; return; }
     if (tool){
+      const l = hitLine(p, tool);
+      if (l){ selMark = selMark === l ? null : l; dirty = true; edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return; }
+      if (marksNow().filter(m => m.type === tool).length >= 2){
+        flashHint(tool === 'stock' ? '⚠️ Max. 2 Stöcke – erst einen antippen und ✕ löschen' : '⚠️ Max. 2 Ski – erst einen antippen und ✕ löschen');
+        edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return;
+      }
       const n = stageToNorm(p);
       edit = { id:e.pointerId, draft:{ type:tool, a:n, b:{ ...n }, t:video.currentTime } }; captureP(e); e.preventDefault(); return;
     }
@@ -1063,22 +1070,42 @@ function drawMarks(r){
   const fs = Math.max(13, Math.min(20, SZ() / 32));
   const list = marksNow();
   if (edit && edit.draft) list.push(edit.draft);
-  const ski = list.filter(m => m.type === 'ski').pop();
+  const skis = list.filter(m => m.type === 'ski');
+  let ga = 0;
+  if (skis.length){   // Bodenrichtung = Mittel der eingezeichneten Ski
+    let gx = 0, gy = 0;
+    for (const s of skis){
+      let sx = (s.b.x - s.a.x) * W, sy = (s.b.y - s.a.y) * H; const l = Math.hypot(sx, sy) || 1; sx /= l; sy /= l;
+      if (sx < 0){ sx = -sx; sy = -sy; }
+      gx += sx; gy += sy;
+    }
+    ga = lineAng({ x:0, y:0 }, { x:gx, y:gy });
+  }
+  const lw = Math.max(3, SZ() / 160), placedM = [];
   for (const m of list){
     const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r), col = m.type === 'ski' ? SKI_COL : MAGENTA;
-    glowLine(a, b, col, Math.max(3, SZ() / 160) + (m === selMark ? 3 : 0));
-    dot(a, 8, col); dot(b, 8, col);
+    ctx.save();
+    if (tool && m.type !== tool) ctx.globalAlpha = 0.45;   // anderes Werkzeug aktiv: Linie nur abgeblendet, nicht greifbar
+    glowLine(a, b, col, lw + (m === selMark ? 3 : 0));
+    if (m.type === 'stock'){
+      const [tip, grip] = a.y >= b.y ? [a, b] : [b, a];   // Spitze = unteres Ende
+      const ang = Math.atan2(tip.y - grip.y, tip.x - grip.x), al = Math.max(22, lw * 7);
+      ctx.beginPath();
+      ctx.moveTo(tip.x, tip.y);
+      ctx.lineTo(tip.x - al * Math.cos(ang - 0.42), tip.y - al * Math.sin(ang - 0.42));
+      ctx.lineTo(tip.x - al * Math.cos(ang + 0.42), tip.y - al * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke();
+      dot(grip, 8, col);
+    } else { dot(a, 8, col); dot(b, 8, col); }
+    ctx.restore();
     const dx = (m.b.x - m.a.x) * W, dy = (m.b.y - m.a.y) * H;
     if (Math.hypot(dx, dy) < 5) continue;
     const pa = lineAng({ x:0, y:0 }, { x:dx, y:dy });
-    let txt;
-    if (m.type === 'ski') txt = `Ski ${Math.round(lineDiff(pa, 0))}° geneigt`;
-    else {
-      const ga = ski ? lineAng({ x:0, y:0 }, { x:(ski.b.x - ski.a.x) * W, y:(ski.b.y - ski.a.y) * H }) : 0;
-      txt = `Stock ${Math.round(lineDiff(pa, ga))}° zum ${ski ? 'Ski' : 'Boden'}`;
-    }
+    const txt = m.type === 'ski' ? `Ski ${Math.round(lineDiff(pa, 0))}° geneigt`
+                                 : `Stock ${Math.round(lineDiff(pa, ga))}° zum ${skis.length ? 'Ski' : 'Boden'}`;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    pill(txt, mx + 14, my, col, fs);
+    if (!(tool && m.type !== tool)) pill(txt, mx + 14, my, col, fs, true, placedM);
     if (m === selMark){
       const rad = Math.max(16, fs), cx = mx - rad - 10, cy = my;
       ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fillStyle = '#d0021b'; ctx.fill();
@@ -1120,17 +1147,23 @@ function marksNow(){ return marks.filter(m => Math.abs(m.t - video.currentTime) 
 function updateTouch(){ stage.style.touchAction = (view.s > 1.001 || tool || (video.videoWidth && marksNow().length)) ? 'none' : 'pan-y'; }
 function markChanged(){ dirty = true; lastTechHtml = ''; if (!isPlaying()) tipPending = true; }
 function addMark(d){
-  const now = marksNow();
-  if (d.type === 'ski') marks = marks.filter(m => !(m.type === 'ski' && now.includes(m)));
-  else { const st = now.filter(m => m.type === 'stock'); if (st.length >= 2) marks = marks.filter(m => m !== st[0]); }
+  if (marksNow().filter(m => m.type === d.type).length >= 2) return;   // max. 2 Stöcke bzw. 2 Ski – nichts überschreiben
   marks.push(d); selMark = null; markChanged();
+}
+let hintTimer = null;
+function toolHint(){ return tool === 'stock' ? '🦯 Vom Griff zur Stockspitze ziehen' : '🎿 Entlang des Skis ziehen'; }
+function flashHint(msg){
+  const h = $('drawHint'); h.textContent = msg; h.classList.remove('hidden');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => { h.textContent = toolHint(); h.classList.toggle('hidden', !tool); }, 2500);
 }
 function setTool(t){
   tool = tool === t ? null : t;
   if (tool) pause();
   $('stockBtn').setAttribute('aria-pressed', String(tool === 'stock'));
   $('skiBtn').setAttribute('aria-pressed', String(tool === 'ski'));
-  $('drawHint').textContent = tool === 'stock' ? '🦯 Vom Griff zur Stockspitze ziehen' : '🎿 Entlang des Skis ziehen';
+  selMark = null; clearTimeout(hintTimer);
+  $('drawHint').textContent = toolHint();
   $('drawHint').classList.toggle('hidden', !tool);
   dirty = true;
 }
@@ -1474,11 +1507,16 @@ const okAll = (...p) => p.every(x => x && x.ok);
 /* Bodenrichtung nach vorn (Einheitsvektor in Pixeln): eingezeichneter Ski, sonst Bildwaagerechte */
 function groundU(a){
   const W = video.videoWidth, H = video.videoHeight;
-  const s = marksNow().filter(m => m.type === 'ski').pop();
-  if (!s) return { x:a.dir, y:0, ski:false };
-  let x = (s.b.x - s.a.x) * W, y = (s.b.y - s.a.y) * H; const l = Math.hypot(x, y) || 1; x /= l; y /= l;
-  if (x * a.dir < 0){ x = -x; y = -y; }
-  return { x, y, ski:true };
+  const skis = marksNow().filter(m => m.type === 'ski');
+  if (!skis.length) return { x:a.dir, y:0, ski:false };
+  let x = 0, y = 0;   // Mittel der (bis zu 2) Ski, jeweils nach vorn ausgerichtet
+  for (const s of skis){
+    let sx = (s.b.x - s.a.x) * W, sy = (s.b.y - s.a.y) * H; const l = Math.hypot(sx, sy) || 1; sx /= l; sy /= l;
+    if (sx * a.dir < 0){ sx = -sx; sy = -sy; }
+    x += sx; y += sy;
+  }
+  const l = Math.hypot(x, y) || 1;
+  return { x: x / l, y: y / l, ski:true };
 }
 function polesNow(){
   const W = video.videoWidth, H = video.videoHeight;
