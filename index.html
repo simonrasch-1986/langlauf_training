@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0e13">
 <title>Langlauf-Videoanalyse</title>
-<meta name="claude:search" content="Videoanalyse-App für das Kinder-Langlauftraining. Man lädt ein Trainingsvideo, spielt es in Zeitlupe oder Bild für Bild ab und sieht ein KI-Skelett, Winkeln und Loten nach dem DSV-Technikmanual, Technik-Checklisten für klassische und Skating-Techniken und den Methodischen Hinweisen des DSV als Trainer-Hinweis. Dunkles, kontrastreiches Design mit großen Touch-Buttons.">
+<meta name="claude:search" content="Videoanalyse-App für das Kinder-Langlauftraining. Man lädt ein Trainingsvideo, spielt es in Zeitlupe oder Bild für Bild ab und sieht ein KI-Skelett, Winkeln und Loten nach dem DSV-Technikmanual, Technik-Checklisten für klassische und Skating-Techniken, eine freie Messung und den Methodischen Hinweisen des DSV als Trainer-Hinweis. Dunkles, kontrastreiches Design mit großen Touch-Buttons.">
 <style>
   :root{
     --bg:#0a0e13; --panel:#141b24; --panel2:#1f2a37; --text:#ffffff; --muted:#c3ccd6;
@@ -84,7 +84,6 @@
   .tip{font-size:clamp(1.1rem,4.4vw,1.4rem);font-weight:800;margin:0}
   .measured{margin:8px 0 0;font-size:.9rem;color:var(--muted);font-weight:700}
 
-  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.88rem;font-weight:700;color:var(--muted)}
   .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:5px;border:2px solid #000}
   .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-bottom:6px}
   .chips button{min-height:48px;font-size:.92rem;padding:8px 10px}
@@ -185,7 +184,6 @@
         </div>
         <div class="label">Technik – Klassisch</div>
         <div class="chips techrow">
-          <button data-tech="klassisch">Basis (Knie &amp; Vorlage)</button>
           <button data-tech="diag">Diagonal&shy;schritt</button>
           <button data-tech="dsEb">Doppelstock Ebene</button>
           <button data-tech="dsAn">Doppelstock Anstieg</button>
@@ -221,13 +219,14 @@
         <div class="label">Werkzeuge</div>
         <div class="tools">
           <button id="skelBtn" aria-pressed="true">🦴 Skelett</button>
+          <button id="freiBtn" aria-pressed="false">📐 Freie Messung</button>
           <button id="stockBtn" aria-pressed="false">🦯 Stock einzeichnen</button>
           <button id="skiBtn" aria-pressed="false">🎿 Ski einzeichnen</button>
-          <button id="clearBtn">🗑 Linien dieses Bilds löschen</button>
+          <button id="clearBtn" style="grid-column:span 2">🗑 Linien dieses Bilds löschen</button>
         </div>
 
         <div id="axisBox">
-          <div class="label">Winkel &amp; Lote anzeigen (Basis-Modus)</div>
+          <div class="label">Freie Messung – Winkel &amp; Lote wählen (ohne Sollwerte)</div>
           <div class="chips" id="axisRow">
             <button data-axis="knie">Kniewinkel</button>
             <button data-axis="huefte">Hüftwinkel</button>
@@ -248,8 +247,7 @@
               <div class="seg" id="armRow"><button data-arm="auto">auto</button><button data-arm="L">links</button><button data-arm="R">rechts</button></div>
             </div>
           </div>
-          <div class="chips"><button id="rateBtn">🎨 Kniewinkel-Bewertung (110–140°)</button></div>
-          <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: mit 🦯 Stock einzeichnen (max. 2, Pfeil = Stockspitze). Am Hang 🎿 Ski einzeichnen (max. 2) – dann beziehen sich Unterschenkel- und Stockwinkel auf den Ski statt auf die Waagerechte. Linien gelten nur für das Bild, auf dem sie gezeichnet wurden. Mit aktivem Werkzeug lassen sich nur Linien dieser Art verschieben; Antippen + ✕ löscht.</p>
+          <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: mit 🦯 Stock einzeichnen (max. 2, Pfeil = Stockspitze). Am Hang 🎿 Ski einzeichnen (max. 2) – dann beziehen sich Unterschenkel- und Stockwinkel auf den Ski statt auf die Waagerechte. Linien gelten nur für das Bild, auf dem sie gezeichnet wurden. Mit aktivem Werkzeug lassen sich nur Linien dieser Art verschieben; Antippen + ✕ löscht. Weiß gestrichelt = Bezugslinie (Waagerechte bzw. Senkrechte).</p>
         </div>
         <p id="techHint" class="axisnote hidden">Im Technik-Modus zeigt das Video automatisch die Winkel der gewählten Phase – nummeriert wie in der Checkliste und gleich eingefärbt (grün ✓, gelb ≈, orange ✗).</p>
 
@@ -259,14 +257,6 @@
           <p id="measured" class="measured"></p>
           <ul id="hintList" class="selfchk hidden"></ul>
           <p id="hintSrc" class="technote"></p>
-        </div>
-
-        <div class="legend">
-          <span><span class="dot" style="background:#39ff14"></span>Knie 110–140° gut gebeugt</span>
-          <span><span class="dot" style="background:#ffffff"></span>141–145° fast</span>
-          <span><span class="dot" style="background:#ffe600"></span>über 145° zu aufrecht</span>
-          <span><span class="dot" style="background:#ff9f1a"></span>unter 110° sehr tief</span>
-          <span>┆ weiß gestrichelt = Bezugslinie (Waagerechte bzw. Senkrechte)</span>
         </div>
       </div>
     </div>
@@ -291,8 +281,6 @@ const CFG = {
   KNIE_GUT_MIN: 110,   // grün ab
   KNIE_GUT_MAX: 140,   // grün bis
   KNIE_AUFRECHT: 145,  // gelb über diesem Wert
-  VORLAGE_GUT: 6,      // Grad: Nase so weit vor dem vorderen Knöchel = gute Vorlage
-  VORLAGE_OK: 2,       // Grad: darunter = zu aufrecht
   MIN_SICHT: 0.5       // Mindest-Sichtbarkeit eines Körperpunkts
 };
 const AXIS = '#00e5ff';
@@ -318,11 +306,10 @@ let lastPose = null, analysis = null;
 let marks = [], tool = null;
 let lastT = -1, needDetect = true, dirty = true, tipPending = false, scrubbing = false;
 let dpr = 1;
-let axesOn = new Set(['knie','rumpf','schien']), rateColors = true, basisLeg = 'GL', basisArm = 'auto';
+let axesOn = new Set(['knie','rumpf','schien']), basisLeg = 'GL', basisArm = 'auto';
 try{
   const sa = JSON.parse(localStorage.getItem('ll-axes') || 'null');
   if (Array.isArray(sa)) axesOn = new Set(sa);
-  if (localStorage.getItem('ll-rate') === '0') rateColors = false;
   basisLeg = localStorage.getItem('ll-leg') || 'GL';
   basisArm = localStorage.getItem('ll-arm') || 'auto';
 }catch(e){}
@@ -854,11 +841,6 @@ function analyze(lm){
   if (L.ank.ok && R.ank.ok){ front = (L.ank.x * dir >= R.ank.x * dir) ? L : R; back = front === L ? R : L; }
   else if (L.ank.ok){ front = L; } else if (R.ank.ok){ front = R; }
 
-  let lean = null;
-  if (front && nose.ok){
-    const dx = (nose.x - front.ank.x) * dir, dy = front.ank.y - nose.y;
-    if (dy > 0) lean = Math.atan2(dx, dy) * 180 / Math.PI;
-  }
   // Körperachsen
   const best = (p, q) => p.ok && q.ok ? { x:(p.x+q.x)/2, y:(p.y+q.y)/2, ok:true } : p.ok ? p : q.ok ? q : { x:0, y:0, ok:false };
   const shM = best(P(11), P(12)), hipM = best(L.hip, R.hip);
@@ -872,21 +854,8 @@ function analyze(lm){
   const huefte  = (front && shM.ok && front.hip.ok && front.knee.ok) ? angleAt(shM, front.hip, front.knee) : null;
 
   const all = lm.map((_, i) => ({ ...P(i), v: lm[i].visibility || 0 }));
-  return { all, L, R, nose, dir, front, back, frontKnee: front ? front.angle : null, backKnee: back ? back.angle : null, lean,
+  return { all, L, R, nose, dir, front, back, frontKnee: front ? front.angle : null, backKnee: back ? back.angle : null,
            shM, hipM, rumpf, schien, koerper, huefte };
-}
-function kneeColor(a){
-  if (a == null || !rateColors) return WHITE;
-  if (a >= CFG.KNIE_GUT_MIN && a <= CFG.KNIE_GUT_MAX) return NEON;
-  if (a > CFG.KNIE_AUFRECHT) return YELLOW;
-  if (a < CFG.KNIE_GUT_MIN) return ORANGE;
-  return WHITE;
-}
-function leanColor(l){
-  if (l == null || !rateColors) return WHITE;
-  if (l >= CFG.VORLAGE_GUT) return NEON;
-  if (l >= CFG.VORLAGE_OK) return YELLOW;
-  return ORANGE;
 }
 
 /* =========================================================
@@ -1137,7 +1106,7 @@ function updateInfobox(){
   }
   const br = basisResults();
   const h = br.map((x, i) => `<div>${i + 1} ${esc(x.short)}: <span class="v" style="color:${ST_COL[x.st] || WHITE}">${esc(x.ist)}</span></div>`).join('');
-  infobox.innerHTML = h || 'Keine Winkel gewählt';
+  infobox.innerHTML = h || (techMode === 'frei' ? 'Keine Winkel gewählt' : 'Technik oder Freie Messung wählen');
 }
 
 /* =========================================================
@@ -1174,8 +1143,6 @@ $('clearBtn').onclick = () => { const now = marksNow(); marks = marks.filter(m =
 /* Winkel-Auswahl */
 function syncAxisButtons(){
   document.querySelectorAll('#axisRow [data-axis]').forEach(b => b.setAttribute('aria-pressed', String(axesOn.has(b.dataset.axis))));
-  $('rateBtn').setAttribute('aria-pressed', String(rateColors));
-  document.querySelector('.legend').style.opacity = rateColors ? '1' : '.45';
   document.querySelectorAll('#legRow [data-leg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.leg === basisLeg)));
   document.querySelectorAll('#armRow [data-arm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arm === basisArm)));
 }
@@ -1191,11 +1158,6 @@ document.querySelectorAll('#axisRow [data-axis]').forEach(b => b.addEventListene
   try{ localStorage.setItem('ll-axes', JSON.stringify([...axesOn])); }catch(e){}
   syncAxisButtons(); dirty = true;
 }));
-$('rateBtn').onclick = () => {
-  rateColors = !rateColors;
-  try{ localStorage.setItem('ll-rate', rateColors ? '1' : '0'); }catch(e){}
-  syncAxisButtons(); dirty = true;
-};
 syncAxisButtons();
 
 /* Skelett an/aus */
@@ -1458,15 +1420,16 @@ const STOCK = {
 for (const k in STOCK) for (const i in STOCK[k]) TECH[k].phases[i].stock = STOCK[k][i];
 for (const k in FRONT) FRONT[k].forEach((f, i) => { const P = TECH[k].phases[i]; P.fchecks = f.c; P.fself = f.s; });
 
-let techMode = 'klassisch', techSide = 'L', techPhase = 0, focusIdx = null, techView = 'side';
+let techMode = 'frei', techSide = 'L', techPhase = 0, focusIdx = null, techView = 'side';
 try{
-  techMode  = localStorage.getItem('ll-tech') || 'klassisch';
+  techMode  = localStorage.getItem('ll-tech') || 'frei';
   techSide  = localStorage.getItem('ll-side') || 'L';
   techPhase = parseInt(localStorage.getItem('ll-phase') || '0', 10) || 0;
   techView  = localStorage.getItem('ll-view') === 'front' ? 'front' : 'side';
 }catch(e){}
 if (techMode === 'front'){ techMode = 's21'; techView = 'front'; }
-if (!TECH[techMode] && techMode !== 'klassisch') techMode = 'klassisch';
+if (techMode === 'klassisch') techMode = 'frei';   // früherer Basis-Modus
+if (!TECH[techMode] && techMode !== 'frei' && techMode !== 'none') techMode = 'frei';
 
 const ROLE_NAME = { FAS:'FAS', NFAS:'NFAS', SSS:'SSS', ASS:'ASS', GL:'Gleitbein', AB:'Abdruckbein', GLF:'Gleitbein', ABF:'Abdruckbein', LA:'linkes Bein', RA:'rechtes Bein' };
 const ARM_NAME  = { FA:'Führarm', NFA:'Nicht-Führarm', ARM:'Arme', ARMSEL:'Arm' };
@@ -1796,7 +1759,7 @@ function currentTech(){ return TECH[techMode] || null; }
 /* Basis-Modus: gewählte Winkel/Lote mit denselben Messfunktionen wie die Technik-Checklisten */
 const BASIS_ORDER = ['knie','huefte','rumpf','schien','ell','ar','gl','kl'];
 function basisResults(){
-  if (currentTech() || !analysis) return [];
+  if (techMode !== 'frei' || !analysis) return [];
   const L = basisLeg, legTxt = L === 'GL' ? 'vorderes Bein' : 'hinteres Bein';
   const armTxt = basisArm === 'auto' ? 'Arm' : basisArm === 'L' ? 'linker Arm' : 'rechter Arm';
   const spec = {
@@ -1811,10 +1774,6 @@ function basisResults(){
   };
   return BASIS_ORDER.filter(k => axesOn.has(k)).map(k => {
     const r = evaluate(analysis, spec[k]);
-    if (k === 'knie' && rateColors && r.val != null){
-      const c = kneeColor(r.val);
-      r.st = c === NEON ? 'ok' : c === YELLOW ? 'near' : c === ORANGE ? 'bad' : 'info';
-    }
     return r;
   });
 }
@@ -1857,8 +1816,8 @@ function syncTechUI(){
   document.querySelectorAll('.techrow [data-tech]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tech === techMode)));
   const T = currentTech();
   $('techOpts').classList.toggle('hidden', !T);
-  document.querySelector('.legend').classList.toggle('hidden', !!T);
-  $('axisBox').classList.toggle('hidden', !!T);
+  $('freiBtn').setAttribute('aria-pressed', String(techMode === 'frei'));
+  $('axisBox').classList.toggle('hidden', techMode !== 'frei');
   $('techHint').classList.toggle('hidden', !T);
   dirty = true;
   if (!T) return;
@@ -1884,6 +1843,9 @@ document.querySelectorAll('#sideRow [data-side]').forEach(b => b.addEventListene
 document.querySelectorAll('#viewRow [data-view]').forEach(b => b.addEventListener('click', () => {
   techView = b.dataset.view; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
+$('freiBtn').onclick = () => {
+  techMode = techMode === 'frei' ? 'none' : 'frei'; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
+};
 $('techCard').addEventListener('click', e => {
   const c = e.target.closest('[data-i]'); if (!c) return;
   const i = +c.dataset.i;
@@ -2010,13 +1972,14 @@ function updateTrainer(){
                all.filter(t => !main || t !== main[0]), src);
     return;
   }
-  if (!a || a.frontKnee == null){
-    setTrainer('warn', 'Person nicht gut erkannt – von der Seite filmen, ganzer Körper von Kopf bis Ski im Bild.', '');
+  if (!a){
+    setTrainer('warn', 'Person nicht gut erkannt – ganzer Körper von Kopf bis Ski im Bild.', '');
     return;
   }
-  const measured = `Gemessen (vorderes Bein): Kniewinkel ${Math.round(a.frontKnee)}°` +
-                   (a.lean != null ? ` · Körpervorlage ${Math.round(a.lean)}°` : '');
-  setTrainer('', 'Im Basis-Modus gibt es keine Hinweise aus den Manuals. Wähle oben eine Technik und Phase – dann erscheinen hier die Methodischen Hinweise des DSV.', measured);
+  if (techMode === 'frei')
+    setTrainer('', '📐 Freie Messung: nur Messwerte, ohne Sollwerte und ohne Hinweise aus den Manuals. Für Hinweise eine Technik und Phase wählen.', '');
+  else
+    setTrainer('', 'Wähle eine Technik oder die 📐 Freie Messung – dann erscheinen hier Messwerte und Hinweise.', '');
 }
 function handleTip(){
   if (!tipPending || isPlaying() || video.seeking || !video.videoWidth) return;
