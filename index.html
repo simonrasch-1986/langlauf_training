@@ -226,6 +226,7 @@
           <button id="stockBtn" aria-pressed="false">🦯 Stock einzeichnen</button>
           <button id="skiBtn" aria-pressed="false">🎿 Ski einzeichnen</button>
           <button id="clearBtn" style="grid-column:span 2">🗑 Linien dieses Bilds löschen</button>
+          <button id="snapBtn" class="primary" style="grid-column:span 2">📷 Standbild speichern</button>
         </div>
 
         <div id="axisBox">
@@ -1146,6 +1147,105 @@ function setTool(t){
 $('stockBtn').onclick = () => setTool('stock');
 $('skiBtn').onclick = () => setTool('ski');
 $('clearBtn').onclick = () => { const now = marksNow(); marks = marks.filter(m => !now.includes(m)); selMark = null; markChanged(); };
+
+/* =========================================================
+   Standbild speichern: sichtbarer Bildausschnitt + Skelett/Winkel/Linien + Checkliste als JPG.
+   Entsteht komplett auf dem Gerät; geteilt wird nur, wohin man es selbst schickt.
+   ========================================================= */
+function wrapText(c, text, maxW){
+  const words = String(text).split(' '), lines = []; let line = '';
+  for (const w of words){
+    const t = line ? line + ' ' + w : w;
+    if (c.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+function saveSnapshot(){
+  if (!video.videoWidth || video.readyState < 2) return;
+  pause();
+  selMark = null; delBtn = null;
+  const cw = stage.clientWidth, ch = stage.clientHeight, r = contentRect();
+  const x0 = Math.max(0, r.x), y0 = Math.max(0, r.y), x1 = Math.min(cw, r.x + r.w), y1 = Math.min(ch, r.y + r.h);
+  if (x1 - x0 < 10 || y1 - y0 < 10) return;
+  const srcW = (x1 - x0) / r.w * video.videoWidth;
+  const S = Math.max(2, Math.min(4, srcW / (x1 - x0)));          // Auflösung: möglichst nah an der Videoauflösung
+  // Overlay einmal in hoher Auflösung zeichnen
+  dpr = S; canvas.width = Math.round(cw * S); canvas.height = Math.round(ch * S);
+  render();
+  const W = Math.round((x1 - x0) * S), H = Math.round((y1 - y0) * S);
+
+  const out = document.createElement('canvas'), c = out.getContext('2d');
+  const fs = Math.max(18, Math.min(40, W / 36)), pad = fs * 0.8, font = w => `${w} ${fs}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
+  const T = currentTech(), P = T ? T.phases[Math.min(techPhase, T.phases.length - 1)] : null;
+  const title = T ? `${T.name} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${P.name}`
+                  : (techMode === 'frei' ? 'Freie Messung' : 'Langlauf-Videoanalyse');
+  const sub = `Zeit ${fmt(video.currentTime)} · ${new Date().toLocaleDateString('de-DE')}`;
+
+  // Inhalt der Tafel unter dem Bild
+  const tr = T ? techResults() : null, rows = T ? (tr ? tr.res : []) : basisResults();
+  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?', info:'•' };
+  const col = { ok:'#39ff14', near:'#ffe600', bad:'#ff9f1a', na:'#b8c2cc', unc:'#b8c2cc', info:AXIS };
+  if (T && skeletonOn && poseLandmarker) updateTrainer();
+  const tip = T ? $('tip').textContent : '';
+  c.font = font(600);
+  const rowLines = rows.map((x, i) => wrapText(c, `${i + 1}. ${x.label}`, W * 0.62 - pad));
+  const tipLines = tip ? wrapText(c, '🧑‍🏫 ' + tip, W - 2 * pad) : [];
+  const lh = fs * 1.35, headH = pad * 2 + lh * 2;
+  const panelH = rows.length || tipLines.length
+    ? pad * 2 + rowLines.reduce((s, l) => s + l.length * lh, 0) + (tipLines.length ? pad + tipLines.length * lh : 0) + lh
+    : pad + lh;
+  out.width = W; out.height = Math.round(headH + H + panelH);
+
+  c.fillStyle = '#0a0e13'; c.fillRect(0, 0, out.width, out.height);
+  c.textBaseline = 'top';
+  c.fillStyle = '#ffffff'; c.font = font(800); c.fillText(title, pad, pad, W - 2 * pad);
+  c.fillStyle = '#c3ccd6'; c.font = font(600); c.fillText(sub, pad, pad + lh, W - 2 * pad);
+
+  // Video-Ausschnitt (wie auf dem Bildschirm, inkl. Zoom) und Overlay
+  const vw = video.videoWidth, vh = video.videoHeight;
+  c.drawImage(video, (x0 - r.x) / r.w * vw, (y0 - r.y) / r.h * vh, (x1 - x0) / r.w * vw, (y1 - y0) / r.h * vh, 0, headH, W, H);
+  c.drawImage(canvas, Math.round(x0 * S), Math.round(y0 * S), W, H, 0, headH, W, H);
+
+  // Checkliste bzw. Messwerte
+  let y = headH + H + pad;
+  rows.forEach((x, i) => {
+    const cl = col[x.st] || '#ffffff';
+    c.font = font(800); c.fillStyle = cl; c.fillText(icon[x.st] || '•', pad, y);
+    c.font = font(600); c.fillStyle = '#ffffff';
+    rowLines[i].forEach((l, k) => c.fillText(l, pad + fs * 1.4, y + k * lh));
+    c.textAlign = 'right';
+    c.fillStyle = '#c3ccd6'; c.fillText(x.target && x.target.txt ? x.target.txt : '', W * 0.82, y);
+    c.font = font(800); c.fillStyle = cl; c.fillText(x.ist, W - pad, y);
+    c.textAlign = 'left';
+    y += rowLines[i].length * lh;
+  });
+  if (tipLines.length){
+    y += pad; c.font = font(700); c.fillStyle = '#ffffff';
+    tipLines.forEach(l => { c.fillText(l, pad, y); y += lh; });
+  }
+  c.font = `600 ${fs * 0.75}px system-ui,-apple-system,sans-serif`; c.fillStyle = '#8a96a3';
+  c.fillText('Langlauf-Videoanalyse · Messung aus 2D-Video, nur zur Orientierung', pad, out.height - pad - fs * 0.75);
+
+  resizeCanvas(); dirty = true;   // Bildschirm-Overlay wiederherstellen
+
+  // Als Datei: synchron erzeugen, damit „Teilen“ auf dem iPhone direkt aus dem Tipp heraus startet
+  const dataUrl = out.toDataURL('image/jpeg', 0.92);
+  const bin = atob(dataUrl.split(',')[1]), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const blob = new Blob([u8], { type:'image/jpeg' });
+  const name = `Langlauf_${T ? techMode + '_Phase' + (techPhase + 1) : 'Messung'}_${fmt(video.currentTime).replace(/[:.]/g, '-')}.jpg`;
+  let file = null; try{ file = new File([blob], name, { type:'image/jpeg' }); }catch(e){}
+  if (file && navigator.canShare && navigator.canShare({ files:[file] })){
+    navigator.share({ files:[file], title: title }).catch(() => {});
+  } else {
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  flashHint('📷 Standbild erstellt – „Bild sichern“ legt es in Fotos ab');
+}
+$('snapBtn').onclick = saveSnapshot;
 
 /* Winkel-Auswahl */
 function syncAxisButtons(){
