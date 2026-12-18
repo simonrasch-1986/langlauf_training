@@ -109,6 +109,15 @@
   .selfchk{margin:10px 0 0;padding-left:1.2em;font-size:.88rem;color:var(--muted);font-weight:600}
   .technote{font-size:.78rem;color:var(--muted);font-weight:600;margin:10px 0 0}
   .err{color:var(--danger);font-weight:800;white-space:pre-line;text-align:left}
+  .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+  .sheet>div{background:var(--panel);border:2px solid var(--line);border-radius:20px;max-width:560px;width:100%;max-height:88vh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+  .sheet h2{margin:0 0 4px;font-size:1.2rem}
+  .sheet ul{margin:8px 0 12px;padding-left:1.2em;font-weight:600}
+  .sheet li{margin:6px 0}
+  .sheet .chkline{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--muted);margin:4px 0 12px}
+  .sheet .chkline input{width:24px;height:24px}
+  .viewwarn{border:2px solid var(--warn);border-radius:12px;padding:8px 10px;margin:0 0 8px;font-weight:800;color:var(--warn)}
+  .viewwarn button{margin-top:6px;width:100%}
   .loadingmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;background:rgba(0,0,0,.6);pointer-events:none}
 
   @media (orientation:landscape) and (min-width:900px){
@@ -135,7 +144,7 @@
     <p>Wähle ein Trainingsvideo aus oder nimm direkt ein neues auf.</p>
     <button class="bigbtn primary" data-pick="gallery">📁 Video aus Galerie wählen</button>
     <button class="bigbtn" data-pick="capture">🎥 Neues Video aufnehmen</button>
-    <p class="hint">Tipp: Von der Seite filmen – ganzer Körper von Kopf bis Ski im Bild.</p>
+    <p class="hint">Tipp: Von der Seite filmen – ganzer Körper von Kopf bis Ski im Bild. <button id="tipsBtn" class="small" style="min-height:40px;margin-top:6px">💡 Filmtipps</button></p>
     <p id="jsStatus" class="err">⚠️ Die App läuft hier nicht richtig (Skript blockiert). Bitte in einem normalen Browser öffnen.</p>
     <p id="fileStatus" class="hint"></p>
     <p id="loadError" class="err hidden"></p>
@@ -267,6 +276,19 @@
   </section>
 </div>
 
+<div id="tipsSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="tipsTitle">
+  <div>
+    <h2 id="tipsTitle">🎥 Filmtipps</h2>
+    <p id="tipsFor" class="hint" style="margin:0"></p>
+    <ul id="tipsList"></ul>
+    <label class="chkline"><input type="checkbox" id="tipsHide"> Vor dem Aufnehmen nicht mehr automatisch zeigen</label>
+    <div class="grid2">
+      <button id="tipsClose">Schließen</button>
+      <button id="tipsGo" class="primary">🎥 Kamera öffnen</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
 /* =========================================================
    Einstellungen
@@ -337,8 +359,41 @@ sunBtn.onclick = () => setSun(!document.body.classList.contains('sun'));
    Video laden (lokal per Object-URL -> kein Upload, kein CORS)
    ========================================================= */
 document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.pick === 'capture'){
+    let hide = false; try{ hide = localStorage.getItem('ll-tips-hide') === '1'; }catch(e){}
+    if (!hide){ showTips(true); return; }
+  }
   $(b.dataset.pick === 'capture' ? 'fileCapture' : 'fileGallery').click();
 }));
+/* Filmtipps (passend zu Technik und Ansicht) */
+function showTips(withCamera){
+  const T = TECH[techMode], front = T && techView === 'front';
+  $('tipsFor').textContent = T ? `Für: ${T.name} · ${front ? 'Frontal' : 'Seite'}` : 'Allgemein – für passende Tipps vorher Technik und Ansicht wählen';
+  const L = [
+    front ? '<b>Genau von vorne oder hinten</b> filmen – das Kind läuft direkt auf die Kamera zu bzw. von ihr weg.'
+          : '<b>Genau von der Seite</b> filmen (rechtwinklig zur Laufrichtung) – das Kind läuft quer durchs Bild.',
+    '<b>Ganzer Körper</b> von Kopf bis Ski inkl. Stöcken im Bild, oben und unten etwas Rand lassen.',
+    'Kamera etwa auf <b>Hüfthöhe</b>, Handy <b>ruhig</b> halten oder abstützen, nicht mitschwenken und nicht zoomen.',
+    front ? 'Abstand so wählen, dass das Kind ein bis zwei Zyklen gut groß im Bild ist.'
+          : 'Abstand etwa <b>5–8 m</b>, Handy <b>quer</b> halten, damit mehrere Zyklen ins Bild passen.',
+    'Licht von hinten oder von der Seite – <b>nicht gegen die Sonne</b> filmen.',
+    'Am iPhone: Einstellungen → Kamera → Video aufnehmen → <b>60 fps</b> wählen und <b>HDR-Video aus</b>.',
+    'Mehrere Zyklen filmen – dann findest du jede Phase sicher.'
+  ];
+  if (T && !front && ['dsAn','s11an','s21berg'].includes(techMode)) L.push('Am Hang: später den 🎿 Ski einzeichnen, damit Winkel zum Boden stimmen.');
+  $('tipsList').innerHTML = L.map(x => `<li>${x}</li>`).join('');
+  try{ $('tipsHide').checked = localStorage.getItem('ll-tips-hide') === '1'; }catch(e){}
+  $('tipsGo').classList.toggle('hidden', !withCamera);
+  $('tipsSheet').classList.remove('hidden');
+}
+function hideTips(){
+  try{ localStorage.setItem('ll-tips-hide', $('tipsHide').checked ? '1' : '0'); }catch(e){}
+  $('tipsSheet').classList.add('hidden');
+}
+$('tipsBtn').onclick = () => showTips(false);
+$('tipsClose').onclick = hideTips;
+$('tipsGo').onclick = () => { hideTips(); $('fileCapture').click(); };
+$('tipsSheet').addEventListener('click', e => { if (e.target.id === 'tipsSheet') hideTips(); });
 ['fileGallery','fileCapture'].forEach(id => $(id).addEventListener('change', e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -357,6 +412,8 @@ function loadVideo(file){
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
   marks = []; selMark = null; bookmarks = {}; lastPose = null; analysis = null; lastT = -1;
+  workKey = 'll-work:' + [file.name, file.size, file.lastModified].join('|');
+  workRestored = loadWork();
   fps = 30; minFrameDelta = Infinity; lastMeta = null; updateFpsInfo();
   $('loadError').classList.add('hidden');
 
@@ -435,6 +492,7 @@ video.addEventListener('loadedmetadata', () => {
   emuTime = 0;
   needDetect = true; dirty = true; tipPending = true;
   if (skeletonOn) loadPose().catch(()=>{});
+  if (workRestored){ workRestored = false; setTimeout(() => flashHint('📂 Lesezeichen und Linien von früher wiederhergestellt'), 300); syncTechUI(); }
   if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(onVideoFrame);
 });
 video.addEventListener('error', () => {
@@ -1122,7 +1180,30 @@ function updateInfobox(){
    ========================================================= */
 function marksNow(){ return marks.filter(m => Math.abs(m.t - video.currentTime) < 0.6 / fps); }
 function updateTouch(){ stage.style.touchAction = (view.s > 1.001 || tool || (video.videoWidth && marksNow().length)) ? 'none' : 'pan-y'; }
-function markChanged(){ dirty = true; lastTechHtml = ''; if (!isPlaying()) tipPending = true; }
+function markChanged(){ dirty = true; lastTechHtml = ''; if (!isPlaying()) tipPending = true; saveWork(); }
+/* Arbeit merken: Lesezeichen und Linien je Video auf dem Gerät speichern (localStorage, max. 30 Videos) */
+let workKey = null, workRestored = false;
+function saveWork(){
+  if (!workKey) return;
+  try{
+    const data = { marks: marks.map(m => ({ type:m.type, a:m.a, b:m.b, t:m.t })), bookmarks, at: Date.now() };
+    const empty = !data.marks.length && !Object.values(bookmarks).some(b => Object.keys(b).length);
+    let idx = JSON.parse(localStorage.getItem('ll-work-idx') || '[]').filter(k => k !== workKey);
+    if (empty){ localStorage.removeItem(workKey); }
+    else { localStorage.setItem(workKey, JSON.stringify(data)); idx.push(workKey); }
+    while (idx.length > 30) localStorage.removeItem(idx.shift());
+    localStorage.setItem('ll-work-idx', JSON.stringify(idx));
+  }catch(e){}
+}
+function loadWork(){
+  try{
+    const d = JSON.parse(localStorage.getItem(workKey) || 'null');
+    if (!d) return false;
+    marks = Array.isArray(d.marks) ? d.marks : [];
+    bookmarks = d.bookmarks && typeof d.bookmarks === 'object' ? d.bookmarks : {};
+    return marks.length > 0 || Object.values(bookmarks).some(b => Object.keys(b).length);
+  }catch(e){ return false; }
+}
 function addMark(d){
   if (marksNow().filter(m => m.type === d.type).length >= 2) return;   // max. 2 Stöcke bzw. 2 Ski – nichts überschreiben
   marks.push(d); selMark = null; markChanged();
@@ -1176,7 +1257,7 @@ function saveSnapshot(){
   const W = Math.round((x1 - x0) * S), H = Math.round((y1 - y0) * S);
 
   const out = document.createElement('canvas'), c = out.getContext('2d');
-  const fs = Math.max(18, Math.min(40, W / 36)), pad = fs * 0.8, font = w => `${w} ${fs}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
+  const fs = Math.max(18, Math.min(40, W / 36)), pad = fs * 1.4, font = w => `${w} ${fs}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
   const T = currentTech(), P = T ? T.phases[Math.min(techPhase, T.phases.length - 1)] : null;
   const title = T ? `${T.name} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${P.name}`
                   : (techMode === 'frei' ? 'Freie Messung' : 'Langlauf-Videoanalyse');
@@ -1188,10 +1269,11 @@ function saveSnapshot(){
   const col = { ok:'#39ff14', near:'#ffe600', bad:'#ff9f1a', na:'#b8c2cc', unc:'#b8c2cc', info:AXIS };
   if (T && skeletonOn && poseLandmarker) updateTrainer();
   const tip = T ? $('tip').textContent : '';
-  c.font = font(600);
-  const rowLines = rows.map((x, i) => wrapText(c, `${i + 1}. ${x.label}`, W * 0.62 - pad));
-  const tipLines = tip ? wrapText(c, '🧑‍🏫 ' + tip, W - 2 * pad) : [];
-  const lh = fs * 1.35, headH = pad * 2 + lh * 2;
+  c.font = font(700);   // etwas breiter messen als gezeichnet: iOS-Schrift läuft sonst über den Rand
+  const titleLines = wrapText(c, title, (W - 2 * pad) * 0.92);
+  const rowLines = rows.map((x, i) => wrapText(c, `${i + 1}. ${x.label}`, (W * 0.6 - pad - fs * 1.4) * 0.92));
+  const tipLines = tip ? wrapText(c, '🧑‍🏫 ' + tip, (W - 2 * pad) * 0.9) : [];
+  const lh = fs * 1.35, headH = pad * 2 + lh * (titleLines.length + 1);
   const panelH = rows.length || tipLines.length
     ? pad * 2 + rowLines.reduce((s, l) => s + l.length * lh, 0) + (tipLines.length ? pad + tipLines.length * lh : 0) + lh
     : pad + lh;
@@ -1199,8 +1281,8 @@ function saveSnapshot(){
 
   c.fillStyle = '#0a0e13'; c.fillRect(0, 0, out.width, out.height);
   c.textBaseline = 'top';
-  c.fillStyle = '#ffffff'; c.font = font(800); c.fillText(title, pad, pad, W - 2 * pad);
-  c.fillStyle = '#c3ccd6'; c.font = font(600); c.fillText(sub, pad, pad + lh, W - 2 * pad);
+  c.fillStyle = '#ffffff'; c.font = font(800); titleLines.forEach((l, k) => c.fillText(l, pad, pad + k * lh, W - 2 * pad));
+  c.fillStyle = '#c3ccd6'; c.font = font(600); c.fillText(sub, pad, pad + titleLines.length * lh, W - 2 * pad);
 
   // Video-Ausschnitt (wie auf dem Bildschirm, inkl. Zoom) und Overlay
   const vw = video.videoWidth, vh = video.videoHeight;
@@ -1215,17 +1297,17 @@ function saveSnapshot(){
     c.font = font(600); c.fillStyle = '#ffffff';
     rowLines[i].forEach((l, k) => c.fillText(l, pad + fs * 1.4, y + k * lh));
     c.textAlign = 'right';
-    c.fillStyle = '#c3ccd6'; c.fillText(x.target && x.target.txt ? x.target.txt : '', W * 0.82, y);
+    c.fillStyle = '#c3ccd6'; c.fillText(x.target && x.target.txt ? x.target.txt : '', W * 0.8, y);
     c.font = font(800); c.fillStyle = cl; c.fillText(x.ist, W - pad, y);
     c.textAlign = 'left';
     y += rowLines[i].length * lh;
   });
   if (tipLines.length){
     y += pad; c.font = font(700); c.fillStyle = '#ffffff';
-    tipLines.forEach(l => { c.fillText(l, pad, y); y += lh; });
+    tipLines.forEach(l => { c.fillText(l, pad, y, W - 2 * pad); y += lh; });
   }
   c.font = `600 ${fs * 0.75}px system-ui,-apple-system,sans-serif`; c.fillStyle = '#8a96a3';
-  c.fillText('Langlauf-Videoanalyse · Messung aus 2D-Video, nur zur Orientierung', pad, out.height - pad - fs * 0.75);
+  c.fillText('Langlauf-Videoanalyse · Messung aus 2D-Video, nur zur Orientierung', pad, out.height - pad - fs * 0.75, W - 2 * pad);
 
   resizeCanvas(); dirty = true;   // Bildschirm-Overlay wiederherstellen
 
@@ -1900,6 +1982,15 @@ function techResults(){
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let lastTechHtml = '';
+/* Ansicht schätzen: von vorne sind Schultern/Hüften breit, von der Seite fast übereinander (Breite relativ zur Rumpflänge) */
+function viewGuess(){
+  const a = analysis; if (!a) return null;
+  const sL = a.all[11], sR = a.all[12], hL = a.L.hip, hR = a.R.hip;
+  if (!okRaw(sL, sR, hL, hR, a.shM, a.hipM)) return null;
+  const torso = dist(a.shM, a.hipM); if (torso < 5) return null;
+  const w = Math.max(Math.abs(sR.x - sL.x), Math.abs(hR.x - hL.x)) / torso;
+  return w > 0.55 ? 'front' : w < 0.2 ? 'side' : null;
+}
 function renderTechCard(){
   const T = currentTech();
   if (!T) return;
@@ -1923,8 +2014,11 @@ function renderTechCard(){
     ? `<div class="bmrow"><button class="small" data-bm="set">📌 Dieses Bild als Phase ${n} merken</button></div>`
     : `<div class="bmrow"><button class="small" data-bm="set">📌 Phase ${n} neu auf dieses Bild setzen</button><button class="small" data-bm="del" aria-label="Lesezeichen löschen">✕</button></div>` +
       (Math.abs(video.currentTime - bm) > 0.6 / fps ? `<button class="small bmgo" data-bm="go">⚠️ Bild ≠ Lesezeichen Phase ${n} – zurückspringen ↩</button>` : '');
+  const vg = viewGuess();
+  const viewWarn = vg && vg !== techView
+    ? `<div class="viewwarn">⚠️ Sieht nach ${vg === 'front' ? 'Frontalaufnahme (von vorne/hinten)' : 'Seitenaufnahme'} aus – die Werte passen dann nicht.<button class="small" data-view-fix="${vg}">Auf „${vg === 'front' ? 'Frontal' : 'Seite'}“ umstellen</button></div>` : '';
   const uncNote = tr && tr.res.some(r => r.unc) ? '<p class="technote">? = Punkt schlecht sichtbar (z. B. vom Stock verdeckt) – Wert nur mit Vorsicht verwenden, zählt nicht als Fehler.</p>' : '';
-  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${bmHtml}${rows}${uncNote}${self}${slope}
+  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${viewWarn}${bmHtml}${rows}${uncNote}${self}${slope}
     <p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
       ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < 6°, Seitneigung < 8°, Beinachse < 10°, Lot max. 30 % Schulterbreite, Hände 80–140 % Schulterbreite) sind Richtwerte.'
       : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p>`;
@@ -1969,6 +2063,8 @@ function bmKey(){ return techMode + '|' + techView; }
 function bmGet(i){ const b = bookmarks[bmKey()]; return b && b[i] != null ? b[i] : null; }
 function seekTo(t){ pause(); video.currentTime = t; emuTime = t; }
 $('techCard').addEventListener('click', e => {
+  const vf = e.target.closest('[data-view-fix]');
+  if (vf){ techView = vf.dataset.viewFix; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; return; }
   const bb = e.target.closest('[data-bm]');
   if (bb){
     const T = currentTech(); if (!T || !video.videoWidth) return;
@@ -1979,7 +2075,7 @@ $('techCard').addEventListener('click', e => {
       if (isNew && techPhase < T.phases.length - 1 && b[techPhase + 1] == null){ techPhase++; focusIdx = null; saveTech(); }
     } else if (act === 'del') delete b[techPhase];
     else if (act === 'go' && b[techPhase] != null) seekTo(b[techPhase]);
-    syncTechUI(); tipPending = !isPlaying(); dirty = true;
+    saveWork(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
     return;
   }
   const c = e.target.closest('[data-i]'); if (!c) return;
