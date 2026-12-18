@@ -566,7 +566,9 @@ function onPlayState(){
   if (p) setTrainer('neutral', '▶ Video läuft … Pausiere, um die Hinweise zu sehen.', '');
 }
 
-playBtn.onclick = togglePlay;
+// Abspielen/Pause schon beim Berühren auslösen: iOS verwirft sonst den Tipp, wenn sich die Seite darunter bewegt
+playBtn.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); togglePlay(); });
+playBtn.addEventListener('click', e => { if (e.detail === 0) togglePlay(); });   // nur Tastatur
 /* Gesten: Tippen = Play/Pause, 2 Finger = Zoom, 1 Finger (gezoomt) = verschieben, Mausrad = Zoom.
    Stock/Ski: mit aktivem Werkzeug ziehen = neue Linie · Endpunkt ziehen = verschieben · Linie antippen = auswählen, ✕ = löschen */
 const ptrs = new Map();
@@ -879,7 +881,7 @@ function render(){
   drawMarks(r);
   updateTouch();
   updateInfobox();
-  if (currentTech()) renderTechCard();
+  if (currentTech() && !isPlaying()) renderTechCard();   // während der Wiedergabe Checkliste einfrieren: kein Springen der Seite
 }
 
 function SZ(){ return baseRect().w; }
