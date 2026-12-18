@@ -93,6 +93,9 @@
   .seg button{flex:1;min-height:46px;font-size:.9rem;padding:6px 4px}
   .chips button{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;min-width:0}
   .techcard h3{margin:0 0 8px;font-size:1.05rem}
+  .bmrow{display:flex;gap:8px;margin:0 0 8px}
+  .bmrow button:first-child{flex:1}
+  .bmgo{width:100%;margin:0 0 8px;border-color:var(--warn);color:var(--warn)}
   .chk{display:grid;grid-template-columns:1.8rem 1fr auto auto;gap:4px 0;align-items:baseline;font-weight:700;font-size:.95rem}
   .chk span{padding-right:10px}
   .chk .soll{color:var(--muted);font-size:.85rem;text-align:right}
@@ -101,7 +104,7 @@
   .chk span.sel{background:rgba(0,229,255,.16)}
   .chk span.sel:first-child{border-radius:8px 0 0 8px}
   .chk span.sel.last{border-radius:0 8px 8px 0}
-  .st-ok{color:#22c55e}.st-near{color:#eab308}.st-bad{color:#f97316}.st-na{color:var(--muted)}
+  .st-ok{color:#22c55e}.st-near{color:#eab308}.st-bad{color:#f97316}.st-na{color:var(--muted)}.st-unc{color:var(--muted);font-style:italic}
   body.sun .st-ok{color:#0b7a00}body.sun .st-near{color:#8a5a00}body.sun .st-bad{color:#b33c00}
   .selfchk{margin:10px 0 0;padding-left:1.2em;font-size:.88rem;color:var(--muted);font-weight:600}
   .technote{font-size:.78rem;color:var(--muted);font-weight:600;margin:10px 0 0}
@@ -281,7 +284,8 @@ const CFG = {
   KNIE_GUT_MIN: 110,   // grün ab
   KNIE_GUT_MAX: 140,   // grün bis
   KNIE_AUFRECHT: 145,  // gelb über diesem Wert
-  MIN_SICHT: 0.5       // Mindest-Sichtbarkeit eines Körperpunkts
+  MIN_SICHT: 0.5,      // Mindest-Sichtbarkeit eines Körperpunkts
+  UNSICHER: 0.75       // darunter gilt ein Punkt als unsicher erkannt → Wert mit „?“
 };
 const AXIS = '#00e5ff';
 const NEON = '#39ff14', YELLOW = '#ffe600', ORANGE = '#ff9f1a', WHITE = '#ffffff', MAGENTA = '#ff2bd6';
@@ -303,7 +307,7 @@ let fps = 30, minFrameDelta = Infinity, lastMeta = null;
 let skeletonOn = true;
 let poseLandmarker = null, mpLoading = null, tsLast = 0;
 let lastPose = null, analysis = null;
-let marks = [], tool = null;
+let marks = [], tool = null, bookmarks = {};   // Phasen-Lesezeichen: { 'technik|ansicht': { phase: zeit } } – nur für dieses Video
 let lastT = -1, needDetect = true, dirty = true, tipPending = false, scrubbing = false;
 let dpr = 1;
 let axesOn = new Set(['knie','rumpf','schien']), basisLeg = 'GL', basisArm = 'auto';
@@ -351,7 +355,7 @@ function loadVideo(file){
   currentFile = file;
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
-  marks = []; selMark = null; lastPose = null; analysis = null; lastT = -1;
+  marks = []; selMark = null; bookmarks = {}; lastPose = null; analysis = null; lastT = -1;
   fps = 30; minFrameDelta = Infinity; lastMeta = null; updateFpsInfo();
   $('loadError').classList.add('hidden');
 
@@ -821,7 +825,7 @@ function angleAt(a, b, c){
 function analyze(lm){
   const W = video.videoWidth, H = video.videoHeight;
   const hasVis = lm.some(p => (p.visibility || 0) > 0);
-  const P = i => ({ x: lm[i].x * W, y: lm[i].y * H, ok: !hasVis || lm[i].visibility >= CFG.MIN_SICHT });
+  const P = i => ({ x: lm[i].x * W, y: lm[i].y * H, ok: !hasVis || lm[i].visibility >= CFG.MIN_SICHT, v: hasVis ? (lm[i].visibility || 0) : 1 });
   const L = { hip:P(23), knee:P(25), ank:P(27), heel:P(29), toe:P(31), side:'links' };
   const R = { hip:P(24), knee:P(26), ank:P(28), heel:P(30), toe:P(32), side:'rechts' };
   const nose = P(0);
@@ -842,7 +846,7 @@ function analyze(lm){
   else if (L.ank.ok){ front = L; } else if (R.ank.ok){ front = R; }
 
   // Körperachsen
-  const best = (p, q) => p.ok && q.ok ? { x:(p.x+q.x)/2, y:(p.y+q.y)/2, ok:true } : p.ok ? p : q.ok ? q : { x:0, y:0, ok:false };
+  const best = (p, q) => p.ok && q.ok ? { x:(p.x+q.x)/2, y:(p.y+q.y)/2, ok:true, v:Math.min(p.v, q.v) } : p.ok ? p : q.ok ? q : { x:0, y:0, ok:false, v:0 };
   const shM = best(P(11), P(12)), hipM = best(L.hip, R.hip);
   const tilt = (base, top) => (base && top && base.ok && top.ok && base.y - top.y > 1)
     ? Math.atan2((top.x - base.x) * dir, base.y - top.y) * 180 / Math.PI : null;
@@ -853,7 +857,7 @@ function analyze(lm){
   const koerper = null;
   const huefte  = (front && shM.ok && front.hip.ok && front.knee.ok) ? angleAt(shM, front.hip, front.knee) : null;
 
-  const all = lm.map((_, i) => ({ ...P(i), v: lm[i].visibility || 0 }));
+  const all = lm.map((_, i) => P(i));
   return { all, L, R, nose, dir, front, back, frontKnee: front ? front.angle : null, backKnee: back ? back.angle : null,
            shM, hipM, rumpf, schien, koerper, huefte };
 }
@@ -938,7 +942,7 @@ function drawSkeleton(r){
   drawTechOverlay(r, lw);
 }
 
-const ST_COL = { ok: NEON, near: YELLOW, bad: ORANGE, info: AXIS };
+const ST_COL = { ok: NEON, near: YELLOW, bad: ORANGE, info: AXIS, unc: '#b8c2cc' };
 function drawTechOverlay(r, lw){
   let tr = currentTech() ? techResults() : { res: basisResults() };
   if (!tr || !tr.res.length) return;
@@ -1099,7 +1103,7 @@ function updateInfobox(){
     `<div>${label}: <span class="v" style="color:${col}">${val == null ? '–' : Math.round(val) + '°'}</span></div>`;
   if (currentTech()){
     const tr = techResults(), T = currentTech();
-    const m = tr ? tr.res.filter(x => x.st !== 'na') : [];
+    const m = tr ? tr.res.filter(x => x.st !== 'na' && x.st !== 'unc') : [];
     const ok = m.filter(x => x.st === 'ok').length;
     infobox.innerHTML = `<div>Phase ${techPhase + 1}: ${esc(T.phases[techPhase].name)} · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span></div>`;
     return;
@@ -1466,7 +1470,9 @@ function armOf(a, role){
   const vis = s => (s.sh.v || 0) + (s.el.v || 0) + (s.wr.v || 0);
   return vis(L) >= vis(R) ? L : R;
 }
-const okAll = (...p) => p.every(x => x && x.ok);
+let USED = null;   // während measure(): alle verwendeten Körperpunkte (für „?“ bei unsicherer Erkennung)
+const okAll = (...p) => { const ok = p.every(x => x && x.ok); if (ok && USED) USED.push(...p); return ok; };
+const okRaw = (...p) => p.every(x => x && x.ok);
 /* Bodenrichtung nach vorn (Einheitsvektor in Pixeln): eingezeichneter Ski, sonst Bildwaagerechte */
 function groundU(a){
   const W = video.videoWidth, H = video.videoHeight;
@@ -1495,13 +1501,13 @@ function measure(a, spec){
   const parts = m.split(':');
   const type = parts[0], role = parts[1];
   const dir = a.dir;
-  const trunkOk = okAll(a.hipM, a.shM);
+  const trunkOk = okRaw(a.hipM, a.shM);
   let val = null, kind = 'deg', target = parseTarget(tRaw), label = '', geo = null, short = '', refTxt = '';
   const H = (p, len) => ({ x: p.x + dir * len, y: p.y });   // waagerechter Bezugspunkt nach vorne
 
   if (type === 'rumpf'){
     label = 'Rumpfwinkel'; short = 'Rumpf';
-    if (trunkOk && a.hipM.y > a.shM.y){
+    if (okAll(a.hipM, a.shM) && a.hipM.y > a.shM.y){
       val = deg(Math.atan2(a.hipM.y - a.shM.y, Math.abs(a.shM.x - a.hipM.x)));
       geo = { segs:[[a.hipM, a.shM]], refs:[[a.hipM, H(a.hipM, dist(a.hipM, a.shM) * 0.8)]], at:{ x:(a.hipM.x + a.shM.x) / 2, y:(a.hipM.y + a.shM.y) / 2 }, side:-dir,
         ghost:{ type:'horiz', base:a.hipM, moving:a.shM, sx: Math.sign(a.shM.x - a.hipM.x) || dir } };
@@ -1512,7 +1518,7 @@ function measure(a, spec){
     label = type === 'streck' ? `Bein ${ROLE_NAME[role]} gestreckt` : `Kniewinkel ${ROLE_NAME[role]}`;
     if (type === 'streck') target = { min:165, txt:'> 165°' };
     short = type === 'streck' ? 'Streckung' : 'Knie';
-    if (leg && leg.angle != null){ val = leg.angle; geo = { segs:[[leg.hip, leg.knee], [leg.knee, leg.ank]], at:leg.knee,
+    if (leg && leg.angle != null && okAll(leg.hip, leg.knee, leg.ank)){ val = leg.angle; geo = { segs:[[leg.hip, leg.knee], [leg.knee, leg.ank]], at:leg.knee,
       ghost:{ type:'joint', pivot:leg.knee, fixed:leg.hip, moving:leg.ank } }; }
   }
   else if (type === 'us'){
@@ -1536,7 +1542,7 @@ function measure(a, spec){
     const leg = legOf(a, role);
     label = `Rumpf ∥ Unterschenkel ${ROLE_NAME[role]}`;
     target = { max:12, txt:'parallel' };
-    if (leg && trunkOk && okAll(leg.ank, leg.knee)){
+    if (leg && okAll(a.hipM, a.shM, leg.ank, leg.knee)){
       const tr = deg(Math.atan2((a.shM.x - a.hipM.x) * dir, a.hipM.y - a.shM.y));
       const sh = deg(Math.atan2((leg.knee.x - leg.ank.x) * dir, leg.ank.y - leg.knee.y));
       val = Math.abs(tr - sh); kind = 'diff';
@@ -1565,7 +1571,7 @@ function measure(a, spec){
             (lvl === 'kopf' ? 'über Kopf' : mode === 'above' ? `mind. auf ${lvlTxt}` : mode === 'below' ? `unter ${lvlTxt}` : `auf ${lvlTxt}`);
     target = { txt: mode === 'above' ? 'höher' : mode === 'below' ? 'tiefer' : 'gleich' };
     short = 'Hand';
-    const nose = a.all[0], eye = okAll(a.all[2]) ? a.all[2] : a.all[5];
+    const nose = a.all[0], eye = okRaw(a.all[2]) ? a.all[2] : a.all[5];
     if (okAll(arm.wr, a.shM, a.hipM, nose)){
       const torso = a.hipM.y - a.shM.y, tol = 0.12 * Math.abs(torso);
       const knee = legOf(a, 'GL') ? legOf(a, 'GL').knee : null;
@@ -1595,7 +1601,7 @@ function measure(a, spec){
       const len = dist(leg.hip, leg.knee) + dist(leg.knee, leg.ank);
       const ref = type === 'gl' ? (leg.heel.ok ? leg.heel : leg.ank) : leg.ank;
       const top = type === 'gl' ? a.hipM : a.all[0];
-      if (top && top.ok && len > 0){
+      if (okAll(top) && len > 0){
         val = Math.abs(top.x - ref.x) / len;
         geo = { refs:[[top, { x: top.x, y: ref.y }]], segs:[], at:{ x: top.x, y: (top.y + ref.y) / 2 },
                 ghost:{ type:'band', x0: ref.x - 0.15 * len, x1: ref.x + 0.15 * len, y0: top.y, y1: ref.y } };
@@ -1643,7 +1649,7 @@ function measure(a, spec){
     }
     else if (type === 'fseit'){
       label = 'Keine Seitneigung des Rumpfes'; short = 'Seitneigung';
-      if (trunkOk && a.hipM.y > a.shM.y){
+      if (okAll(a.hipM, a.shM) && a.hipM.y > a.shM.y){
         val = Math.abs(deg(Math.atan2(a.shM.x - a.hipM.x, a.hipM.y - a.shM.y)));
         const len = dist(a.hipM, a.shM);
         geo = { segs:[[a.hipM, a.shM]], refs:[[a.hipM, { x: a.hipM.x, y: a.hipM.y - len }]], at:{ x:(a.hipM.x + a.shM.x) / 2, y:(a.hipM.y + a.shM.y) / 2 },
@@ -1702,7 +1708,7 @@ function measure(a, spec){
       label = ref === 'us' ? `Stock ∥ Unterschenkel ${ROLE_NAME[parts[2]]}` : 'Stöcke ∥ Rumpf';
       kind = 'diff'; target = { max:12, txt:'parallel' };
       refTxt = poles.length ? '' : ' – 🦯 Stock einzeichnen';
-      const seg = ref === 'us' ? (leg && okAll(leg.ank, leg.knee) ? [leg.ank, leg.knee] : null) : (trunkOk ? [a.hipM, a.shM] : null);
+      const seg = ref === 'us' ? (leg && okAll(leg.ank, leg.knee) ? [leg.ank, leg.knee] : null) : (okAll(a.hipM, a.shM) ? [a.hipM, a.shM] : null);
       if (poles.length && seg){
         const ra = lineAng(seg[0], seg[1]);
         val = poles.reduce((s, q) => s + lineDiff(lineAng(q.tip, q.grip), ra), 0) / poles.length;
@@ -1731,7 +1737,10 @@ function measure(a, spec){
 }
 
 function evaluate(a, spec){
+  USED = [];
   const r = measure(a, spec);
+  const unc = USED.some(p => p && p.v != null && p.v < CFG.UNSICHER);
+  USED = null;
   if (spec[2]) r.label = spec[2];
   if (r.refTxt) r.label += r.refTxt;
   let st = 'na', d = 0, ist = '–';
@@ -1751,8 +1760,9 @@ function evaluate(a, spec){
       d = hi > 0 ? 1 : lo > 0 ? -1 : 0;
       ist = r.kind === 'frac' ? Math.round(v * 100) + ' %' : r.kind === 'diff' ? Math.round(v) + '° Abw.' : Math.round(v) + '°';
     }
+    if (unc){ ist += ' ?'; if (st !== 'info') st = 'unc'; }   // unsicher erkannt: zählt weder als ✓ noch als Fehler
   }
-  return { ...r, st, d, ist };
+  return { ...r, st, d, ist, unc };
 }
 
 function currentTech(){ return TECH[techMode] || null; }
@@ -1792,7 +1802,7 @@ function renderTechCard(){
   if (!T) return;
   const P = T.phases[Math.min(techPhase, T.phases.length - 1)];
   const tr = techResults();
-  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–' };
+  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?' };
   let rows = '';
   if (!skeletonOn || !poseLandmarker) rows = '<p class="hint">Skelett einschalten, damit die Werte gemessen werden.</p>';
   else if (!tr) rows = '<p class="hint">Keine Person erkannt.</p>';
@@ -1805,7 +1815,13 @@ function renderTechCard(){
   const self = selfL.length ? `<div class="label" style="margin-top:12px">Selbst im Video prüfen</div><ul class="selfchk">${selfL.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
   const slope = techView === 'side' && ['dsAn','s11an','s21berg'].includes(techMode) && !marksNow().some(m => m.type === 'ski')
     ? '<p class="technote" style="color:var(--warn);font-weight:800">⚠️ Kein Ski eingezeichnet – Winkel zum Boden beziehen sich auf die Waagerechte. Für genaue Werte am Hang 🎿 Ski einzeichnen.</p>' : '';
-  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${rows}${self}${slope}
+  const bm = bmGet(techPhase), n = techPhase + 1;
+  const bmHtml = !video.videoWidth ? '' : bm == null
+    ? `<div class="bmrow"><button class="small" data-bm="set">📌 Dieses Bild als Phase ${n} merken</button></div>`
+    : `<div class="bmrow"><button class="small" data-bm="set">📌 Phase ${n} neu auf dieses Bild setzen</button><button class="small" data-bm="del" aria-label="Lesezeichen löschen">✕</button></div>` +
+      (Math.abs(video.currentTime - bm) > 0.6 / fps ? `<button class="small bmgo" data-bm="go">⚠️ Bild ≠ Lesezeichen Phase ${n} – zurückspringen ↩</button>` : '');
+  const uncNote = tr && tr.res.some(r => r.unc) ? '<p class="technote">? = Punkt schlecht sichtbar (z. B. vom Stock verdeckt) – Wert nur mit Vorsicht verwenden, zählt nicht als Fehler.</p>' : '';
+  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${bmHtml}${rows}${uncNote}${self}${slope}
     <p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
       ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < 6°, Seitneigung < 8°, Beinachse < 10°, Lot max. 30 % Schulterbreite, Hände 80–140 % Schulterbreite) sind Richtwerte.'
       : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p>`;
@@ -1827,7 +1843,7 @@ function syncTechUI(){
   document.querySelectorAll('#sideRow [data-side]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.side === techSide)));
   document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
   $('phaseRow').innerHTML = T.phases.map((p, i) =>
-    `<button data-phase="${i}" aria-pressed="${i === techPhase}">${i + 1} · ${esc(p.name)}</button>`).join('');
+    `<button data-phase="${i}" aria-pressed="${i === techPhase}">${bmGet(i) != null ? '📌 ' : ''}${i + 1} · ${esc(p.name)}</button>`).join('');
   lastTechHtml = '';
   renderTechCard();
 }
@@ -1846,7 +1862,23 @@ document.querySelectorAll('#viewRow [data-view]').forEach(b => b.addEventListene
 $('freiBtn').onclick = () => {
   techMode = techMode === 'frei' ? 'none' : 'frei'; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 };
+function bmKey(){ return techMode + '|' + techView; }
+function bmGet(i){ const b = bookmarks[bmKey()]; return b && b[i] != null ? b[i] : null; }
+function seekTo(t){ pause(); video.currentTime = t; emuTime = t; }
 $('techCard').addEventListener('click', e => {
+  const bb = e.target.closest('[data-bm]');
+  if (bb){
+    const T = currentTech(); if (!T || !video.videoWidth) return;
+    const k = bmKey(), b = bookmarks[k] || (bookmarks[k] = {}), act = bb.dataset.bm;
+    if (act === 'set'){
+      const isNew = b[techPhase] == null;
+      pause(); b[techPhase] = video.currentTime;
+      if (isNew && techPhase < T.phases.length - 1 && b[techPhase + 1] == null){ techPhase++; focusIdx = null; saveTech(); }
+    } else if (act === 'del') delete b[techPhase];
+    else if (act === 'go' && b[techPhase] != null) seekTo(b[techPhase]);
+    syncTechUI(); tipPending = !isPlaying(); dirty = true;
+    return;
+  }
   const c = e.target.closest('[data-i]'); if (!c) return;
   const i = +c.dataset.i;
   focusIdx = focusIdx === i ? null : i;
@@ -1854,7 +1886,9 @@ $('techCard').addEventListener('click', e => {
 });
 $('phaseRow').addEventListener('click', e => {
   const b = e.target.closest('[data-phase]'); if (!b) return;
-  techPhase = +b.dataset.phase; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
+  techPhase = +b.dataset.phase; focusIdx = null; saveTech();
+  const t = bmGet(techPhase); if (t != null) seekTo(t);   // Lesezeichen vorhanden: direkt zum gemerkten Bild
+  syncTechUI(); tipPending = !isPlaying(); dirty = true;
 });
 syncTechUI();
 
@@ -1950,11 +1984,11 @@ function updateTrainer(){
     const tr = techResults(), ph = phaseHints();
     const src = ph ? `Quelle: DSV-Technikmanual ${ph.src}, Methodische Hinweise Phase ${techPhase + 1} (sinngemäß, gekürzt)` : '';
     const all = ph ? ph.list.map(h => h[0]) : [];
-    if (!tr || tr.res.every(r => r.st === 'na')){
+    if (!tr || tr.res.every(r => r.st === 'na' || r.st === 'unc')){
       setTrainer('warn', `Person nicht gut erkannt – ${techView === 'front' ? 'genau von vorne oder hinten' : 'von der Seite'} filmen, ganzer Körper von Kopf bis Ski im Bild.`, '', all, src);
       return;
     }
-    const measured = tr.res.filter(r => r.st !== 'na');
+    const measured = tr.res.filter(r => r.st !== 'na' && r.st !== 'unc');
     const good = measured.filter(r => r.st === 'ok').length;
     const bad = tr.res.find(r => r.st === 'bad') || tr.res.find(r => r.st === 'near');
     const info = `Phase ${techPhase + 1} (${tr.P.name}): ${good} von ${measured.length} Messpunkten im Soll`;
