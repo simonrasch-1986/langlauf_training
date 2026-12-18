@@ -51,7 +51,6 @@
   .zoomctl button{min-height:44px;min-width:44px;padding:0;font-size:1.3rem;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
   .zoomctl span{color:#fff;font-weight:800;font-size:.9rem;min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
   .stage canvas{pointer-events:none}
-  .stage canvas.drawing{pointer-events:auto;touch-action:none;cursor:crosshair}
   .infobox{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.8);color:#fff;border-radius:12px;padding:6px 10px;
     font-weight:800;font-size:clamp(.78rem,2.5vw,1rem);line-height:1.35;pointer-events:none;border:1px solid rgba(255,255,255,.25);max-width:62%}
   .infobox .v{font-variant-numeric:tabular-nums}
@@ -72,7 +71,7 @@
 
   .grid3{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-bottom:10px}
   .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-  .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
   .playbtn{font-size:1.3rem}
   .label{font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:2px 2px 6px}
   .fpsinfo{font-size:.82rem;color:var(--muted);font-weight:700;text-align:center;margin:-4px 0 10px}
@@ -159,7 +158,7 @@
         <button id="zoomIn" aria-label="Hineinzoomen">+</button>
         <button id="zoomReset" aria-label="Zoom zurücksetzen">⟲</button>
       </div>
-      <div id="drawHint" class="drawhint hidden">✏️ Finger ziehen = Linie</div>
+      <div id="drawHint" class="drawhint hidden"></div>
     </div>
 
     <div class="timerow">
@@ -222,8 +221,9 @@
         <div class="label">Werkzeuge</div>
         <div class="tools">
           <button id="skelBtn" aria-pressed="true">🦴 Skelett</button>
-          <button id="drawBtn" aria-pressed="false">📏 Linie zeichnen</button>
-          <button id="clearBtn">🗑 Linien löschen</button>
+          <button id="stockBtn" aria-pressed="false">🦯 Stock einzeichnen</button>
+          <button id="skiBtn" aria-pressed="false">🎿 Ski einzeichnen</button>
+          <button id="clearBtn">🗑 Linien dieses Bilds löschen</button>
         </div>
 
         <div id="axisBox">
@@ -249,7 +249,7 @@
             </div>
           </div>
           <div class="chips"><button id="rateBtn">🎨 Kniewinkel-Bewertung (110–140°)</button></div>
-          <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: Stock mit „Linie zeichnen“ nachziehen – die Linie zeigt den Winkel zum Boden.</p>
+          <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: mit 🦯 Stock einzeichnen. Am Hang 🎿 Ski einzeichnen – dann beziehen sich Unterschenkel- und Stockwinkel auf den Ski statt auf die Waagerechte. Linien gelten nur für das Bild, auf dem sie gezeichnet wurden; Endpunkte lassen sich verschieben, Antippen + ✕ löscht.</p>
         </div>
         <p id="techHint" class="axisnote hidden">Im Technik-Modus zeigt das Video automatisch die Winkel der gewählten Phase – nummeriert wie in der Checkliste und gleich eingefärbt (grün ✓, gelb ≈, orange ✗).</p>
 
@@ -312,10 +312,10 @@ const infobox = $('infobox'), aiChip = $('aiChip');
 let objectUrl = null;
 let rate = 1, emulate = false, emuPlaying = false, emuTime = 0, lastTick = 0;
 let fps = 30, minFrameDelta = Infinity, lastMeta = null;
-let skeletonOn = true, drawMode = false;
+let skeletonOn = true;
 let poseLandmarker = null, mpLoading = null, tsLast = 0;
 let lastPose = null, analysis = null;
-let lines = [], dragStart = null, dragCur = null;
+let marks = [], tool = null;
 let lastT = -1, needDetect = true, dirty = true, tipPending = false, scrubbing = false;
 let dpr = 1;
 let axesOn = new Set(['knie','rumpf','schien']), rateColors = true, basisLeg = 'GL', basisArm = 'auto';
@@ -364,7 +364,7 @@ function loadVideo(file){
   currentFile = file;
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
-  lines = []; lastPose = null; analysis = null; lastT = -1;
+  marks = []; selMark = null; lastPose = null; analysis = null; lastT = -1;
   fps = 30; minFrameDelta = Infinity; lastMeta = null; updateFpsInfo();
   $('loadError').classList.add('hidden');
 
@@ -500,7 +500,7 @@ function clampView(){
 function applyView(){
   clampView();
   video.style.transform = view.s === 1 ? '' : `translate(${view.tx}px,${view.ty}px) scale(${view.s})`;
-  stage.style.touchAction = view.s > 1.001 ? 'none' : 'pan-y';
+  updateTouch();
   $('zoomLabel').textContent = view.s.toFixed(1).replace('.', ',') + '×';
   dirty = true;
 }
@@ -576,10 +576,35 @@ function onPlayState(){
 }
 
 playBtn.onclick = togglePlay;
-/* Gesten: Tippen = Play/Pause, 2 Finger = Zoom, 1 Finger (gezoomt) = verschieben, Mausrad = Zoom */
+/* Gesten: Tippen = Play/Pause, 2 Finger = Zoom, 1 Finger (gezoomt) = verschieben, Mausrad = Zoom.
+   Stock/Ski: mit aktivem Werkzeug ziehen = neue Linie · Endpunkt ziehen = verschieben · Linie antippen = auswählen, ✕ = löschen */
 const ptrs = new Map();
-let gStart = null, gMoved = false;
+let gStart = null, gMoved = false, edit = null, selMark = null, delBtn = null;
 function stagePt(e){ const b = stage.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+function stageToNorm(p){
+  const r = contentRect();
+  return { x: Math.max(0, Math.min(1, (p.x - r.x) / r.w)), y: Math.max(0, Math.min(1, (p.y - r.y) / r.h)) };
+}
+function captureP(e){ try{ stage.setPointerCapture(e.pointerId); }catch(_){} }
+function hitEnd(p){
+  const r = contentRect(); let best = null, bd = 26;
+  for (const m of marksNow()) for (const end of ['a', 'b']){
+    const q = toCanvasNorm(m[end], r), d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d < bd){ bd = d; best = { m, end }; }
+  }
+  return best;
+}
+function hitLine(p){
+  const r = contentRect(); let best = null, bd = 16;
+  for (const m of marksNow()){
+    const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r);
+    const vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2));
+    const d = Math.hypot(a.x + t * vx - p.x, a.y + t * vy - p.y);
+    if (d < bd){ bd = d; best = m; }
+  }
+  return best;
+}
 function startGesture(){
   const p = [...ptrs.values()];
   if (p.length >= 2){
@@ -590,13 +615,35 @@ function startGesture(){
   } else gStart = null;
 }
 stage.addEventListener('pointerdown', e => {
-  if (drawMode || e.target.closest('.zoomctl')) return;
+  if (e.target.closest('.zoomctl')) return;
+  const p = stagePt(e);
+  if (!edit && ptrs.size === 0 && video.videoWidth){
+    if (delBtn && p.x >= delBtn.x && p.x <= delBtn.x + delBtn.w && p.y >= delBtn.y && p.y <= delBtn.y + delBtn.h){
+      marks = marks.filter(m => m !== selMark); selMark = null; delBtn = null; markChanged();
+      edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return;
+    }
+    const h = hitEnd(p);
+    if (h){ edit = { id:e.pointerId, m:h.m, end:h.end }; selMark = h.m; captureP(e); e.preventDefault(); dirty = true; return; }
+    if (tool){
+      const n = stageToNorm(p);
+      edit = { id:e.pointerId, draft:{ type:tool, a:n, b:{ ...n }, t:video.currentTime } }; captureP(e); e.preventDefault(); return;
+    }
+    const l = hitLine(p);
+    if (l){ selMark = selMark === l ? null : l; dirty = true; edit = { id:e.pointerId, tapOnly:true }; captureP(e); return; }
+    if (selMark){ selMark = null; dirty = true; }
+  }
+  if (edit) return;
   if (ptrs.size === 0) gMoved = false;
-  ptrs.set(e.pointerId, stagePt(e));
-  try{ stage.setPointerCapture(e.pointerId); }catch(_){}
+  ptrs.set(e.pointerId, p);
+  captureP(e);
   startGesture();
 });
 stage.addEventListener('pointermove', e => {
+  if (edit && edit.id === e.pointerId){
+    if (edit.draft){ edit.draft.b = stageToNorm(stagePt(e)); dirty = true; }
+    else if (edit.m){ edit.m[edit.end] = stageToNorm(stagePt(e)); markChanged(); }
+    e.preventDefault(); return;
+  }
   if (!ptrs.has(e.pointerId) || !gStart) return;
   ptrs.set(e.pointerId, stagePt(e));
   const p = [...ptrs.values()];
@@ -616,6 +663,13 @@ stage.addEventListener('pointermove', e => {
   }
 });
 function endPtr(e){
+  if (edit && edit.id === e.pointerId){
+    if (edit.draft && e.type === 'pointerup'){
+      const d = edit.draft, r = contentRect();
+      if (Math.hypot((d.b.x - d.a.x) * r.w, (d.b.y - d.a.y) * r.h) > 12) addMark(d);
+    }
+    edit = null; dirty = true; return;
+  }
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
   if (ptrs.size === 0){
@@ -841,7 +895,8 @@ function render(){
   ctx.clearRect(0, 0, cw, ch);
   const r = contentRect();
   if (skeletonOn && lastPose) drawSkeleton(r);
-  drawUserLines(r);
+  drawMarks(r);
+  updateTouch();
   updateInfobox();
   if (currentTech()) renderTechCard();
 }
@@ -966,7 +1021,8 @@ function drawGhost(res, r, lw, fs, placed, right){
     p0 = g.pivot; p1 = { x: g.pivot.x + len * Math.cos(ang), y: g.pivot.y + len * Math.sin(ang) };
   } else if (g.type === 'horiz'){
     const len = dist(g.base, g.moving), t = rad(ghostAngle(res));
-    p0 = g.base; p1 = { x: g.base.x + g.sx * len * Math.cos(t), y: g.base.y - len * Math.sin(t) };
+    const ux = g.ux != null ? g.ux : g.sx, uy = g.ux != null ? g.uy : 0, phi = (g.sg != null ? g.sg : -g.sx) * t;
+    p0 = g.base; p1 = { x: g.base.x + len * (ux * Math.cos(phi) - uy * Math.sin(phi)), y: g.base.y + len * (ux * Math.sin(phi) + uy * Math.cos(phi)) };
   } else if (g.type === 'vert'){
     p0 = g.base; p1 = { x: g.base.x, y: g.base.y + dist(g.base, g.moving) };
   } else if (g.type === 'par'){
@@ -997,18 +1053,39 @@ function drawGhost(res, r, lw, fs, placed, right){
   pill(sollTxt, b.x + (right ? 1 : -1) * (fs * 0.6 + lw), b.y, NEON, fs, right, placed);
 }
 
-function drawUserLines(r){
+/* Eingezeichnete Stöcke & Ski (gelten nur für das Standbild, auf dem sie gezeichnet wurden) */
+const SKI_COL = '#4da3ff';
+const lineAng = (p, q) => { const v = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI; return ((v % 180) + 180) % 180; };
+const lineDiff = (a, b) => { const d = Math.abs(a - b) % 180; return Math.min(d, 180 - d); };
+function drawMarks(r){
+  delBtn = null;
   const W = video.videoWidth || 1, H = video.videoHeight || 1;
   const fs = Math.max(13, Math.min(20, SZ() / 32));
-  const all = dragStart && dragCur ? [...lines, { a: dragStart, b: dragCur, preview: true }] : lines;
-  for (const ln of all){
-    const a = toCanvasNorm(ln.a, r), b = toCanvasNorm(ln.b, r);
-    glowLine(a, b, MAGENTA, Math.max(3, SZ() / 180));
-    dot(a, 5, MAGENTA); dot(b, 5, MAGENTA);
-    const dx = (ln.b.x - ln.a.x) * W, dy = (ln.b.y - ln.a.y) * H;
-    if (Math.hypot(dx, dy) > 5){
-      const ang = Math.atan2(Math.abs(dx), Math.abs(dy)) * 180 / Math.PI;
-      pill(`${Math.round(90 - ang)}° zum Boden · ${Math.round(ang)}° zur Senkrechten`, (a.x + b.x) / 2 + 10, (a.y + b.y) / 2, MAGENTA, fs);
+  const list = marksNow();
+  if (edit && edit.draft) list.push(edit.draft);
+  const ski = list.filter(m => m.type === 'ski').pop();
+  for (const m of list){
+    const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r), col = m.type === 'ski' ? SKI_COL : MAGENTA;
+    glowLine(a, b, col, Math.max(3, SZ() / 160) + (m === selMark ? 3 : 0));
+    dot(a, 8, col); dot(b, 8, col);
+    const dx = (m.b.x - m.a.x) * W, dy = (m.b.y - m.a.y) * H;
+    if (Math.hypot(dx, dy) < 5) continue;
+    const pa = lineAng({ x:0, y:0 }, { x:dx, y:dy });
+    let txt;
+    if (m.type === 'ski') txt = `Ski ${Math.round(lineDiff(pa, 0))}° geneigt`;
+    else {
+      const ga = ski ? lineAng({ x:0, y:0 }, { x:(ski.b.x - ski.a.x) * W, y:(ski.b.y - ski.a.y) * H }) : 0;
+      txt = `Stock ${Math.round(lineDiff(pa, ga))}° zum ${ski ? 'Ski' : 'Boden'}`;
+    }
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    pill(txt, mx + 14, my, col, fs);
+    if (m === selMark){
+      const rad = Math.max(16, fs), cx = mx - rad - 10, cy = my;
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fillStyle = '#d0021b'; ctx.fill();
+      ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `900 ${rad * 1.1}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('✕', cx, cy + 1); ctx.textAlign = 'start';
+      delBtn = { x: cx - rad, y: cy - rad, w: rad * 2, h: rad * 2 };
     }
   }
 }
@@ -1037,43 +1114,29 @@ function updateInfobox(){
 }
 
 /* =========================================================
-   Zeichenwerkzeug
+   Werkzeuge: Stock & Ski einzeichnen
    ========================================================= */
-function toNorm(e){
-  const b = canvas.getBoundingClientRect(), r = contentRect();
-  const x = (e.clientX - b.left - r.x) / r.w, y = (e.clientY - b.top - r.y) / r.h;
-  return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
+function marksNow(){ return marks.filter(m => Math.abs(m.t - video.currentTime) < 0.6 / fps); }
+function updateTouch(){ stage.style.touchAction = (view.s > 1.001 || tool || (video.videoWidth && marksNow().length)) ? 'none' : 'pan-y'; }
+function markChanged(){ dirty = true; lastTechHtml = ''; if (!isPlaying()) tipPending = true; }
+function addMark(d){
+  const now = marksNow();
+  if (d.type === 'ski') marks = marks.filter(m => !(m.type === 'ski' && now.includes(m)));
+  else { const st = now.filter(m => m.type === 'stock'); if (st.length >= 2) marks = marks.filter(m => m !== st[0]); }
+  marks.push(d); selMark = null; markChanged();
 }
-canvas.addEventListener('pointerdown', e => {
-  if (!drawMode) return;
-  e.preventDefault();
-  canvas.setPointerCapture(e.pointerId);
-  dragStart = toNorm(e); dragCur = dragStart; dirty = true;
-});
-canvas.addEventListener('pointermove', e => {
-  if (!drawMode || !dragStart) return;
-  e.preventDefault();
-  dragCur = toNorm(e); dirty = true;
-});
-function endDrag(){
-  if (dragStart && dragCur){
-    const r = contentRect();
-    if (Math.hypot((dragCur.x - dragStart.x) * r.w, (dragCur.y - dragStart.y) * r.h) > 12)
-      lines.push({ a: dragStart, b: dragCur });
-  }
-  dragStart = dragCur = null; dirty = true;
+function setTool(t){
+  tool = tool === t ? null : t;
+  if (tool) pause();
+  $('stockBtn').setAttribute('aria-pressed', String(tool === 'stock'));
+  $('skiBtn').setAttribute('aria-pressed', String(tool === 'ski'));
+  $('drawHint').textContent = tool === 'stock' ? '🦯 Vom Griff zur Stockspitze ziehen' : '🎿 Entlang des Skis ziehen';
+  $('drawHint').classList.toggle('hidden', !tool);
+  dirty = true;
 }
-canvas.addEventListener('pointerup', endDrag);
-canvas.addEventListener('pointercancel', endDrag);
-
-$('drawBtn').onclick = () => {
-  drawMode = !drawMode;
-  if (drawMode) pause();
-  $('drawBtn').setAttribute('aria-pressed', drawMode);
-  canvas.classList.toggle('drawing', drawMode);
-  $('drawHint').classList.toggle('hidden', !drawMode);
-};
-$('clearBtn').onclick = () => { lines = []; dirty = true; };
+$('stockBtn').onclick = () => setTool('stock');
+$('skiBtn').onclick = () => setTool('ski');
+$('clearBtn').onclick = () => { const now = marksNow(); marks = marks.filter(m => !now.includes(m)); selMark = null; markChanged(); };
 
 /* Winkel-Auswahl */
 function syncAxisButtons(){
@@ -1131,7 +1194,7 @@ const TECH = {
     { name:'Stocksetzen', checks:[['us:FAS','<75'],['kv:FAS'],['kl:FAS'],['hand:FA:kopf:above'],['hand:NFA:brust:at']],
       self:['Stöcke und FAS-Ski gleichzeitig setzen, Stöcke nah am Ski','Ski flach aufsetzen','Rumpf fest, keine Seitneigung'] },
     { name:'Schieben', checks:[['rumpf','40-50'],['us:FAS','60-70'],['knie:FAS','ca110'],['gl:FAS'],['kv:FAS']],
-      self:['Rumpf und Stöcke nahezu parallel','Ski nur leicht gekantet','NFAS-Bein in der Luft'] },
+      self:['Ski nur leicht gekantet','NFAS-Bein in der Luft'] },
     { name:'Beinaufsatz NFAS', checks:[['rumpf','45-60'],['hf:NFAS','ca90'],['us:NFAS','ca70'],['kl:NFAS'],['knie:FAS','<170'],['ell:FA','>150']],
       self:['NFAS-Ski flach unter dem Körper aufsetzen','NFAS-Bein deutlich vor dem Abdruckbein'] },
     { name:'Beinabdruck FAS', checks:[['rumpf','<70'],['streck:FAS'],['knie:NFAS','90-110'],['us:NFAS','ca60'],['par:NFAS'],['kv:NFAS']],
@@ -1157,7 +1220,7 @@ const TECH = {
     { name:'Stocksetzen', checks:[['hand:FA:kopf:above'],['hand:NFA:brust:at']],
       self:['Beide Ski in der Luft','Stöcke nahezu gleichzeitig und nah am Ski setzen','KSP über dem FAS-Ski, keine Seitneigung'] },
     { name:'Schieben', checks:[['rumpf','40-50'],['us:FAS','ca60'],['knie:FAS','ca110'],['kl:FAS'],['kv:FAS']],
-      self:['Rumpf und Stöcke nahezu parallel','NFAS-Bein in der Luft, etwa auf Höhe des FAS-Beins','Ski plan bzw. nur leicht gekantet'] },
+      self:['NFAS-Bein in der Luft, etwa auf Höhe des FAS-Beins','Ski plan bzw. nur leicht gekantet'] },
     { name:'Beinaufsatz NFAS', checks:[['rumpf','45-60'],['ell:FA','>150'],['hf:NFAS','ca90'],['par:NFAS'],['us:NFAS','ca70']],
       self:['Stockschub beendet','Ski möglichst weit unter dem Körper, plan','„Großer Schritt“, Hüfte nach vorn mitnehmen'] },
     { name:'Beinabdruck FAS', checks:[['rumpf','45-60'],['knie:NFAS','90-110'],['streck:FAS'],['par:NFAS'],['us:NFAS','ca60'],['kl:NFAS'],['kv:NFAS']],
@@ -1179,7 +1242,7 @@ const TECH = {
     { name:'Ausgangsposition', checks:[['ar:ARM','ca45'],['us:GL','<80'],['par:GL'],['kv:GL'],['hand:ARM:auge:at']],
       self:['Spielbein pendelt locker aus','Plane Skistellung'] },
     { name:'Stocksetzen', checks:[['ell:ARM','60-70'],['rumpf','50-60'],['gl:GL'],['knie:GL','>140'],['us:GL','ca70'],['par:GL'],['hand:ARM:schulter:at']],
-      self:['Stockeinsatz im Bindungsbereich, Stockwinkel ca. 70°','Stöcke kraftvoll setzen'] },
+      self:['Stockeinsatz im Bindungsbereich','Stöcke kraftvoll setzen'] },
     { name:'Schieben', checks:[['ell:ARM','ca65'],['rumpf','ca50'],['gl:GL'],['knie:GL','120-130'],['us:GL','ca70']],
       self:['Ellbogen nah am Stock','Füße nahezu auf gleicher Höhe','Ski leicht gekantet'] },
     { name:'Stocklösen', checks:[['rumpf','30-50'],['knie:AB','ca110'],['gl:AB'],['us:GL','60-70'],['kl:GL'],['ell:ARM','>150'],['hand:ARM:huefte:below']],
@@ -1206,18 +1269,18 @@ Object.assign(TECH, {
         ['ar:FA','>70','Arm-Rumpf-Winkel Abdruckarm'], ['ell:FA','ca90','Ellbogenwinkel Abdruckarm'], ['ar:NFA','<50','Arm-Rumpf-Winkel Schwungarm'],
         ['hf:NFAS','120-130','Hüftwinkel Gleitbein'], ['knie:NFAS','130-140','Kniewinkel Gleitbein'],
         ['hf:FAS','>170','Hüftwinkel Schwungbein'], ['knie:FAS','>140','Kniewinkel Schwungbein']],
-      self:['Stockwinkel unter 90°, Stock aktiv und impulsartig setzen','Stabile, hohe Hüfte – stolz und aufrecht','Nicht nach hinten absitzen'] },
+      self:['Stock aktiv und impulsartig setzen','Stabile, hohe Hüfte – stolz und aufrecht','Nicht nach hinten absitzen'] },
     { name:'Druckpunkt nehmen', checks:[
         ['ell:FA','>90','Ellbogenwinkel Abdruckarm'], ['ar:NFA','<20','Arm-Rumpf-Winkel Schwungarm'], ['ell:NFA','>130','Ellbogenwinkel Schwungarm'],
         ['hf:NFAS','ca120','Hüftwinkel Abdruckbein'], ['knie:NFAS','130-140','Kniewinkel Abdruckbein'], ['us:NFAS','<80','Unterschenkelwinkel Abdruckbein'],
         ['hf:FAS','<150','Hüftwinkel Schwungbein'], ['knie:FAS','<120','Kniewinkel Schwungbein']],
-      self:['Stockwinkel ca. 45°, permanent Druck auf den Stock','Hohe Hüfte halten, Bauch fest','„Auf den Ski fallen“, Schwungbein nach vorn schieben'] },
+      self:['Permanent Druck auf den Stock','Hohe Hüfte halten, Bauch fest','„Auf den Ski fallen“, Schwungbein nach vorn schieben'] },
     { name:'Beinabdruck', checks:[
         ['ell:FA','>120','Ellbogenwinkel Abdruckarm'], ['ar:NFA','ca45','Arm-Rumpf-Winkel Schwungarm'], ['ell:NFA','<110','Ellbogenwinkel Schwungarm'],
         ['hf:NFAS','120-130','Hüftwinkel Abdruckbein'], ['knie:NFAS','<120','Kniewinkel Abdruckbein'], ['us:NFAS','45-60','Unterschenkelwinkel Abdruckbein'],
         ['os:NFAS','<12','Oberschenkel Abdruckbein fast senkrecht'],
         ['hf:FAS','120-130','Hüftwinkel Gleitbein'], ['knie:FAS','<120','Kniewinkel Gleitbein']],
-      self:['Beine auf gleicher Höhe','Stockwinkel ca. 40°, Druck auf dem Stock halten','Schwungarm aktiv nach vorn oben'] },
+      self:['Beine auf gleicher Höhe','Druck auf dem Stock halten','Schwungarm aktiv nach vorn oben'] },
     { name:'Ende Beinabdruck', checks:[
         ['ar:FA','<40','Arm-Rumpf-Winkel Abdruckarm'], ['ell:FA','>165','Abdruckarm gestreckt'], ['ar:NFA','ca80','Arm-Rumpf-Winkel Schwungarm'], ['ell:NFA','ca90','Ellbogenwinkel Schwungarm'],
         ['hf:NFAS','160-170','Hüftwinkel Abdruckbein'], ['knie:NFAS','ca150','Kniewinkel Abdruckbein'],
@@ -1228,7 +1291,7 @@ Object.assign(TECH, {
     { name:'Ausgangsposition', checks:[['hand:ARM:auge:above'],['ar:ARM','>85'],['os:GL','<12','Oberschenkel senkrecht'],['us:GL','<80','Unterschenkelwinkel'],['kv:GL','','Knie über Vorfuß']],
       self:['Stockspitzen deutlich über dem Schnee','Ellbogen nah am Körper, zeigen nach unten','Becken kippen, kein Hohlkreuz','Plane, parallele Skistellung'] },
     { name:'Stocksetzen', checks:[['ell:ARM','70-80'],['ar:ARM','>80'],['rumpf','50-60'],['gl:GL','','Gesäßlot nah an Ferse'],['knie:GL','>140','Kniewinkel'],['us:GL','<80','Unterschenkelwinkel'],['hand:ARM:auge:at','','Hände vor den Augen']],
-      self:['Stockwinkel unter 80°, Stöcke parallel zum Unterschenkel','Stock vor der Bindung einsetzen','Stöcke aktiv und impulsartig setzen'] },
+      self:['Stock vor der Bindung einsetzen','Stöcke aktiv und impulsartig setzen'] },
     { name:'Schieben', checks:[['ell:ARM','60-70'],['rumpf','40-50'],['knie:GL','ca130','Kniewinkel'],['us:GL','ca70','Unterschenkelwinkel'],['gl:GL','','Gesäßlot nah an Ferse']],
       self:['Ellbogen nah am Stock','Knie über der Bindung','Kleinster Hüftwinkel wird hier erreicht'] },
     { name:'Stocklösen', checks:[['rumpf','30-50'],['ell:ARM','>150','Arme gestreckt'],['hand:ARM:huefte:below','','Hände unter dem Gesäß'],['gl:GL','','Gesäßlot nah an Ferse'],['us:GL','ca80','Unterschenkelwinkel'],['kv:GL','','Knie über Vorfuß']],
@@ -1240,7 +1303,7 @@ Object.assign(TECH, {
     { name:'Ausgangsposition', checks:[['hand:ARM:auge:at'],['ar:ARM','>60'],['os:GL','<12','Oberschenkel senkrecht'],['us:GL','<75','Unterschenkelwinkel'],['kv:GL','','Knie über Vorfuß']],
       self:['Stockspitzen über dem Schnee','Ellbogen nah am Körper, hängen locker','Becken kippen, kein Hohlkreuz'] },
     { name:'Stocksetzen', checks:[['ell:ARM','<70'],['ar:ARM','<70'],['rumpf','50-60'],['par:GL','','Rumpf ∥ Unterschenkel'],['knie:GL','>140','Kniewinkel'],['us:GL','<70','Unterschenkelwinkel'],['hand:ARM:auge:at','','Hände vor den Augen']],
-      self:['Gesäßlot vor der Ferse','Stockwinkel unter 80°, Stock vor der Bindung','Stöcke aktiv setzen, „auf die Stöcke fallen“'] },
+      self:['Gesäßlot vor der Ferse','Stock vor der Bindung','Stöcke aktiv setzen, „auf die Stöcke fallen“'] },
     { name:'Schieben', checks:[['ell:ARM','60-70'],['rumpf','40-50'],['knie:GL','110-120','Kniewinkel'],['us:GL','50-60','Unterschenkelwinkel'],['gl:GL','','Gesäßlot nah an Ferse']],
       self:['Ellbogen nah am Stock','Knie über der Bindung','Stetiger Druck auf die Stockspitzen'] },
     { name:'Stocklösen', checks:[['rumpf','30-50'],['us:GL','ca70','Unterschenkelwinkel'],['ell:ARM','>150','Arme gestreckt'],['hand:ARM:huefte:below','','Hände unter dem Gesäß'],['gl:GL','','Gesäßlot nah an Ferse'],['kv:GL','','Knie über Vorfuß']],
@@ -1258,11 +1321,11 @@ Object.assign(TECH, {
         ['hf:AB','150-160','Hüftwinkel Schwungbein'], ['knie:AB','<160','Kniewinkel Schwungbein'],
         ['hf:GL','130-150','Hüftwinkel Gleitbein'], ['knie:GL','140-160','Kniewinkel Gleitbein'], ['us:GL','<80','Unterschenkelwinkel Gleitbein'],
         ['ell:ARM','ca90'], ['gl:GL','','Gesäßlot nah an Ferse Gleitbein'], ['hand:ARM:auge:at','','Hände vor den Augen']],
-      self:['Stockwinkel unter 80°, Stöcke parallel zum Unterschenkel','Stockeinsatz vor der Bindung','Schwungbein aktiv nach vorn schieben'] },
+      self:['Stockeinsatz vor der Bindung','Schwungbein aktiv nach vorn schieben'] },
     { name:'Schieben', checks:[
         ['rumpf','ca50'], ['knie:GL','ca130','Kniewinkel vorderes Bein'], ['knie:AB','ca130','Kniewinkel hinteres Bein'],
         ['us:GL','ca70','Unterschenkelwinkel'], ['ell:ARM','<85'], ['gl:GL','','Gesäßlot nah an Ferse']],
-      self:['Oberkörper und Stöcke nahezu parallel','Füße nahezu auf gleicher Höhe','Schwungbein ohne Klatschen aufsetzen'] },
+      self:['Füße nahezu auf gleicher Höhe','Schwungbein ohne Klatschen aufsetzen'] },
     { name:'Stocklösen', checks:[
         ['knie:GL','ca130','Kniewinkel vorderes Bein'], ['knie:AB','ca130','Kniewinkel hinteres Bein'], ['us:GL','ca70','Unterschenkelwinkel'],
         ['hf:GL','110-130','Hüftwinkel'], ['ell:ARM','>150','Arme gestreckt'], ['hand:ARM:huefte:below','','Hände nahe am Gesäß']],
@@ -1348,6 +1411,18 @@ const FRONT = {
     { c:[['fhand']], s:['Stöcke parallel','Ski plan und parallel'] }
   ]
 };
+/* Stock-Prüfpunkte je Phase (Seitenansicht) – brauchen einen eingezeichneten Stock */
+const STOCK = {
+  s21:    { 2:[['stpar:rumpf']] },
+  s21arm: { 1:[['stw','<85']] },
+  s21berg:{ 2:[['stpar:rumpf']] },
+  s11an:  { 1:[['stw','ca70']] },
+  diag:   { 1:[['stw','<90']], 2:[['stw','ca45']], 3:[['stw','ca40']] },
+  dsEb:   { 1:[['stw','<80'], ['stpar:us:GL','','Stock ∥ Unterschenkel']] },
+  dsAn:   { 1:[['stw','<80']] },
+  dsZw:   { 1:[['stw','<80'], ['stpar:us:GL','','Stock ∥ Unterschenkel']], 2:[['stpar:rumpf','','Rumpf ∥ Stöcke']] }
+};
+for (const k in STOCK) for (const i in STOCK[k]) TECH[k].phases[i].stock = STOCK[k][i];
 for (const k in FRONT) FRONT[k].forEach((f, i) => { const P = TECH[k].phases[i]; P.fchecks = f.c; P.fself = f.s; });
 
 let techMode = 'klassisch', techSide = 'L', techPhase = 0, focusIdx = null, techView = 'side';
@@ -1396,6 +1471,22 @@ function armOf(a, role){
   return vis(L) >= vis(R) ? L : R;
 }
 const okAll = (...p) => p.every(x => x && x.ok);
+/* Bodenrichtung nach vorn (Einheitsvektor in Pixeln): eingezeichneter Ski, sonst Bildwaagerechte */
+function groundU(a){
+  const W = video.videoWidth, H = video.videoHeight;
+  const s = marksNow().filter(m => m.type === 'ski').pop();
+  if (!s) return { x:a.dir, y:0, ski:false };
+  let x = (s.b.x - s.a.x) * W, y = (s.b.y - s.a.y) * H; const l = Math.hypot(x, y) || 1; x /= l; y /= l;
+  if (x * a.dir < 0){ x = -x; y = -y; }
+  return { x, y, ski:true };
+}
+function polesNow(){
+  const W = video.videoWidth, H = video.videoHeight;
+  return marksNow().filter(m => m.type === 'stock').map(m => {
+    const p = { x:m.a.x * W, y:m.a.y * H }, q = { x:m.b.x * W, y:m.b.y * H };
+    return p.y > q.y ? { tip:p, grip:q } : { tip:q, grip:p };
+  });
+}
 
 /* liefert { val, kind:'deg'|'bool'|'frac', target, label, geo, short } */
 function measure(a, spec){
@@ -1404,7 +1495,7 @@ function measure(a, spec){
   const type = parts[0], role = parts[1];
   const dir = a.dir;
   const trunkOk = okAll(a.hipM, a.shM);
-  let val = null, kind = 'deg', target = parseTarget(tRaw), label = '', geo = null, short = '';
+  let val = null, kind = 'deg', target = parseTarget(tRaw), label = '', geo = null, short = '', refTxt = '';
   const H = (p, len) => ({ x: p.x + dir * len, y: p.y });   // waagerechter Bezugspunkt nach vorne
 
   if (type === 'rumpf'){
@@ -1425,11 +1516,13 @@ function measure(a, spec){
   }
   else if (type === 'us'){
     const leg = legOf(a, role);
-    label = `Unterschenkelwinkel ${ROLE_NAME[role]}`; short = 'Untersch.';
+    const u = groundU(a);
+    label = `Unterschenkelwinkel ${ROLE_NAME[role]}`; short = 'Untersch.'; refTxt = u.ski ? ' (zum Ski)' : ' (zur Waagerechten)';
     if (leg && okAll(leg.ank, leg.knee) && leg.ank.y > leg.knee.y){
-      val = deg(Math.atan2(leg.ank.y - leg.knee.y, (leg.knee.x - leg.ank.x) * dir));
-      geo = { segs:[[leg.ank, leg.knee]], refs:[[leg.ank, H(leg.ank, dist(leg.ank, leg.knee) * 0.7)]], at:{ x:(leg.ank.x + leg.knee.x) / 2, y:(leg.ank.y + leg.knee.y) / 2 },
-        ghost:{ type:'horiz', base:leg.ank, moving:leg.knee, sx:dir } };
+      const vx = leg.knee.x - leg.ank.x, vy = leg.knee.y - leg.ank.y, len = Math.hypot(vx, vy) || 1;
+      val = deg(Math.acos(Math.max(-1, Math.min(1, (vx * u.x + vy * u.y) / len))));
+      geo = { segs:[[leg.ank, leg.knee]], refs:[[leg.ank, { x: leg.ank.x + u.x * len * 0.7, y: leg.ank.y + u.y * len * 0.7 }]], at:{ x:(leg.ank.x + leg.knee.x) / 2, y:(leg.ank.y + leg.knee.y) / 2 },
+        ghost:{ type:'horiz', base:leg.ank, moving:leg.knee, ux:u.x, uy:u.y, sg: u.x >= 0 ? -1 : 1 } };
     }
   }
   else if (type === 'hf'){
@@ -1587,6 +1680,37 @@ function measure(a, spec){
       }
     }
   }
+  else if (type === 'stw' || type === 'stpar'){
+    const poles = polesNow(), u = groundU(a);
+    short = 'Stock';
+    if (type === 'stw'){
+      label = 'Stockwinkel';
+      refTxt = poles.length ? (u.ski ? ' (zum Ski)' : ' (zum Boden)') : ' – 🦯 Stock einzeichnen';
+      if (poles.length){
+        const ga = lineAng({ x:0, y:0 }, u);
+        val = poles.reduce((s, q) => s + lineDiff(lineAng(q.tip, q.grip), ga), 0) / poles.length;
+        const q = poles[0], len = dist(q.tip, q.grip);
+        let ux = u.x, uy = u.y;
+        if ((q.grip.x - q.tip.x) * ux + (q.grip.y - q.tip.y) * uy < 0){ ux = -ux; uy = -uy; }
+        geo = { segs: poles.map(o => [o.tip, o.grip]), refs:[[q.tip, { x: q.tip.x + ux * len * 0.6, y: q.tip.y + uy * len * 0.6 }]],
+                at:{ x:(q.tip.x + q.grip.x) / 2, y:(q.tip.y + q.grip.y) / 2 },
+                ghost:{ type:'horiz', base:q.tip, moving:q.grip, ux, uy, sg: ux >= 0 ? -1 : 1 } };
+      }
+    } else {
+      const ref = parts[1], leg = ref === 'us' ? legOf(a, parts[2]) : null;
+      label = ref === 'us' ? `Stock ∥ Unterschenkel ${ROLE_NAME[parts[2]]}` : 'Stöcke ∥ Rumpf';
+      kind = 'diff'; target = { max:12, txt:'parallel' };
+      refTxt = poles.length ? '' : ' – 🦯 Stock einzeichnen';
+      const seg = ref === 'us' ? (leg && okAll(leg.ank, leg.knee) ? [leg.ank, leg.knee] : null) : (trunkOk ? [a.hipM, a.shM] : null);
+      if (poles.length && seg){
+        const ra = lineAng(seg[0], seg[1]);
+        val = poles.reduce((s, q) => s + lineDiff(lineAng(q.tip, q.grip), ra), 0) / poles.length;
+        const q = poles[0];
+        geo = { segs: [...poles.map(o => [o.tip, o.grip]), seg], at:{ x:(q.tip.x + q.grip.x) / 2, y:(q.tip.y + q.grip.y) / 2 },
+                ghost:{ type:'par', base:q.tip, moving:q.grip, from:seg[0], to:seg[1] } };
+      }
+    }
+  }
   else if (type === 'kv'){
     const leg = legOf(a, role);
     kind = 'bool';
@@ -1602,12 +1726,13 @@ function measure(a, spec){
     }
     short = 'Knie/Vorfuß';
   }
-  return { val, kind, target, label, geo, short };
+  return { val, kind, target, label, geo, short, refTxt };
 }
 
 function evaluate(a, spec){
   const r = measure(a, spec);
   if (spec[2]) r.label = spec[2];
+  if (r.refTxt) r.label += r.refTxt;
   let st = 'na', d = 0, ist = '–';
   if (r.val != null){
     if (r.kind === 'bool'){ st = r.val ? 'ok' : 'bad'; ist = r.val ? 'ja' : 'nein'; }
@@ -1659,7 +1784,7 @@ function techResults(){
   const T = currentTech();
   if (!T || !analysis) return null;
   const P = T.phases[Math.min(techPhase, T.phases.length - 1)];
-  const checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks;
+  const checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks.concat(P.stock || []);
   return { T, P, checks, res: checks.map(c => evaluate(analysis, c)) };
 }
 
@@ -1681,7 +1806,9 @@ function renderTechCard(){
     }).join('') + '</div>';
   const selfL = techView === 'front' && P.fself ? P.fself : P.self;
   const self = selfL.length ? `<div class="label" style="margin-top:12px">Selbst im Video prüfen</div><ul class="selfchk">${selfL.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${rows}${self}
+  const slope = techView === 'side' && ['dsAn','s11an','s21berg'].includes(techMode) && !marksNow().some(m => m.type === 'ski')
+    ? '<p class="technote" style="color:var(--warn);font-weight:800">⚠️ Kein Ski eingezeichnet – Winkel zum Boden beziehen sich auf die Waagerechte. Für genaue Werte am Hang 🎿 Ski einzeichnen.</p>' : '';
+  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${rows}${self}${slope}
     <p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
       ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < 6°, Seitneigung < 8°, Beinachse < 10°, Lot max. 30 % Schulterbreite, Hände 80–140 % Schulterbreite) sind Richtwerte.'
       : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p>`;
