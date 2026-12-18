@@ -608,7 +608,7 @@ function startGesture(){
 stage.addEventListener('pointerdown', e => {
   if (e.target.closest('.zoomctl')) return;
   const p = stagePt(e);
-  if (!edit && ptrs.size === 0 && video.videoWidth){
+  if (!edit && ptrs.size === 0 && video.videoWidth && !isPlaying()){   // läuft das Video: Tippen = Pause, nicht zeichnen
     if (delBtn && p.x >= delBtn.x && p.x <= delBtn.x + delBtn.w && p.y >= delBtn.y && p.y <= delBtn.y + delBtn.h){
       marks = marks.filter(m => m !== selMark); selMark = null; delBtn = null; markChanged();
       edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return;
@@ -665,6 +665,7 @@ function endPtr(e){
     if (edit.draft && e.type === 'pointerup'){
       const d = edit.draft, r = contentRect();
       if (Math.hypot((d.b.x - d.a.x) * r.w, (d.b.y - d.a.y) * r.h) > 12) addMark(d);
+      else togglePlay();   // nur getippt, nicht gezogen = Abspielen/Pause
     }
     edit = null; dirty = true; return;
   }
