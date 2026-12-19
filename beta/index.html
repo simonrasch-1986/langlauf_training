@@ -124,6 +124,7 @@
   .sheet .chkline input{width:24px;height:24px}
   .viewwarn{border:2px solid var(--warn);border-radius:12px;padding:8px 10px;margin:0 0 8px;font-weight:800;color:var(--warn)}
   .viewwarn button{margin-top:6px;width:100%}
+  .appfoot{font-size:.75rem;color:var(--muted);font-weight:600;text-align:center;margin:18px 8px 4px;line-height:1.5}
   .loadingmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;background:rgba(0,0,0,.6);pointer-events:none}
 
   @media (orientation:landscape) and (min-width:900px){
@@ -281,6 +282,7 @@
       </div>
     </div>
   </section>
+  <footer class="appfoot">© 2026 Simon Rasch · Technikkriterien nach den DSV-Technikmanualen (© Deutscher Skiverband) · Skeletterkennung: Google MediaPipe · Alle Videos bleiben auf dem Gerät</footer>
 </div>
 
 <div id="tipsSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="tipsTitle">
@@ -1352,7 +1354,7 @@ function saveSnapshot(){
     tipLines.forEach(l => { c.fillText(l, pad, y, W - 2 * pad); y += lh; });
   }
   c.font = `600 ${fs * 0.75}px system-ui,-apple-system,sans-serif`; c.fillStyle = '#8a96a3';
-  c.fillText('Langlauf-Videoanalyse · Messung aus 2D-Video, nur zur Orientierung', pad, out.height - pad - fs * 0.75, W - 2 * pad);
+  c.fillText('Langlauf-Videoanalyse © 2026 Simon Rasch · Messung aus 2D-Video, nur zur Orientierung', pad, out.height - pad - fs * 0.75, W - 2 * pad);
 
   resizeCanvas(); dirty = true;   // Bildschirm-Overlay wiederherstellen
 
