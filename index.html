@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0e13">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Langlauf">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Langlauf-Videoanalyse</title>
 <meta name="claude:search" content="Videoanalyse-App für das Kinder-Langlauftraining. Man lädt ein Trainingsvideo, spielt es in Zeitlupe oder Bild für Bild ab und sieht ein KI-Skelett, Winkeln und Loten nach dem DSV-Technikmanual, Technik-Checklisten für klassische und Skating-Techniken, eine freie Messung und den Methodischen Hinweisen des DSV als Trainer-Hinweis. Dunkles, kontrastreiches Design mit großen Touch-Buttons.">
 <style>
@@ -118,6 +124,7 @@
   .sheet .chkline input{width:24px;height:24px}
   .viewwarn{border:2px solid var(--warn);border-radius:12px;padding:8px 10px;margin:0 0 8px;font-weight:800;color:var(--warn)}
   .viewwarn button{margin-top:6px;width:100%}
+  .appfoot{font-size:.75rem;color:var(--muted);font-weight:600;text-align:center;margin:18px 8px 4px;line-height:1.5}
   .loadingmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;background:rgba(0,0,0,.6);pointer-events:none}
 
   @media (orientation:landscape) and (min-width:900px){
@@ -146,6 +153,7 @@
     <button class="bigbtn" data-pick="capture">🎥 Neues Video aufnehmen</button>
     <p class="hint">Tipp: Von der Seite filmen – ganzer Körper von Kopf bis Ski im Bild. <button id="tipsBtn" class="small" style="min-height:40px;margin-top:6px">💡 Filmtipps</button></p>
     <p id="jsStatus" class="err">⚠️ Die App läuft hier nicht richtig (Skript blockiert). Bitte in einem normalen Browser öffnen.</p>
+    <p id="offlineStatus" class="hint"></p>
     <p id="fileStatus" class="hint"></p>
     <p id="loadError" class="err hidden"></p>
   </section>
@@ -274,6 +282,7 @@
       </div>
     </div>
   </section>
+  <footer class="appfoot">© 2026 Simon Rasch · Technikkriterien nach den DSV-Technikmanualen (© Deutscher Skiverband) · Skeletterkennung: Google MediaPipe · Alle Videos bleiben auf dem Gerät</footer>
 </div>
 
 <div id="tipsSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="tipsTitle">
@@ -342,6 +351,44 @@ try{
 }catch(e){}
 
 { const j = $('jsStatus'); j.className = 'hint'; j.textContent = '✅ App bereit'; }
+
+/* =========================================================
+   Offline-Modus: App-Dateien und KI werden vom Service Worker auf dem Gerät gespeichert (nie Videos)
+   ========================================================= */
+const SW_CACHE = 'll-app-v1';
+const isStandalone = () => window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+function setOffline(txt){ const el = $('offlineStatus'); if (el) el.textContent = txt; }
+async function offlineReady(){
+  if (!('caches' in window)) return false;
+  const c = await caches.open(SW_CACHE);
+  const hasModel = (await Promise.all(MP_SOURCES.map(s => c.match(s.model)))).some(Boolean);
+  const hasBundle = !!(await c.match(MP_SOURCES[0].bundle));
+  const hasWasm = !!(await c.match(`${MP_SOURCES[0].wasm}/vision_wasm_internal.wasm`));
+  return hasModel && hasBundle && hasWasm;
+}
+async function prepareOffline(){
+  if (!('serviceWorker' in navigator)){ setOffline('📶 Offline-Modus wird von diesem Browser nicht unterstützt.'); return; }
+  try{
+    await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller)
+      await new Promise(res => { navigator.serviceWorker.addEventListener('controllerchange', res, { once:true }); setTimeout(res, 3000); });
+    const home = isStandalone() ? '' : (isApple ? ' · 📲 Für die Loipe: Teilen-Knopf → „Zum Home-Bildschirm“' : '');
+    if (await offlineReady()){ setOffline('📶 Offline bereit – App und KI sind auf dem Gerät gespeichert' + home); return; }
+    if (!navigator.onLine){ setOffline('📶 Noch nicht offline-bereit – einmal mit Internet öffnen.'); return; }
+    if (!navigator.serviceWorker.controller){ setOffline('📶 Offline-Modus wird eingerichtet – Seite einmal neu laden.'); return; }
+    setOffline('⏳ Offline wird vorbereitet (ca. 20 MB, einmalig) …');
+    const S = MP_SOURCES[0];
+    try{ for (const u of [S.bundle, `${S.wasm}/vision_wasm_internal.js`, `${S.wasm}/vision_wasm_internal.wasm`]) await fetch(u, { mode:'cors' }); }catch(e){}
+    let ok = false;
+    for (const src of MP_SOURCES){ try{ const r = await fetch(src.model, { mode:'cors' }); if (r.ok){ ok = true; break; } }catch(e){} }
+    let ready = false;
+    for (let i = 0; i < 20 && ok && !(ready = await offlineReady()); i++) await new Promise(r => setTimeout(r, 500));   // Speichern läuft im Hintergrund nach
+    setOffline(ok && ready ? '📶 Offline bereit – App und KI sind auf dem Gerät gespeichert' + home
+                                          : '📶 Offline-Vorbereitung unvollständig – später mit Internet erneut öffnen.');
+  }catch(e){ console.warn(e); setOffline('📶 Offline-Modus konnte nicht eingerichtet werden.'); }
+}
+window.addEventListener('load', () => setTimeout(prepareOffline, 500));
 
 /* =========================================================
    Sonnenmodus
@@ -1307,7 +1354,7 @@ function saveSnapshot(){
     tipLines.forEach(l => { c.fillText(l, pad, y, W - 2 * pad); y += lh; });
   }
   c.font = `600 ${fs * 0.75}px system-ui,-apple-system,sans-serif`; c.fillStyle = '#8a96a3';
-  c.fillText('Langlauf-Videoanalyse · Messung aus 2D-Video, nur zur Orientierung', pad, out.height - pad - fs * 0.75, W - 2 * pad);
+  c.fillText('Langlauf-Videoanalyse © 2026 Simon Rasch · Messung aus 2D-Video, nur zur Orientierung', pad, out.height - pad - fs * 0.75, W - 2 * pad);
 
   resizeCanvas(); dirty = true;   // Bildschirm-Overlay wiederherstellen
 
