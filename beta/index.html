@@ -124,6 +124,14 @@
   .sheet .chkline input{width:24px;height:24px}
   .viewwarn{border:2px solid var(--warn);border-radius:12px;padding:8px 10px;margin:0 0 8px;font-weight:800;color:var(--warn)}
   .viewwarn button{margin-top:6px;width:100%}
+  .grow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .grow .gl{font-weight:800}
+  .grow .gh{grid-column:1;font-size:.8rem;color:var(--muted);font-weight:600}
+  .grow .gctl{grid-row:1 / span 2;grid-column:2;display:flex;align-items:center;gap:6px}
+  .grow .gctl button{min-height:46px;min-width:46px;padding:0;font-size:1.3rem}
+  .grow .gv{min-width:4.2em;text-align:center;font-weight:900;font-variant-numeric:tabular-nums}
+  .grow.chg .gv{color:var(--warn)}
+  .ggroup{margin:14px 0 0;font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
   .appfoot{font-size:.75rem;color:var(--muted);font-weight:600;text-align:center;margin:18px 8px 4px;line-height:1.5}
   .loadingmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;background:rgba(0,0,0,.6);pointer-events:none}
 
@@ -139,7 +147,10 @@
       <h1>⛷️ Langlauf-Videoanalyse</h1>
       <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät · <span style="color:var(--warn)">Testversion mit Offline-Modus</span></div>
     </div>
-    <button id="sunBtn" class="small" aria-pressed="false">☀️ Sonnenmodus</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="grenzBtn" class="small">⚙️ Grenzwerte</button>
+      <button id="sunBtn" class="small" aria-pressed="false">☀️ Sonnenmodus</button>
+    </div>
   </header>
 
   <!-- Datei-Eingaben (versteckt) -->
@@ -298,6 +309,18 @@
   </div>
 </div>
 
+<div id="grenzSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="grenzTitle">
+  <div>
+    <h2 id="grenzTitle">⚙️ Grenzwerte</h2>
+    <p class="hint" style="margin:0">Allgemeine Toleranzen für alle Techniken. Die Sollwerte aus dem DSV-Manual (z. B. Rumpf 40–50°) bleiben unverändert. Gespeichert nur auf diesem Gerät. Geänderte Werte sind gelb.</p>
+    <div id="grenzList"></div>
+    <div class="grid2" style="margin-top:14px">
+      <button id="grenzReset">↺ Auf Standard zurücksetzen</button>
+      <button id="grenzClose" class="primary">Fertig</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
 /* =========================================================
    Einstellungen
@@ -312,13 +335,51 @@ const MP_SOURCES = [
     model: 'https://cdn.jsdelivr.net/npm/vision-camera-pose-landmarks-plugin@0.1.0/assets/pose_landmarker_full.task' }
 ];
 
-const CFG = {
-  KNIE_GUT_MIN: 110,   // grün ab
-  KNIE_GUT_MAX: 140,   // grün bis
-  KNIE_AUFRECHT: 145,  // gelb über diesem Wert
-  MIN_SICHT: 0.5,      // Mindest-Sichtbarkeit eines Körperpunkts
-  UNSICHER: 0.75       // darunter gilt ein Punkt als unsicher erkannt → Wert mit „?“
-};
+/* Allgemeine Grenzwerte (Toleranzen) – im Menü ⚙️ Grenzwerte anpassbar, gespeichert in localStorage 'll-grenz'.
+   u: '°' Grad · '%' Anteil (angezeigt in Prozent) · 'x' Verhältnis */
+const GRENZ = [
+  { g:'Bewertung (Seitenansicht)' },
+  { k:'CA', l:'„ca.“-Spielraum', h:'z. B. „ca. 70°“ ist grün im Bereich 70° ± diesem Wert', d:6, s:1, min:2, max:15, u:'°', pm:true },
+  { k:'GELB_WINKEL', l:'Gelb-Zone Winkel', h:'So weit außerhalb des Solls noch gelb (≈) statt orange (✗)', d:5, s:1, min:1, max:15, u:'°' },
+  { k:'GELB_PAR', l:'Gelb-Zone „parallel“ und Achsen', h:'Gelb-Zone für Abweichungen (∥, Achsen, Beinachse)', d:6, s:1, min:1, max:15, u:'°' },
+  { k:'GELB_LOT', l:'Gelb-Zone Lote und Abstände', h:'Gelb-Zone für Lote und Handabstand', d:0.08, s:0.01, min:0.02, max:0.3, u:'%', pp:true },
+  { k:'PAR', l:'„Parallel“ bis', h:'Rumpf ∥ Unterschenkel, Stock ∥ Rumpf usw.', d:12, s:1, min:4, max:25, u:'°' },
+  { k:'LOT', l:'Gesäß-/Kopflot „nah“ bis', h:'Abstand in % der Beinlänge', d:0.15, s:0.01, min:0.05, max:0.4, u:'%' },
+  { k:'STRECK', l:'Bein gestreckt ab', h:'Kniewinkel für „Bein gestreckt“', d:165, s:1, min:150, max:178, u:'°' },
+  { k:'KV', l:'Knie über Vorfuß ab', h:'Knie liegt so weit (in % der Fußlänge) vor dem Sprunggelenk', d:0.4, s:0.05, min:0, max:1, u:'%' },
+  { k:'HAND', l:'Handhöhe Spielraum', h:'± in % der Rumpflänge („auf …höhe“: das 1,5-Fache)', d:0.12, s:0.01, min:0.04, max:0.3, u:'%', pm:true },
+  { g:'Frontal (Richtwerte – Manual ohne Zahlen)' },
+  { k:'F_ACHSE', l:'Schulter-/Hüftachse bis', h:'Abweichung der Achsen voneinander', d:6, s:1, min:2, max:20, u:'°' },
+  { k:'F_SEIT', l:'Seitneigung bis', h:'Rumpf zur Senkrechten', d:8, s:1, min:2, max:20, u:'°' },
+  { k:'F_BEIN', l:'Beinachse bis', h:'Knick in Hüfte–Knie–Sprunggelenk', d:10, s:1, min:3, max:25, u:'°' },
+  { k:'F_LOT', l:'Kopf-/KSP-Lot bis', h:'Abstand zum Fuß in % der Schulterbreite', d:0.3, s:0.05, min:0.1, max:0.6, u:'%' },
+  { k:'F_HAND_MIN', l:'Handabstand ab', h:'in % der Schulterbreite', d:0.8, s:0.05, min:0.4, max:1.2, u:'%' },
+  { k:'F_HAND_MAX', l:'Handabstand bis', h:'in % der Schulterbreite', d:1.4, s:0.05, min:1, max:2, u:'%' },
+  { g:'Erkennung' },
+  { k:'UNSICHER', l:'„?“ unter Sichtbarkeit', h:'Weniger = weniger „?“, aber wackeligere Werte', d:0.75, s:0.05, min:0.5, max:0.95, u:'%' },
+  { k:'MIN_SICHT', l:'Punkt ignorieren unter', h:'Schlechter sichtbare Punkte werden nicht verwendet', d:0.5, s:0.05, min:0.2, max:0.8, u:'%' },
+  { k:'VIEW_FRONT', l:'Warnung „frontal“ ab', h:'Breite der Schultern/Hüfte ÷ Rumpflänge', d:0.55, s:0.05, min:0.3, max:1, u:'x' },
+  { k:'VIEW_SIDE', l:'Warnung „seitlich“ unter', h:'Breite der Schultern/Hüfte ÷ Rumpflänge', d:0.2, s:0.05, min:0.05, max:0.4, u:'x' }
+];
+const CFG = {};
+const grenzRound = v => Math.round(v * 1e6) / 1e6;
+function loadGrenz(){
+  let o = {};
+  try{ o = JSON.parse(localStorage.getItem('ll-grenz') || '{}') || {}; }catch(e){}
+  for (const x of GRENZ) if (x.k){
+    const v = +o[x.k];
+    CFG[x.k] = Number.isFinite(v) ? Math.max(x.min, Math.min(x.max, v)) : x.d;
+  }
+  fixGrenzPairs();
+}
+function fixGrenzPairs(changed){
+  const pair = (a, b) => { if (CFG[a] > CFG[b]){ if (changed === a) CFG[b] = CFG[a]; else CFG[a] = CFG[b]; } };
+  pair('MIN_SICHT', 'UNSICHER');
+  if (CFG.F_HAND_MIN >= CFG.F_HAND_MAX){ if (changed === 'F_HAND_MIN') CFG.F_HAND_MAX = grenzRound(CFG.F_HAND_MIN + 0.05); else CFG.F_HAND_MIN = grenzRound(CFG.F_HAND_MAX - 0.05); }
+  if (CFG.VIEW_SIDE >= CFG.VIEW_FRONT){ if (changed === 'VIEW_SIDE') CFG.VIEW_FRONT = grenzRound(CFG.VIEW_SIDE + 0.05); else CFG.VIEW_SIDE = grenzRound(CFG.VIEW_FRONT - 0.05); }
+}
+function grenzChanged(){ return GRENZ.some(x => x.k && Math.abs(CFG[x.k] - x.d) > 1e-9); }
+loadGrenz();
 const AXIS = '#00e5ff';
 const NEON = '#39ff14', YELLOW = '#ffe600', ORANGE = '#ff9f1a', WHITE = '#ffffff', MAGENTA = '#ff2bd6';
 
@@ -438,6 +499,37 @@ function hideTips(){
   $('tipsSheet').classList.add('hidden');
 }
 $('tipsBtn').onclick = () => showTips(false);
+/* Grenzwerte-Menü */
+function grenzFmt(x, v){
+  const sign = x.pm ? '± ' : '';
+  if (x.u === '°') return sign + v + '°';
+  if (x.u === '%') return sign + Math.round(v * 100) + (x.pp ? ' Pkt.' : ' %');
+  return v.toFixed(2).replace('.', ',');
+}
+function renderGrenz(){
+  $('grenzList').innerHTML = GRENZ.map(x => x.g ? `<div class="ggroup">${esc(x.g)}</div>` :
+    `<div class="grow${Math.abs(CFG[x.k] - x.d) > 1e-9 ? ' chg' : ''}"><div class="gl">${esc(x.l)}</div>` +
+    `<div class="gctl"><button data-gk="${x.k}" data-gd="-1" aria-label="${esc(x.l)} verringern">−</button><span class="gv">${grenzFmt(x, CFG[x.k])}</span>` +
+    `<button data-gk="${x.k}" data-gd="1" aria-label="${esc(x.l)} erhöhen">+</button></div>` +
+    `<div class="gh">${esc(x.h)}${Math.abs(CFG[x.k] - x.d) > 1e-9 ? ' · Standard: ' + grenzFmt(x, x.d) : ''}</div></div>`).join('');
+  $('grenzBtn').textContent = grenzChanged() ? '⚙️ Grenzwerte •' : '⚙️ Grenzwerte';
+}
+function applyGrenz(){
+  try{ const o = {}; for (const x of GRENZ) if (x.k && Math.abs(CFG[x.k] - x.d) > 1e-9) o[x.k] = CFG[x.k]; localStorage.setItem('ll-grenz', JSON.stringify(o)); }catch(e){}
+  if (lastPose) analysis = analyze(lastPose);   // Sichtbarkeits-Grenzen wirken sofort
+  lastTechHtml = ''; dirty = true; if (!isPlaying()) tipPending = true;
+  renderGrenz();
+}
+$('grenzList').addEventListener('click', e => {
+  const b = e.target.closest('[data-gk]'); if (!b) return;
+  const x = GRENZ.find(g => g.k === b.dataset.gk);
+  CFG[x.k] = grenzRound(Math.max(x.min, Math.min(x.max, CFG[x.k] + (+b.dataset.gd) * x.s)));
+  fixGrenzPairs(x.k); applyGrenz();
+});
+$('grenzReset').onclick = () => { for (const x of GRENZ) if (x.k) CFG[x.k] = x.d; applyGrenz(); };
+$('grenzBtn').onclick = () => { renderGrenz(); $('grenzSheet').classList.remove('hidden'); };
+$('grenzClose').onclick = () => $('grenzSheet').classList.add('hidden');
+$('grenzSheet').addEventListener('click', e => { if (e.target.id === 'grenzSheet') $('grenzSheet').classList.add('hidden'); });
 $('tipsClose').onclick = hideTips;
 $('tipsGo').onclick = () => { hideTips(); $('fileCapture').click(); };
 $('tipsSheet').addEventListener('click', e => { if (e.target.id === 'tipsSheet') hideTips(); });
@@ -1354,7 +1446,7 @@ function saveSnapshot(){
     tipLines.forEach(l => { c.fillText(l, pad, y, W - 2 * pad); y += lh; });
   }
   c.font = `600 ${fs * 0.75}px system-ui,-apple-system,sans-serif`; c.fillStyle = '#8a96a3';
-  c.fillText('Langlauf-Videoanalyse © 2026 Simon Rasch · Messung aus 2D-Video, nur zur Orientierung', pad, out.height - pad - fs * 0.75, W - 2 * pad);
+  c.fillText('Langlauf-Videoanalyse © 2026 Simon Rasch · Messung aus 2D-Video, nur zur Orientierung' + (grenzChanged() ? ' · angepasste Grenzwerte' : ''), pad, out.height - pad - fs * 0.75, W - 2 * pad);
 
   resizeCanvas(); dirty = true;   // Bildschirm-Overlay wiederherstellen
 
@@ -1673,7 +1765,7 @@ const LEVEL_TXT = { kopf:'Kopf', auge:'Augenhöhe', schulter:'Schulterhöhe', br
 
 function parseTarget(t){
   if (!t) return null;
-  if (t.startsWith('ca')){ const v = +t.slice(2); return { min:v - 6, max:v + 6, txt:`ca. ${v}°`, ca:v }; }
+  if (t.startsWith('ca')){ const v = +t.slice(2); return { min:v - CFG.CA, max:v + CFG.CA, txt:`ca. ${v}°`, ca:v }; }
   if (t[0] === '<'){ const v = +t.slice(1); return { max:v, txt:`< ${v}°` }; }
   if (t[0] === '>'){ const v = +t.slice(1); return { min:v, txt:`> ${v}°` }; }
   const [a, b] = t.split('-').map(Number); return { min:a, max:b, txt:`${a}–${b}°` };
@@ -1748,7 +1840,7 @@ function measure(a, spec){
   else if (type === 'knie' || type === 'streck'){
     const leg = legOf(a, role);
     label = type === 'streck' ? `Bein ${ROLE_NAME[role]} gestreckt` : `Kniewinkel ${ROLE_NAME[role]}`;
-    if (type === 'streck') target = { min:165, txt:'> 165°' };
+    if (type === 'streck') target = { min:CFG.STRECK, txt:`> ${CFG.STRECK}°` };
     short = type === 'streck' ? 'Streckung' : 'Knie';
     if (leg && leg.angle != null && okAll(leg.hip, leg.knee, leg.ank)){ val = leg.angle; geo = { segs:[[leg.hip, leg.knee], [leg.knee, leg.ank]], at:leg.knee,
       ghost:{ type:'joint', pivot:leg.knee, fixed:leg.hip, moving:leg.ank } }; }
@@ -1773,7 +1865,7 @@ function measure(a, spec){
   else if (type === 'par'){
     const leg = legOf(a, role);
     label = `Rumpf ∥ Unterschenkel ${ROLE_NAME[role]}`;
-    target = { max:12, txt:'parallel' };
+    target = { max:CFG.PAR, txt:'parallel' };
     if (leg && okAll(a.hipM, a.shM, leg.ank, leg.knee)){
       const tr = deg(Math.atan2((a.shM.x - a.hipM.x) * dir, a.hipM.y - a.shM.y));
       const sh = deg(Math.atan2((leg.knee.x - leg.ank.x) * dir, leg.ank.y - leg.knee.y));
@@ -1805,7 +1897,7 @@ function measure(a, spec){
     short = 'Hand';
     const nose = a.all[0], eye = okRaw(a.all[2]) ? a.all[2] : a.all[5];
     if (okAll(arm.wr, a.shM, a.hipM, nose)){
-      const torso = a.hipM.y - a.shM.y, tol = 0.12 * Math.abs(torso);
+      const torso = a.hipM.y - a.shM.y, tol = CFG.HAND * Math.abs(torso);
       const knee = legOf(a, 'GL') ? legOf(a, 'GL').knee : null;
       const Y = { kopf: nose.y - 0.5 * (a.shM.y - nose.y), auge: eye && eye.ok ? eye.y : nose.y, schulter: a.shM.y,
                   brust: a.shM.y + 0.35 * torso, huefte: a.hipM.y };
@@ -1828,7 +1920,7 @@ function measure(a, spec){
     const leg = legOf(a, role);
     kind = 'frac';
     label = type === 'gl' ? `Gesäßlot nah an Ferse (${ROLE_NAME[role]})` : `Kopflot über Fuß (${ROLE_NAME[role]})`;
-    target = spec[3] === 'info' ? null : { max:0.15, txt:'nah' };
+    target = spec[3] === 'info' ? null : { max:CFG.LOT, txt:'nah' };
     if (leg && okAll(leg.hip, leg.knee, leg.ank)){
       const len = dist(leg.hip, leg.knee) + dist(leg.knee, leg.ank);
       const ref = type === 'gl' ? (leg.heel.ok ? leg.heel : leg.ank) : leg.ank;
@@ -1836,7 +1928,7 @@ function measure(a, spec){
       if (okAll(top) && len > 0){
         val = Math.abs(top.x - ref.x) / len;
         geo = { refs:[[top, { x: top.x, y: ref.y }]], segs:[], at:{ x: top.x, y: (top.y + ref.y) / 2 },
-                ghost:{ type:'band', x0: ref.x - 0.15 * len, x1: ref.x + 0.15 * len, y0: top.y, y1: ref.y } };
+                ghost:{ type:'band', x0: ref.x - CFG.LOT * len, x1: ref.x + CFG.LOT * len, y0: top.y, y1: ref.y } };
         geo.segs.push([{ x: ref.x - 1, y: ref.y }, { x: ref.x + 1, y: ref.y }]);
       }
     }
@@ -1898,18 +1990,18 @@ function measure(a, spec){
     }
     else if (type === 'fkopf' || type === 'fksp'){
       const leg = legOf(a, role);
-      kind = 'frac'; target = { max:0.3, txt:'über Gleitfuß' };
+      kind = 'frac'; target = { max:CFG.F_LOT, txt:'über Gleitfuß' };
       label = type === 'fkopf' ? `Kopflot über dem Fuß (${ROLE_NAME[role]})` : `KSP (Hüfte) über dem Fuß (${ROLE_NAME[role]})`;
       short = type === 'fkopf' ? 'Kopflot' : 'KSP-Lot';
       const top = type === 'fkopf' ? a.all[0] : a.hipM;
       if (leg && sw && okAll(leg.ank, top)){
         val = Math.abs(top.x - leg.ank.x) / sw;
         geo = { refs:[[top, { x: top.x, y: leg.ank.y }]], segs:[], at:{ x: top.x, y: (top.y + leg.ank.y) / 2 },
-                ghost:{ type:'band', x0: leg.ank.x - 0.3 * sw, x1: leg.ank.x + 0.3 * sw, y0: top.y, y1: leg.ank.y } };
+                ghost:{ type:'band', x0: leg.ank.x - CFG.F_LOT * sw, x1: leg.ank.x + CFG.F_LOT * sw, y0: top.y, y1: leg.ank.y } };
       }
     }
     else if (type === 'fhand'){
-      kind = 'frac'; target = { min:0.8, max:1.4, txt:'schulterbreit' };
+      kind = 'frac'; target = { min:CFG.F_HAND_MIN, max:CFG.F_HAND_MAX, txt:'schulterbreit' };
       label = 'Hände schulterbreit'; short = 'Handabstand';
       const wL = a.all[15], wR = a.all[16];
       if (sw && okAll(wL, wR)){
@@ -1938,7 +2030,7 @@ function measure(a, spec){
     } else {
       const ref = parts[1], leg = ref === 'us' ? legOf(a, parts[2]) : null;
       label = ref === 'us' ? `Stock ∥ Unterschenkel ${ROLE_NAME[parts[2]]}` : 'Stöcke ∥ Rumpf';
-      kind = 'diff'; target = { max:12, txt:'parallel' };
+      kind = 'diff'; target = { max:CFG.PAR, txt:'parallel' };
       refTxt = poles.length ? '' : ' – 🦯 Stock einzeichnen';
       const seg = ref === 'us' ? (leg && okAll(leg.ank, leg.knee) ? [leg.ank, leg.knee] : null) : (okAll(a.hipM, a.shM) ? [a.hipM, a.shM] : null);
       if (poles.length && seg){
@@ -1958,13 +2050,16 @@ function measure(a, spec){
     if (leg && okAll(leg.knee, leg.ank)){
       const fwd = (leg.knee.x - leg.ank.x) * dir;
       const foot = leg.toe.ok ? Math.max(1, (leg.toe.x - leg.ank.x) * dir) : 0.15 * dist(leg.knee, leg.ank);
-      val = fwd >= 0.4 * foot;
-      const xa = leg.ank.x + dir * 0.4 * foot, xb = leg.ank.x + dir * (foot + 0.25 * dist(leg.knee, leg.ank));
+      val = fwd >= CFG.KV * foot;
+      const xa = leg.ank.x + dir * CFG.KV * foot, xb = leg.ank.x + dir * (foot + 0.25 * dist(leg.knee, leg.ank));
       geo = { refs:[[leg.knee, { x: leg.knee.x, y: leg.ank.y }]], at:leg.knee, side:-dir,
               ghost:{ type:'band', x0: Math.min(xa, xb), x1: Math.max(xa, xb), y0: leg.knee.y - 0.15 * dist(leg.knee, leg.ank), y1: leg.ank.y } };
     }
     short = 'Knie/Vorfuß';
   }
+  if (type === 'fpar' || type === 'fs' || type === 'fh') target = { max:CFG.F_ACHSE, txt:`< ${CFG.F_ACHSE}°` };
+  else if (type === 'fseit') target = { max:CFG.F_SEIT, txt:`< ${CFG.F_SEIT}°` };
+  else if (type === 'fbein') target = { max:CFG.F_BEIN, txt:`< ${CFG.F_BEIN}°` };
   return { val, kind, target, label, geo, short, refTxt };
 }
 
@@ -1984,7 +2079,7 @@ function evaluate(a, spec){
     }
     else {
       const t = r.target, v = r.val;
-      const tol = r.kind === 'frac' ? 0.08 : r.kind === 'diff' ? 6 : 5;
+      const tol = r.kind === 'frac' ? CFG.GELB_LOT : r.kind === 'diff' ? CFG.GELB_PAR : CFG.GELB_WINKEL;
       const lo = t.min != null ? t.min - v : -Infinity;   // >0: zu klein
       const hi = t.max != null ? v - t.max : -Infinity;   // >0: zu groß
       const off = Math.max(lo, hi);
@@ -2036,7 +2131,7 @@ function viewGuess(){
   if (!okRaw(sL, sR, hL, hR, a.shM, a.hipM)) return null;
   const torso = dist(a.shM, a.hipM); if (torso < 5) return null;
   const w = Math.max(Math.abs(sR.x - sL.x), Math.abs(hR.x - hL.x)) / torso;
-  return w > 0.55 ? 'front' : w < 0.2 ? 'side' : null;
+  return w > CFG.VIEW_FRONT ? 'front' : w < CFG.VIEW_SIDE ? 'side' : null;
 }
 function renderTechCard(){
   const T = currentTech();
@@ -2064,10 +2159,11 @@ function renderTechCard(){
   const vg = viewGuess();
   const viewWarn = vg && vg !== techView
     ? `<div class="viewwarn">⚠️ Sieht nach ${vg === 'front' ? 'Frontalaufnahme (von vorne/hinten)' : 'Seitenaufnahme'} aus – die Werte passen dann nicht.<button class="small" data-view-fix="${vg}">Auf „${vg === 'front' ? 'Frontal' : 'Seite'}“ umstellen</button></div>` : '';
+  const grenzNote = grenzChanged() ? '<p class="technote" style="color:var(--warn);font-weight:800">⚙️ Angepasste Grenzwerte aktiv – Bewertung weicht vom Standard ab.</p>' : '';
   const uncNote = tr && tr.res.some(r => r.unc) ? '<p class="technote">? = Punkt schlecht sichtbar (z. B. vom Stock verdeckt) – Wert nur mit Vorsicht verwenden, zählt nicht als Fehler.</p>' : '';
-  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${viewWarn}${bmHtml}${rows}${uncNote}${self}${slope}
+  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${viewWarn}${bmHtml}${rows}${uncNote}${grenzNote}${self}${slope}
     <p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
-      ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < 6°, Seitneigung < 8°, Beinachse < 10°, Lot max. 30 % Schulterbreite, Hände 80–140 % Schulterbreite) sind Richtwerte.'
+      ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < ' + CFG.F_ACHSE + '°, Seitneigung < ' + CFG.F_SEIT + '°, Beinachse < ' + CFG.F_BEIN + '°, Lot max. ' + Math.round(CFG.F_LOT * 100) + ' % Schulterbreite, Hände ' + Math.round(CFG.F_HAND_MIN * 100) + '–' + Math.round(CFG.F_HAND_MAX * 100) + ' % Schulterbreite) sind Richtwerte.'
       : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p>`;
   if (html !== lastTechHtml){ $('techCard').innerHTML = html; lastTechHtml = html; }
 }
@@ -2296,6 +2392,7 @@ function loop(now){
   handleTip();
 }
 requestAnimationFrame(loop);
+renderGrenz();
 </script>
 </body>
 </html>
