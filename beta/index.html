@@ -176,14 +176,12 @@
 
   <!-- Datei-Eingaben (versteckt) -->
   <input id="fileGallery" type="file" accept="video/*,video/quicktime,.mov,.mp4,.m4v" class="hidden">
-  <input id="fileCapture" type="file" accept="video/*,video/quicktime,.mov,.mp4,.m4v" capture="environment" class="hidden">
 
   <!-- Startbildschirm -->
   <section id="hero" class="card hero">
-    <p>Wähle ein Trainingsvideo aus oder nimm direkt ein neues auf.</p>
+    <p>Wähle ein Trainingsvideo aus deiner Galerie.</p>
     <button class="bigbtn primary" data-pick="gallery">📁 Video aus Galerie wählen</button>
-    <button class="bigbtn" data-pick="capture">🎥 Neues Video aufnehmen</button>
-    <p class="hint">Tipp: Von der Seite filmen – ganzer Körper von Kopf bis Ski im Bild. <button id="tipsBtn" class="small" style="min-height:40px;margin-top:6px">💡 Filmtipps</button></p>
+    <button id="tipsBtn" class="small">💡 Filmtipps</button>
     <p id="jsStatus" class="err">⚠️ Die App läuft hier nicht richtig (Skript blockiert). Bitte in einem normalen Browser öffnen.</p>
     <p id="offlineStatus" class="hint"></p>
     <p id="fileStatus" class="hint"></p>
@@ -194,8 +192,7 @@
   <section id="workspace" class="hidden">
     <div class="topbar">
       <button class="small" data-pick="gallery">📁 Anderes Video</button>
-      <button class="small" data-pick="capture">🎥 Neu aufnehmen</button>
-      <button id="saveVidBtn" class="small primary hidden" style="flex-basis:100%">💾 Aufgenommenes Video in Fotos sichern</button>
+      <button class="small" data-tips>💡 Filmtipps</button>
     </div>
 
     <div id="stage" class="stage">
@@ -338,11 +335,7 @@
     <h2 id="tipsTitle">🎥 Filmtipps</h2>
     <p id="tipsFor" class="hint" style="margin:0"></p>
     <ul id="tipsList"></ul>
-    <label class="chkline"><input type="checkbox" id="tipsHide"> Vor dem Aufnehmen nicht mehr automatisch zeigen</label>
-    <div class="grid2">
-      <button id="tipsClose">Schließen</button>
-      <button id="tipsGo" class="primary">🎥 Kamera öffnen</button>
-    </div>
+    <button id="tipsClose" class="primary" style="width:100%">Schließen</button>
   </div>
 </div>
 
@@ -503,18 +496,13 @@ sunBtn.onclick = () => setSun(!document.body.classList.contains('sun'));
 /* =========================================================
    Video laden (lokal per Object-URL -> kein Upload, kein CORS)
    ========================================================= */
-document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
-  if (b.dataset.pick === 'capture'){
-    let hide = false; try{ hide = localStorage.getItem('ll-tips-hide') === '1'; }catch(e){}
-    if (!hide){ showTips(true); return; }
-  }
-  $(b.dataset.pick === 'capture' ? 'fileCapture' : 'fileGallery').click();
-}));
+document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => $('fileGallery').click()));
 /* Filmtipps (passend zu Technik und Ansicht) */
-function showTips(withCamera){
+function showTips(){
   const T = TECH[techMode], front = T && techView === 'front';
   $('tipsFor').textContent = T ? `Für: ${T.name} · ${front ? 'Frontal' : 'Seite'}` : 'Allgemein – für passende Tipps vorher Technik und Ansicht wählen';
   const L = [
+    'Mit der <b>normalen Kamera-App</b> filmen und das Video dann hier aus der Galerie wählen – so bleibt die volle Qualität erhalten.',
     front ? '<b>Genau von vorne oder hinten</b> filmen – das Kind läuft direkt auf die Kamera zu bzw. von ihr weg.'
           : '<b>Genau von der Seite</b> filmen (rechtwinklig zur Laufrichtung) – das Kind läuft quer durchs Bild.',
     '<b>Ganzer Körper</b> von Kopf bis Ski inkl. Stöcken im Bild, oben und unten etwas Rand lassen.',
@@ -527,15 +515,11 @@ function showTips(withCamera){
   ];
   if (T && !front && ['dsAn','s11an','s21berg'].includes(techMode)) L.push('Am Hang: später den 🎿 Ski einzeichnen, damit Winkel zum Boden stimmen.');
   $('tipsList').innerHTML = L.map(x => `<li>${x}</li>`).join('');
-  try{ $('tipsHide').checked = localStorage.getItem('ll-tips-hide') === '1'; }catch(e){}
-  $('tipsGo').classList.toggle('hidden', !withCamera);
   $('tipsSheet').classList.remove('hidden');
 }
-function hideTips(){
-  try{ localStorage.setItem('ll-tips-hide', $('tipsHide').checked ? '1' : '0'); }catch(e){}
-  $('tipsSheet').classList.add('hidden');
-}
-$('tipsBtn').onclick = () => showTips(false);
+function hideTips(){ $('tipsSheet').classList.add('hidden'); }
+$('tipsBtn').onclick = () => showTips();
+document.querySelectorAll('[data-tips]').forEach(b => b.onclick = () => showTips());
 /* Grenzwerte-Menü */
 function grenzFmt(x, v){
   const sign = x.pm ? '± ' : '';
@@ -568,30 +552,12 @@ $('grenzBtn').onclick = () => { renderGrenz(); $('grenzSheet').classList.remove(
 $('grenzClose').onclick = () => $('grenzSheet').classList.add('hidden');
 $('grenzSheet').addEventListener('click', e => { if (e.target.id === 'grenzSheet') $('grenzSheet').classList.add('hidden'); });
 $('tipsClose').onclick = hideTips;
-$('tipsGo').onclick = () => { hideTips(); $('fileCapture').click(); };
 $('tipsSheet').addEventListener('click', e => { if (e.target.id === 'tipsSheet') hideTips(); });
-['fileGallery','fileCapture'].forEach(id => $(id).addEventListener('change', e => {
+$('fileGallery').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
-  if (!f) return;
-  capturedFile = id === 'fileCapture' ? f : null;
-  $('saveVidBtn').classList.toggle('hidden', !capturedFile);
-  loadVideo(f);
-}));
-/* In der App aufgenommene Videos landen auf dem iPhone nicht automatisch in Fotos → über das Teilen-Menü sichern (bleibt auf dem Gerät) */
-let capturedFile = null;
-$('saveVidBtn').onclick = () => {
-  const f = capturedFile; if (!f) return;
-  let file = f;
-  if (!f.name){ try{ file = new File([f], 'Langlauf_Aufnahme.mov', { type: f.type || 'video/quicktime' }); }catch(e){} }
-  if (navigator.canShare && navigator.canShare({ files:[file] })){
-    navigator.share({ files:[file] }).then(() => flashHint('💾 Video gesichert')).catch(() => {});
-  } else {
-    const url = URL.createObjectURL(file), a = document.createElement('a');
-    a.href = url; a.download = file.name || 'Langlauf_Aufnahme.mov'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-  }
-};
+  if (f) loadVideo(f);
+});
 
 let loadWatchdog = null, kickTimer = null, currentFile = null, triedDataUrl = false;
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -685,7 +651,6 @@ video.addEventListener('loadedmetadata', () => {
   emuTime = 0;
   needDetect = true; dirty = true; tipPending = true;
   if (skeletonOn) loadPose().catch(()=>{});
-  if (capturedFile) setTimeout(() => flashHint('💾 Tipp: Aufnahme oben „in Fotos sichern“, sonst ist sie nach dem Schließen weg'), 600);
   if (workRestored){ workRestored = false; setTimeout(() => flashHint('📂 Lesezeichen und Linien von früher wiederhergestellt'), 300); syncTechUI(); }
   if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(onVideoFrame);
 });
