@@ -77,7 +77,9 @@
 
   .grid3{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-bottom:10px}
   .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-  .tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+  .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .iconbtn{min-width:52px;font-size:1.25rem;padding:6px 10px}
+  .snapbtn{width:100%;margin:0 0 12px}
   .playbtn{font-size:1.3rem}
   .label{font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:2px 2px 6px}
   .fpsinfo{font-size:.82rem;color:var(--muted);font-weight:700;text-align:center;margin:-4px 0 10px}
@@ -138,7 +140,7 @@
   body.fs .stage{position:fixed;inset:0;z-index:40;width:100vw;height:100vh!important;height:100dvh!important;margin:0;border:0;border-radius:0}
   body.fs .fsbar{display:block;position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(0,0,0,.72);
     padding:6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
-  body.fs .fsbtns{display:grid;grid-template-columns:1fr 1.4fr 1fr .8fr .8fr;gap:8px}
+  body.fs .fsbtns{display:grid;grid-template-columns:1fr 1.3fr 1fr .8fr .8fr .8fr;gap:6px}
   body.fs .fsbtns button{min-height:48px;padding:4px;font-size:1.3rem;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
   body.fs .fsbtns button.primary{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
   body.fs .zoomctl{bottom:calc(118px + env(safe-area-inset-bottom));right:calc(8px + env(safe-area-inset-right))}
@@ -167,8 +169,8 @@
       <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät · <span style="color:var(--warn)">Testversion mit Offline-Modus</span></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button id="grenzBtn" class="small">⚙️ Grenzwerte</button>
-      <button id="sunBtn" class="small" aria-pressed="false">☀️ Sonnenmodus</button>
+      <button id="grenzBtn" class="small iconbtn" aria-label="Grenzwerte">⚙️</button>
+      <button id="sunBtn" class="small iconbtn" aria-pressed="false" aria-label="Sonnenmodus">☀️</button>
     </div>
   </header>
 
@@ -207,6 +209,7 @@
         <span id="zoomLabel">1,0×</span>
         <button id="zoomIn" aria-label="Hineinzoomen">+</button>
         <button id="zoomReset" aria-label="Zoom zurücksetzen">⟲</button>
+        <button id="fsBtn" aria-label="Großansicht">⛶</button>
       </div>
       <div id="drawHint" class="drawhint hidden"></div>
       <div id="fsChk" class="fschk hidden"></div>
@@ -217,6 +220,7 @@
           <button id="fsPlay" class="primary" aria-label="Abspielen">▶</button>
           <button id="fsFwd" aria-label="Ein Bild vor">⏭</button>
           <button id="fsChkBtn" aria-label="Checkliste einblenden" aria-pressed="false">📋</button>
+          <button id="fsSnap" aria-label="Standbild speichern">📷</button>
           <button id="fsClose" aria-label="Großansicht schließen">✕</button>
         </div>
       </div>
@@ -247,11 +251,9 @@
         <div class="label">Werkzeuge</div>
         <div class="tools">
           <button id="skelBtn" aria-pressed="true">🦴 Skelett</button>
-          <button id="fsBtn">⛶ Großansicht</button>
-          <button id="stockBtn" aria-pressed="false">🦯 Stock einzeichnen</button>
-          <button id="skiBtn" aria-pressed="false">🎿 Ski einzeichnen</button>
-          <button id="clearBtn" style="grid-column:span 2">🗑 Linien dieses Bilds löschen</button>
-          <button id="snapBtn" class="primary" style="grid-column:span 2">📷 Standbild speichern</button>
+          <button id="stockBtn" aria-pressed="false">🦯 Stock</button>
+          <button id="skiBtn" aria-pressed="false">🎿 Ski</button>
+          <button id="clearBtn" class="hidden" style="grid-column:1 / -1">🗑 Linien dieses Bilds löschen</button>
         </div>
       </div>
       <div>
@@ -316,7 +318,7 @@
           </div>
           <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: mit 🦯 Stock einzeichnen (max. 2, Pfeil = Stockspitze). Am Hang 🎿 Ski einzeichnen (max. 2) – dann beziehen sich Unterschenkel- und Stockwinkel auf den Ski statt auf die Waagerechte. Linien gelten nur für das Bild, auf dem sie gezeichnet wurden. Mit aktivem Werkzeug lassen sich nur Linien dieser Art verschieben; Antippen + ✕ löscht. Weiß gestrichelt = Bezugslinie (Waagerechte bzw. Senkrechte).</p>
         </div>
-        <p id="techHint" class="axisnote hidden">Im Technik-Modus zeigt das Video automatisch die Winkel der gewählten Phase – nummeriert wie in der Checkliste und gleich eingefärbt (grün ✓, gelb ≈, orange ✗).</p>
+        <button id="snapBtn" class="primary snapbtn">📷 Standbild speichern</button>
 
         <div id="trainer" class="card trainer">
           <h2>🧑‍🏫 Trainer-Hinweis</h2>
@@ -547,7 +549,7 @@ function renderGrenz(){
     `<div class="gctl"><button data-gk="${x.k}" data-gd="-1" aria-label="${esc(x.l)} verringern">−</button><span class="gv">${grenzFmt(x, CFG[x.k])}</span>` +
     `<button data-gk="${x.k}" data-gd="1" aria-label="${esc(x.l)} erhöhen">+</button></div>` +
     `<div class="gh">${esc(x.h)}${Math.abs(CFG[x.k] - x.d) > 1e-9 ? ' · Standard: ' + grenzFmt(x, x.d) : ''}</div></div>`).join('');
-  $('grenzBtn').textContent = grenzChanged() ? '⚙️ Grenzwerte •' : '⚙️ Grenzwerte';
+  $('grenzBtn').textContent = grenzChanged() ? '⚙️•' : '⚙️';
 }
 function applyGrenz(){
   try{ const o = {}; for (const x of GRENZ) if (x.k && Math.abs(CFG[x.k] - x.d) > 1e-9) o[x.k] = CFG[x.k]; localStorage.setItem('ll-grenz', JSON.stringify(o)); }catch(e){}
@@ -826,7 +828,7 @@ function setFs(on){
   lastFsChk = ''; dirty = true;
   setTimeout(() => { layoutStage(); clampView(); applyView(); }, 50);
 }
-$('fsBtn').onclick = () => setFs(true);
+$('fsBtn').onclick = e => { e.stopPropagation(); setFs(!document.body.classList.contains('fs')); };
 /* 📋 Checkliste halbtransparent über dem Video (nur Großansicht) */
 let fsChkOn = false, lastFsChk = '';
 $('fsChkBtn').onclick = () => { fsChkOn = !fsChkOn; $('fsChkBtn').setAttribute('aria-pressed', String(fsChkOn)); lastFsChk = ''; dirty = true; };
@@ -1177,6 +1179,7 @@ function render(){
   if (skeletonOn && lastPose) drawSkeleton(r);
   drawMarks(r);
   updateTouch();
+  $('clearBtn').classList.toggle('hidden', !marksNow().length);
   updateInfobox();
   if (currentTech() && !isPlaying()) renderTechCard();   // während der Wiedergabe Checkliste einfrieren: kein Springen der Seite
   renderFsChk();
@@ -1567,6 +1570,7 @@ function saveSnapshot(){
   flashHint('📷 Standbild erstellt – „Bild sichern“ legt es in Fotos ab');
 }
 $('snapBtn').onclick = saveSnapshot;
+$('fsSnap').onclick = saveSnapshot;
 
 /* Winkel-Auswahl */
 function syncAxisButtons(){
@@ -2279,7 +2283,6 @@ function syncTechUI(){
   $('techPick').classList.toggle('hidden', !techPickOpen);
   document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
   $('axisBox').classList.toggle('hidden', techMode !== 'frei');
-  $('techHint').classList.toggle('hidden', !T);
   dirty = true;
   if (!T) return;
   if (techPhase >= T.phases.length) techPhase = 0;
