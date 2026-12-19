@@ -1396,7 +1396,7 @@ function updateInfobox(){
     const tr = techResults(), T = currentTech();
     const m = tr ? tr.res.filter(x => x.st !== 'na' && x.st !== 'unc') : [];
     const ok = m.filter(x => x.st === 'ok').length;
-    infobox.innerHTML = `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${techPhase + 1}: ${esc(T.phases[techPhase].name)} · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span></div>`;
+    infobox.innerHTML = `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${phaseLabel(T, techPhase)}: ${esc(T.phases[techPhase].name)} · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span></div>`;
     return;
   }
   const br = basisResults();
@@ -1488,7 +1488,7 @@ function saveSnapshot(){
   const out = document.createElement('canvas'), c = out.getContext('2d');
   const fs = Math.max(18, Math.min(40, W / 36)), pad = fs * 1.4, font = w => `${w} ${fs}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
   const T = currentTech(), P = T ? T.phases[Math.min(techPhase, T.phases.length - 1)] : null;
-  const title = T ? `${T.name} · ${techView === 'front' ? 'Vorne (frontal)' : 'Seite'} · Phase ${techPhase + 1}: ${P.name}`
+  const title = T ? `${T.name} · ${techView === 'front' ? 'Vorne (frontal)' : 'Seite'} · Phase ${phaseLabel(T, techPhase)}: ${P.name}`
                   : (techMode === 'frei' ? 'Freie Messung' : 'Langlauf-Videoanalyse');
   const sub = `Zeit ${fmt(video.currentTime)} · ${new Date().toLocaleDateString('de-DE')}`;
 
@@ -1545,7 +1545,7 @@ function saveSnapshot(){
   const bin = atob(dataUrl.split(',')[1]), u8 = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const blob = new Blob([u8], { type:'image/jpeg' });
-  const name = `Langlauf_${T ? techMode + '_Phase' + (techPhase + 1) : 'Messung'}_${fmt(video.currentTime).replace(/[:.]/g, '-')}.jpg`;
+  const name = `Langlauf_${T ? techMode + '_Phase' + phaseLabel(T, techPhase) : 'Messung'}_${fmt(video.currentTime).replace(/[:.]/g, '-')}.jpg`;
   let file = null; try{ file = new File([blob], name, { type:'image/jpeg' }); }catch(e){}
   if (file && navigator.canShare && navigator.canShare({ files:[file] })){
     navigator.share({ files:[file], title: title }).catch(() => {});
@@ -1672,7 +1672,7 @@ const TECH = {
    NFAS = Bein gegenüber (Gleitbein in Phase 1–2, danach Abdruckbein), FAS = Bein gleiche Seite (Schwungbein, ab Phase 4 Gleitbein).
    Doppelstock mit Zwischenschritt: GL = vorderes, AB = hinteres Bein (Beschriftung je Phase). */
 Object.assign(TECH, {
-  diag: { name:'Diagonalschritt', side:'Abdruckarm in Phase 1', phases:[
+  diag: { name:'Diagonalschritt', side:null, twoSided:true, phases:[
     { name:'Ausgangsposition', checks:[
         ['ar:FA','80-100','Arm-Rumpf-Winkel Abdruckarm'], ['ell:FA','80-100','Ellbogenwinkel Abdruckarm'], ['hand:FA:auge:at','','Abdruckarm-Hand auf Augenhöhe'],
         ['ar:NFA','ca45','Arm-Rumpf-Winkel Schwungarm'], ['rumpf','ca70'],
@@ -1839,6 +1839,13 @@ const STOCK = {
 };
 for (const k in STOCK) for (const i in STOCK[k]) TECH[k].phases[i].stock = STOCK[k][i];
 for (const k in FRONT) FRONT[k].forEach((f, i) => { const P = TECH[k].phases[i]; P.fchecks = f.c; P.fself = f.s; });
+/* Diagonalschritt: ein Zyklus = 2 Schritte → Phasen L1–L5 (linker Arm vorne) und R1–R5 (rechter Arm vorne), in zeitlicher Reihenfolge */
+for (const k in TECH) if (TECH[k].twoSided){
+  const base = TECH[k].phases;
+  TECH[k].phases = ['L', 'R'].flatMap(sd => base.map((P, i) => ({ ...P, sd, hi:i, tag: sd + (i + 1) })));
+}
+const phaseLabel = (T, i) => { const P = T && T.phases[i]; return P && P.tag ? P.tag : String(i + 1); };
+function sideNow(){ const T = TECH[techMode], P = T && T.phases[techPhase]; return P && P.sd ? P.sd : techSide; }
 
 let techMode = 'frei', techSide = 'L', techPhase = 0, focusIdx = null, techView = 'side';
 try{
@@ -1866,7 +1873,7 @@ function parseTarget(t){
 const deg = r => r * 180 / Math.PI;
 const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 function legOf(a, role){
-  const own = techSide === 'L' ? a.L : a.R, other = techSide === 'L' ? a.R : a.L;
+  const sd = sideNow(), own = sd === 'L' ? a.L : a.R, other = sd === 'L' ? a.R : a.L;
   if (role === 'LA') return a.L;
   if (role === 'RA') return a.R;
   if (role === 'GLF' || role === 'ABF'){   // frontal: Gleitbein = Fuß näher unter der Hüfte
@@ -1880,7 +1887,7 @@ function legOf(a, role){
 function armOf(a, role){
   const L = { sh:a.all[11], el:a.all[13], wr:a.all[15], hip:a.L.hip };
   const R = { sh:a.all[12], el:a.all[14], wr:a.all[16], hip:a.R.hip };
-  const own = techSide === 'L' ? L : R, other = techSide === 'L' ? R : L;
+  const sd = sideNow(), own = sd === 'L' ? L : R, other = sd === 'L' ? R : L;
   if (role === 'ARMSEL' && basisArm !== 'auto') return basisArm === 'L' ? L : R;
   if (role === 'FA') return own;
   if (role === 'NFA') return other;
@@ -2244,7 +2251,7 @@ function renderTechCard(){
   const self = selfL.length ? `<div class="label" style="margin-top:12px">Selbst im Video prüfen</div><ul class="selfchk">${selfL.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
   const slope = techView === 'side' && ['dsAn','s11an','s21berg'].includes(techMode) && !marksNow().some(m => m.type === 'ski')
     ? '<p class="technote" style="color:var(--warn);font-weight:800">⚠️ Kein Ski eingezeichnet – Winkel zum Boden beziehen sich auf die Waagerechte. Für genaue Werte am Hang 🎿 Ski einzeichnen.</p>' : '';
-  const bm = bmGet(techPhase), n = techPhase + 1;
+  const bm = bmGet(techPhase), n = phaseLabel(T, techPhase);
   const bmHtml = !video.videoWidth ? '' : bm == null
     ? `<div class="bmrow"><button class="small" data-bm="set">📌 Dieses Bild als Phase ${n} merken</button></div>`
     : `<div class="bmrow"><button class="small" data-bm="set">📌 Phase ${n} neu auf dieses Bild setzen</button><button class="small" data-bm="del" aria-label="Lesezeichen löschen">✕</button></div>` +
@@ -2254,7 +2261,7 @@ function renderTechCard(){
     ? `<div class="viewwarn">⚠️ Sieht nach ${vg === 'front' ? 'Frontalaufnahme (von vorne/hinten)' : 'Seitenaufnahme'} aus – die Werte passen dann nicht.<button class="small" data-view-fix="${vg}">Auf „${vg === 'front' ? 'Vorne (frontal)' : 'Seite'}“ umstellen</button></div>` : '';
   const grenzNote = grenzChanged() ? '<p class="technote" style="color:var(--warn);font-weight:800">⚙️ Angepasste Grenzwerte aktiv – Bewertung weicht vom Standard ab.</p>' : '';
   const uncNote = tr && tr.res.some(r => r.unc) ? '<p class="technote">? = Punkt schlecht sichtbar (z. B. vom Stock verdeckt) – Wert nur mit Vorsicht verwenden, zählt nicht als Fehler.</p>' : '';
-  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Vorne (frontal)' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${viewWarn}${bmHtml}${rows}${uncNote}${grenzNote}${self}${slope}
+  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Vorne (frontal)' : 'Seite'} · Phase ${phaseLabel(T, techPhase)}: ${esc(P.name)}</h3>${viewWarn}${bmHtml}${rows}${uncNote}${grenzNote}${self}${slope}
     <p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
       ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < ' + CFG.F_ACHSE + '°, Seitneigung < ' + CFG.F_SEIT + '°, Beinachse < ' + CFG.F_BEIN + '°, Lot max. ' + Math.round(CFG.F_LOT * 100) + ' % Schulterbreite, Hände ' + Math.round(CFG.F_HAND_MIN * 100) + '–' + Math.round(CFG.F_HAND_MAX * 100) + ' % Schulterbreite) sind Richtwerte.'
       : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p>`;
@@ -2278,8 +2285,10 @@ function syncTechUI(){
   if (T.side) $('sideLabel').textContent = T.side;
   document.querySelectorAll('#sideRow [data-side]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.side === techSide)));
   document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
+  const GRP = { L:'Linker Arm vorne', R:'Rechter Arm vorne' };
   $('phaseRow').innerHTML = T.phases.map((p, i) =>
-    `<button data-phase="${i}" aria-pressed="${i === techPhase}">${bmGet(i) != null ? '📌 ' : ''}${i + 1} · ${esc(p.name)}</button>`).join('');
+    (p.sd && (i === 0 || T.phases[i - 1].sd !== p.sd) ? `<div class="label" style="grid-column:1 / -1;margin-top:${i ? 8 : 0}px">${GRP[p.sd]}</div>` : '') +
+    `<button data-phase="${i}" aria-pressed="${i === techPhase}">${bmGet(i) != null ? '📌 ' : ''}${phaseLabel(T, i)} · ${esc(p.name)}</button>`).join('');
   lastTechHtml = '';
   renderTechCard();
 }
@@ -2403,7 +2412,8 @@ const HINTS = {
 
 function phaseHints(){
   const H = HINTS[techMode];
-  return H ? { src: H.src, list: H.p[Math.min(techPhase, H.p.length - 1)] || [] } : null;
+  const T = TECH[techMode], P = T && T.phases[techPhase], hi = P && P.hi != null ? P.hi : techPhase;
+  return H ? { src: H.src, list: H.p[Math.min(hi, H.p.length - 1)] || [] } : null;
 }
 function setTrainer(kind, tip, measured, hints = null, src = ''){
   $('trainer').className = 'card trainer ' + (kind || '');
@@ -2418,7 +2428,7 @@ function updateTrainer(){
   const a = analysis;
   if (currentTech()){
     const tr = techResults(), ph = phaseHints();
-    const src = ph ? `Quelle: DSV-Technikmanual ${ph.src}, Methodische Hinweise Phase ${techPhase + 1} (sinngemäß, gekürzt)` : '';
+    const src = ph ? `Quelle: DSV-Technikmanual ${ph.src}, Methodische Hinweise Phase ${(tr && tr.P.hi != null ? tr.P.hi : techPhase) + 1} (sinngemäß, gekürzt)` : '';
     const all = ph ? ph.list.map(h => h[0]) : [];
     if (!tr || tr.res.every(r => r.st === 'na' || r.st === 'unc')){
       setTrainer('warn', `Person nicht gut erkannt – ${techView === 'front' ? 'genau von vorne oder hinten' : 'von der Seite'} filmen, ganzer Körper von Kopf bis Ski im Bild.`, '', all, src);
@@ -2427,7 +2437,7 @@ function updateTrainer(){
     const measured = tr.res.filter(r => r.st !== 'na' && r.st !== 'unc');
     const good = measured.filter(r => r.st === 'ok').length;
     const bad = tr.res.find(r => r.st === 'bad') || tr.res.find(r => r.st === 'near');
-    const info = `Phase ${techPhase + 1} (${tr.P.name}): ${good} von ${measured.length} Messpunkten im Soll`;
+    const info = `Phase ${phaseLabel(tr.T, techPhase)} (${tr.P.name}): ${good} von ${measured.length} Messpunkten im Soll`;
     if (!bad){
       setTrainer('good', ph && ph.list.length ? ph.list[0][0] : 'Alle messbaren Punkte im Soll.', info + ' ✓', all.slice(1), src);
       return;
