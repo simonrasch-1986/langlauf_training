@@ -153,6 +153,7 @@
   .fschk .chk{font-size:.85rem}
   .fschk .soll{color:#c3ccd6}
   body.fs .fsbtns button[aria-pressed="true"]{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
+  body:not(.ws) .wsonly{display:none}
   .appfoot{font-size:.75rem;color:var(--muted);font-weight:600;text-align:center;margin:18px 8px 4px;line-height:1.5}
   .loadingmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;background:rgba(0,0,0,.6);pointer-events:none}
 
@@ -169,6 +170,8 @@
       <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät · <span style="color:var(--warn)">Testversion mit Offline-Modus</span></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="small wsonly" data-pick="gallery">📁 Video</button>
+      <button id="snapTop" class="small iconbtn wsonly" aria-label="Standbild speichern">📷</button>
       <button id="grenzBtn" class="small iconbtn" aria-label="Grenzwerte">⚙️</button>
       <button id="sunBtn" class="small iconbtn" aria-pressed="false" aria-label="Sonnenmodus">☀️</button>
     </div>
@@ -190,11 +193,6 @@
 
   <!-- Arbeitsbereich -->
   <section id="workspace" class="hidden">
-    <div class="topbar">
-      <button class="small" data-pick="gallery">📁 Anderes Video</button>
-      <button class="small" data-tips>💡 Filmtipps</button>
-    </div>
-
     <div id="stage" class="stage">
       <video id="video" playsinline webkit-playsinline muted preload="auto"></video>
       <canvas id="overlay"></canvas>
@@ -257,11 +255,12 @@
         <div class="label">Ansicht – wie wurde gefilmt?</div>
         <div class="grid2" id="viewRow">
           <button data-view="side">Seite (lateral)</button>
-          <button data-view="front">Frontal (vorne/hinten)</button>
+          <button data-view="front">Vorne (frontal)</button>
         </div>
         <div class="label">Technik</div>
         <button id="techToggle" class="techtoggle" aria-expanded="false"></button>
         <div id="techPick" class="hidden">
+          <div class="chips techrow"><button data-tech="frei">📐 Freie Messung (ohne Sollwerte)</button></div>
           <div class="label">Klassisch</div>
           <div class="chips techrow">
           <button data-tech="diag">Diagonal&shy;schritt</button>
@@ -277,7 +276,6 @@
           <button data-tech="s11eb">1:1 in der Ebene</button>
           <button data-tech="s11an">1:1 am Anstieg</button>
         </div>
-          <div class="chips techrow"><button data-tech="frei">📐 Freie Messung (ohne Sollwerte)</button></div>
         </div>
         <div id="techOpts" class="hidden">
           <div id="sideBox">
@@ -378,7 +376,7 @@ const GRENZ = [
   { k:'STRECK', l:'Bein gestreckt ab', h:'Kniewinkel für „Bein gestreckt“', d:165, s:1, min:150, max:178, u:'°' },
   { k:'KV', l:'Knie über Vorfuß ab', h:'Knie liegt so weit (in % der Fußlänge) vor dem Sprunggelenk', d:0.4, s:0.05, min:0, max:1, u:'%' },
   { k:'HAND', l:'Handhöhe Spielraum', h:'± in % der Rumpflänge („auf …höhe“: das 1,5-Fache)', d:0.12, s:0.01, min:0.04, max:0.3, u:'%', pm:true },
-  { g:'Frontal (Richtwerte – Manual ohne Zahlen)' },
+  { g:'Vorne / frontal (Richtwerte – Manual ohne Zahlen)' },
   { k:'F_ACHSE', l:'Schulter-/Hüftachse bis', h:'Abweichung der Achsen voneinander', d:6, s:1, min:2, max:20, u:'°' },
   { k:'F_SEIT', l:'Seitneigung bis', h:'Rumpf zur Senkrechten', d:8, s:1, min:2, max:20, u:'°' },
   { k:'F_BEIN', l:'Beinachse bis', h:'Knick in Hüfte–Knie–Sprunggelenk', d:10, s:1, min:3, max:25, u:'°' },
@@ -500,7 +498,7 @@ document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click'
 /* Filmtipps (passend zu Technik und Ansicht) */
 function showTips(){
   const T = TECH[techMode], front = T && techView === 'front';
-  $('tipsFor').textContent = T ? `Für: ${T.name} · ${front ? 'Frontal' : 'Seite'}` : 'Allgemein – für passende Tipps vorher Technik und Ansicht wählen';
+  $('tipsFor').textContent = T ? `Für: ${T.name} · ${front ? 'Vorne (frontal)' : 'Seite'}` : 'Allgemein – für passende Tipps vorher Technik und Ansicht wählen';
   const L = [
     'Mit der <b>normalen Kamera-App</b> filmen und das Video dann hier aus der Galerie wählen – so bleibt die volle Qualität erhalten.',
     front ? '<b>Genau von vorne oder hinten</b> filmen – das Kind läuft direkt auf die Kamera zu bzw. von ihr weg.'
@@ -519,7 +517,6 @@ function showTips(){
 }
 function hideTips(){ $('tipsSheet').classList.add('hidden'); }
 $('tipsBtn').onclick = () => showTips();
-document.querySelectorAll('[data-tips]').forEach(b => b.onclick = () => showTips());
 /* Grenzwerte-Menü */
 function grenzFmt(x, v){
   const sign = x.pm ? '± ' : '';
@@ -579,6 +576,7 @@ function loadVideo(file){
   // Arbeitsbereich sofort zeigen: iOS lädt Videos in unsichtbaren Elementen teils nicht
   $('hero').classList.add('hidden');
   $('workspace').classList.remove('hidden');
+  document.body.classList.add('ws');
   $('loadingMsg').classList.remove('hidden');
 
   video.muted = true;
@@ -619,6 +617,7 @@ function showLoadError(){
   $('loadingMsg').classList.add('hidden');
   $('hero').classList.remove('hidden');
   $('workspace').classList.add('hidden');
+  document.body.classList.remove('ws');
   const name = currentFile ? currentFile.name : '';
   let msg = `Das Video „${name}“ kann dieser Browser nicht abspielen.\n\n`;
   if (!isApple){
@@ -1466,7 +1465,7 @@ function saveSnapshot(){
   const out = document.createElement('canvas'), c = out.getContext('2d');
   const fs = Math.max(18, Math.min(40, W / 36)), pad = fs * 1.4, font = w => `${w} ${fs}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
   const T = currentTech(), P = T ? T.phases[Math.min(techPhase, T.phases.length - 1)] : null;
-  const title = T ? `${T.name} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${P.name}`
+  const title = T ? `${T.name} · ${techView === 'front' ? 'Vorne (frontal)' : 'Seite'} · Phase ${techPhase + 1}: ${P.name}`
                   : (techMode === 'frei' ? 'Freie Messung' : 'Langlauf-Videoanalyse');
   const sub = `Zeit ${fmt(video.currentTime)} · ${new Date().toLocaleDateString('de-DE')}`;
 
@@ -1536,6 +1535,7 @@ function saveSnapshot(){
 }
 $('snapBtn').onclick = saveSnapshot;
 $('fsSnap').onclick = saveSnapshot;
+$('snapTop').onclick = saveSnapshot;
 
 /* Winkel-Auswahl */
 function syncAxisButtons(){
@@ -2228,10 +2228,10 @@ function renderTechCard(){
       (Math.abs(video.currentTime - bm) > 0.6 / fps ? `<button class="small bmgo" data-bm="go">⚠️ Bild ≠ Lesezeichen Phase ${n} – zurückspringen ↩</button>` : '');
   const vg = viewGuess();
   const viewWarn = vg && vg !== techView
-    ? `<div class="viewwarn">⚠️ Sieht nach ${vg === 'front' ? 'Frontalaufnahme (von vorne/hinten)' : 'Seitenaufnahme'} aus – die Werte passen dann nicht.<button class="small" data-view-fix="${vg}">Auf „${vg === 'front' ? 'Frontal' : 'Seite'}“ umstellen</button></div>` : '';
+    ? `<div class="viewwarn">⚠️ Sieht nach ${vg === 'front' ? 'Frontalaufnahme (von vorne/hinten)' : 'Seitenaufnahme'} aus – die Werte passen dann nicht.<button class="small" data-view-fix="${vg}">Auf „${vg === 'front' ? 'Vorne (frontal)' : 'Seite'}“ umstellen</button></div>` : '';
   const grenzNote = grenzChanged() ? '<p class="technote" style="color:var(--warn);font-weight:800">⚙️ Angepasste Grenzwerte aktiv – Bewertung weicht vom Standard ab.</p>' : '';
   const uncNote = tr && tr.res.some(r => r.unc) ? '<p class="technote">? = Punkt schlecht sichtbar (z. B. vom Stock verdeckt) – Wert nur mit Vorsicht verwenden, zählt nicht als Fehler.</p>' : '';
-  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Frontal' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${viewWarn}${bmHtml}${rows}${uncNote}${grenzNote}${self}${slope}
+  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Vorne (frontal)' : 'Seite'} · Phase ${techPhase + 1}: ${esc(P.name)}</h3>${viewWarn}${bmHtml}${rows}${uncNote}${grenzNote}${self}${slope}
     <p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
       ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < ' + CFG.F_ACHSE + '°, Seitneigung < ' + CFG.F_SEIT + '°, Beinachse < ' + CFG.F_BEIN + '°, Lot max. ' + Math.round(CFG.F_LOT * 100) + ' % Schulterbreite, Hände ' + Math.round(CFG.F_HAND_MIN * 100) + '–' + Math.round(CFG.F_HAND_MAX * 100) + ' % Schulterbreite) sind Richtwerte.'
       : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p>`;
