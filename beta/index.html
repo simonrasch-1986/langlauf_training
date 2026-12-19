@@ -132,6 +132,25 @@
   .grow .gv{min-width:4.2em;text-align:center;font-weight:900;font-variant-numeric:tabular-nums}
   .grow.chg .gv{color:var(--warn)}
   .ggroup{margin:14px 0 0;font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .techtoggle{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;margin-bottom:10px;border-color:var(--accent)}
+  .fsbar{display:none}
+  body.fs{overflow:hidden}
+  body.fs .stage{position:fixed;inset:0;z-index:40;width:100vw;height:100vh!important;height:100dvh!important;margin:0;border:0;border-radius:0}
+  body.fs .fsbar{display:block;position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(0,0,0,.72);
+    padding:6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  body.fs .fsbtns{display:grid;grid-template-columns:1fr 1.4fr 1fr .8fr .8fr;gap:8px}
+  body.fs .fsbtns button{min-height:48px;padding:4px;font-size:1.3rem;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+  body.fs .fsbtns button.primary{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
+  body.fs .zoomctl{bottom:calc(118px + env(safe-area-inset-bottom));right:calc(8px + env(safe-area-inset-right))}
+  body.fs .drawhint{bottom:calc(118px + env(safe-area-inset-bottom))}
+  body.fs .infobox{top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left))}
+  body.fs .chip{top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}
+  body:not(.fs) .fschk{display:none}
+  .fschk{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:calc(60px + env(safe-area-inset-top));
+    max-height:42%;overflow:auto;z-index:3;background:rgba(10,14,19,.8);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:6px 10px;font-size:.85rem}
+  .fschk .chk{font-size:.85rem}
+  .fschk .soll{color:#c3ccd6}
+  body.fs .fsbtns button[aria-pressed="true"]{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
   .appfoot{font-size:.75rem;color:var(--muted);font-weight:600;text-align:center;margin:18px 8px 4px;line-height:1.5}
   .loadingmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;background:rgba(0,0,0,.6);pointer-events:none}
 
@@ -174,6 +193,7 @@
     <div class="topbar">
       <button class="small" data-pick="gallery">📁 Anderes Video</button>
       <button class="small" data-pick="capture">🎥 Neu aufnehmen</button>
+      <button id="saveVidBtn" class="small primary hidden" style="flex-basis:100%">💾 Aufgenommenes Video in Fotos sichern</button>
     </div>
 
     <div id="stage" class="stage">
@@ -189,6 +209,17 @@
         <button id="zoomReset" aria-label="Zoom zurücksetzen">⟲</button>
       </div>
       <div id="drawHint" class="drawhint hidden"></div>
+      <div id="fsChk" class="fschk hidden"></div>
+      <div id="fsBar" class="fsbar">
+        <input id="fsTime" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste">
+        <div class="fsbtns">
+          <button id="fsBack" aria-label="Ein Bild zurück">⏮</button>
+          <button id="fsPlay" class="primary" aria-label="Abspielen">▶</button>
+          <button id="fsFwd" aria-label="Ein Bild vor">⏭</button>
+          <button id="fsChkBtn" aria-label="Checkliste einblenden" aria-pressed="false">📋</button>
+          <button id="fsClose" aria-label="Großansicht schließen">✕</button>
+        </div>
+      </div>
     </div>
 
     <div class="timerow">
@@ -213,20 +244,41 @@
           <button data-rate="0.25" aria-pressed="false">25 %</button>
           <button data-rate="0.1" aria-pressed="false">10 %</button>
         </div>
-        <div class="label">Technik – Klassisch</div>
-        <div class="chips techrow">
+        <div class="label">Werkzeuge</div>
+        <div class="tools">
+          <button id="skelBtn" aria-pressed="true">🦴 Skelett</button>
+          <button id="fsBtn">⛶ Großansicht</button>
+          <button id="stockBtn" aria-pressed="false">🦯 Stock einzeichnen</button>
+          <button id="skiBtn" aria-pressed="false">🎿 Ski einzeichnen</button>
+          <button id="clearBtn" style="grid-column:span 2">🗑 Linien dieses Bilds löschen</button>
+          <button id="snapBtn" class="primary" style="grid-column:span 2">📷 Standbild speichern</button>
+        </div>
+      </div>
+      <div>
+        <div class="label">Ansicht – wie wurde gefilmt?</div>
+        <div class="grid2" id="viewRow">
+          <button data-view="side">Seite (lateral)</button>
+          <button data-view="front">Frontal (vorne/hinten)</button>
+        </div>
+        <div class="label">Technik</div>
+        <button id="techToggle" class="techtoggle" aria-expanded="false"></button>
+        <div id="techPick" class="hidden">
+          <div class="label">Klassisch</div>
+          <div class="chips techrow">
           <button data-tech="diag">Diagonal&shy;schritt</button>
           <button data-tech="dsEb">Doppelstock Ebene</button>
           <button data-tech="dsAn">Doppelstock Anstieg</button>
           <button data-tech="dsZw">Doppelstock mit Zwischen&shy;schritt</button>
         </div>
-        <div class="label">Technik – Skating</div>
-        <div class="chips techrow">
+          <div class="label">Skating</div>
+          <div class="chips techrow">
           <button data-tech="s21">Skating 2:1</button>
           <button data-tech="s21arm">2:1 aktiver Armschwung</button>
           <button data-tech="s21berg">2:1 am Berg gesprungen</button>
           <button data-tech="s11eb">1:1 in der Ebene</button>
           <button data-tech="s11an">1:1 am Anstieg</button>
+        </div>
+          <div class="chips techrow"><button data-tech="frei">📐 Freie Messung (ohne Sollwerte)</button></div>
         </div>
         <div id="techOpts" class="hidden">
           <div id="sideBox">
@@ -236,27 +288,10 @@
               <button data-side="R">Rechts</button>
             </div>
           </div>
-          <div class="label">Ansicht – wie wurde gefilmt?</div>
-          <div class="grid2" id="viewRow">
-            <button data-view="side">Seite (lateral)</button>
-            <button data-view="front">Frontal (vorne/hinten)</button>
-          </div>
           <div class="label">Phase – Video auf das passende Bild stellen</div>
           <div class="chips" id="phaseRow"></div>
           <div id="techCard" class="card techcard"></div>
         </div>
-      </div>
-      <div>
-        <div class="label">Werkzeuge</div>
-        <div class="tools">
-          <button id="skelBtn" aria-pressed="true">🦴 Skelett</button>
-          <button id="freiBtn" aria-pressed="false">📐 Freie Messung</button>
-          <button id="stockBtn" aria-pressed="false">🦯 Stock einzeichnen</button>
-          <button id="skiBtn" aria-pressed="false">🎿 Ski einzeichnen</button>
-          <button id="clearBtn" style="grid-column:span 2">🗑 Linien dieses Bilds löschen</button>
-          <button id="snapBtn" class="primary" style="grid-column:span 2">📷 Standbild speichern</button>
-        </div>
-
         <div id="axisBox">
           <div class="label">Freie Messung – Winkel &amp; Lote wählen (ohne Sollwerte)</div>
           <div class="chips" id="axisRow">
@@ -536,8 +571,25 @@ $('tipsSheet').addEventListener('click', e => { if (e.target.id === 'tipsSheet')
 ['fileGallery','fileCapture'].forEach(id => $(id).addEventListener('change', e => {
   const f = e.target.files && e.target.files[0];
   e.target.value = '';
-  if (f) loadVideo(f);
+  if (!f) return;
+  capturedFile = id === 'fileCapture' ? f : null;
+  $('saveVidBtn').classList.toggle('hidden', !capturedFile);
+  loadVideo(f);
 }));
+/* In der App aufgenommene Videos landen auf dem iPhone nicht automatisch in Fotos → über das Teilen-Menü sichern (bleibt auf dem Gerät) */
+let capturedFile = null;
+$('saveVidBtn').onclick = () => {
+  const f = capturedFile; if (!f) return;
+  let file = f;
+  if (!f.name){ try{ file = new File([f], 'Langlauf_Aufnahme.mov', { type: f.type || 'video/quicktime' }); }catch(e){} }
+  if (navigator.canShare && navigator.canShare({ files:[file] })){
+    navigator.share({ files:[file] }).then(() => flashHint('💾 Video gesichert')).catch(() => {});
+  } else {
+    const url = URL.createObjectURL(file), a = document.createElement('a');
+    a.href = url; a.download = file.name || 'Langlauf_Aufnahme.mov'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+};
 
 let loadWatchdog = null, kickTimer = null, currentFile = null, triedDataUrl = false;
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -623,7 +675,7 @@ video.addEventListener('loadedmetadata', () => {
   $('loadingMsg').classList.add('hidden');
   $('hero').classList.add('hidden');
   $('workspace').classList.remove('hidden');
-  timeline.max = video.duration || 1;
+  timeline.max = video.duration || 1; fsTime.max = timeline.max;
   layoutStage();
   resetZoom();
   setRate(rate);
@@ -631,6 +683,7 @@ video.addEventListener('loadedmetadata', () => {
   emuTime = 0;
   needDetect = true; dirty = true; tipPending = true;
   if (skeletonOn) loadPose().catch(()=>{});
+  if (capturedFile) setTimeout(() => flashHint('💾 Tipp: Aufnahme oben „in Fotos sichern“, sonst ist sie nach dem Schließen weg'), 600);
   if (workRestored){ workRestored = false; setTimeout(() => flashHint('📂 Lesezeichen und Linien von früher wiederhergestellt'), 300); syncTechUI(); }
   if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(onVideoFrame);
 });
@@ -666,6 +719,7 @@ function updateFpsInfo(){
 function layoutStage(){
   const vw = video.videoWidth, vh = video.videoHeight;
   if (vw && vh){
+    if (document.body.classList.contains('fs')){ resizeCanvas(); return; }
     const maxH = window.innerHeight * (window.innerWidth > window.innerHeight ? 0.8 : 0.62);
     stage.style.height = Math.round(Math.min(stage.clientWidth * vh / vw, maxH)) + 'px';
   }
@@ -761,8 +815,52 @@ function onPaused(){ tipPending = true; needDetect = true; }
 function onPlayState(){
   const p = isPlaying();
   playBtn.textContent = p ? '⏸ Pause' : '▶ Abspielen';
+  $('fsPlay').textContent = p ? '⏸' : '▶';
   if (p) setTrainer('neutral', '▶ Video läuft … Pausiere, um die Hinweise zu sehen.', '');
 }
+
+/* Großansicht: Video füllt den ganzen Bildschirm (iPhone kennt kein Vollbild für Elemente, daher per CSS) */
+function setFs(on){
+  document.body.classList.toggle('fs', on);
+  if (on) window.scrollTo(0, 0);
+  lastFsChk = ''; dirty = true;
+  setTimeout(() => { layoutStage(); clampView(); applyView(); }, 50);
+}
+$('fsBtn').onclick = () => setFs(true);
+/* 📋 Checkliste halbtransparent über dem Video (nur Großansicht) */
+let fsChkOn = false, lastFsChk = '';
+$('fsChkBtn').onclick = () => { fsChkOn = !fsChkOn; $('fsChkBtn').setAttribute('aria-pressed', String(fsChkOn)); lastFsChk = ''; dirty = true; };
+function renderFsChk(){
+  const el = $('fsChk');
+  const show = fsChkOn && document.body.classList.contains('fs');
+  el.classList.toggle('hidden', !show);
+  if (!show) return;
+  const T = currentTech(), tr = T ? techResults() : null, rows = T ? (tr ? tr.res : []) : basisResults();
+  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?', info:'•' };
+  const html = !rows.length ? '<div>Keine Werte – Person nicht erkannt oder nichts gewählt.</div>'
+    : '<div class="chk">' + rows.map((r, i) => {
+        const sel = T && i === focusIdx ? ' sel' : '';
+        return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st] || '•'}</span><span data-i="${i}" class="${sel}">${i + 1}. ${esc(r.label)}</span>` +
+               `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>`;
+      }).join('') + '</div>';
+  if (html !== lastFsChk){ el.innerHTML = html; lastFsChk = html; }
+}
+$('fsChk').addEventListener('click', e => {
+  const c = e.target.closest('[data-i]'); if (!c || !currentTech()) return;
+  const i = +c.dataset.i; focusIdx = focusIdx === i ? null : i; lastTechHtml = ''; lastFsChk = ''; dirty = true;
+});
+$('fsClose').onclick = () => setFs(false);
+$('fsBack').onclick = () => step(-1);
+$('fsFwd').onclick  = () => step(+1);
+$('fsPlay').addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); togglePlay(); });
+$('fsPlay').addEventListener('click', e => { if (e.detail === 0) togglePlay(); });
+const fsTime = $('fsTime');
+fsTime.addEventListener('pointerdown', () => { scrubbing = true; if (isPlaying()) pause(); });
+fsTime.addEventListener('input', () => {
+  if (isPlaying()) pause();
+  const t = parseFloat(fsTime.value); video.currentTime = t; emuTime = t; updateTimeLabel(t);
+});
+fsTime.addEventListener('change', () => { scrubbing = false; });
 
 // Abspielen/Pause schon beim Berühren auslösen: iOS verwirft sonst den Tipp, wenn sich die Seite darunter bewegt
 playBtn.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); togglePlay(); });
@@ -806,7 +904,7 @@ function startGesture(){
   } else gStart = null;
 }
 stage.addEventListener('pointerdown', e => {
-  if (e.target.closest('.zoomctl')) return;
+  if (e.target.closest('.zoomctl') || e.target.closest('.fsbar') || e.target.closest('.fschk')) return;
   const p = stagePt(e);
   if (!edit && ptrs.size === 0 && video.videoWidth && !isPlaying()){   // läuft das Video: Tippen = Pause, nicht zeichnen
     if (delBtn && p.x >= delBtn.x && p.x <= delBtn.x + delBtn.w && p.y >= delBtn.y && p.y <= delBtn.y + delBtn.h){
@@ -955,6 +1053,7 @@ function updateTimeLabel(t){ timeLabel.textContent = `${fmt(t)} / ${fmt(video.du
 
 /* Tastatur (Desktop) */
 window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.body.classList.contains('fs')){ setFs(false); return; }
   if (e.target.tagName === 'INPUT' || !video.duration) return;
   if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
   else if (e.key === 'ArrowLeft'){ e.preventDefault(); step(-1); }
@@ -1080,6 +1179,7 @@ function render(){
   updateTouch();
   updateInfobox();
   if (currentTech() && !isPlaying()) renderTechCard();   // während der Wiedergabe Checkliste einfrieren: kein Springen der Seite
+  renderFsChk();
 }
 
 function SZ(){ return baseRect().w; }
@@ -1758,6 +1858,7 @@ try{
 if (techMode === 'front'){ techMode = 's21'; techView = 'front'; }
 if (techMode === 'klassisch') techMode = 'frei';   // früherer Basis-Modus
 if (!TECH[techMode] && techMode !== 'frei' && techMode !== 'none') techMode = 'frei';
+let techPickOpen = !TECH[techMode] && techMode !== 'frei';   // noch nichts gewählt: Auswahl offen
 
 const ROLE_NAME = { FAS:'FAS', NFAS:'NFAS', SSS:'SSS', ASS:'ASS', GL:'Gleitbein', AB:'Abdruckbein', GLF:'Gleitbein', ABF:'Abdruckbein', LA:'linkes Bein', RA:'rechtes Bein' };
 const ARM_NAME  = { FA:'Führarm', NFA:'Nicht-Führarm', ARM:'Arme', ARMSEL:'Arm' };
@@ -2172,7 +2273,11 @@ function syncTechUI(){
   document.querySelectorAll('.techrow [data-tech]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tech === techMode)));
   const T = currentTech();
   $('techOpts').classList.toggle('hidden', !T);
-  $('freiBtn').setAttribute('aria-pressed', String(techMode === 'frei'));
+  const tl = T ? T.name : techMode === 'frei' ? '📐 Freie Messung' : 'Technik wählen';
+  $('techToggle').innerHTML = `<span>${T ? '🎿 ' : ''}${esc(tl)}</span><span>${techPickOpen ? '▲' : 'ändern ▼'}</span>`;
+  $('techToggle').setAttribute('aria-expanded', String(techPickOpen));
+  $('techPick').classList.toggle('hidden', !techPickOpen);
+  document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
   $('axisBox').classList.toggle('hidden', techMode !== 'frei');
   $('techHint').classList.toggle('hidden', !T);
   dirty = true;
@@ -2191,7 +2296,7 @@ function saveTech(){
   try{ localStorage.setItem('ll-tech', techMode); localStorage.setItem('ll-side', techSide); localStorage.setItem('ll-phase', String(techPhase)); localStorage.setItem('ll-view', techView); }catch(e){}
 }
 document.querySelectorAll('.techrow [data-tech]').forEach(b => b.addEventListener('click', () => {
-  techMode = b.dataset.tech; techPhase = 0; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
+  techMode = b.dataset.tech; techPhase = 0; focusIdx = null; techPickOpen = false; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
 document.querySelectorAll('#sideRow [data-side]').forEach(b => b.addEventListener('click', () => {
   techSide = b.dataset.side; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
@@ -2199,9 +2304,7 @@ document.querySelectorAll('#sideRow [data-side]').forEach(b => b.addEventListene
 document.querySelectorAll('#viewRow [data-view]').forEach(b => b.addEventListener('click', () => {
   techView = b.dataset.view; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
-$('freiBtn').onclick = () => {
-  techMode = techMode === 'frei' ? 'none' : 'frei'; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
-};
+$('techToggle').onclick = () => { techPickOpen = !techPickOpen; syncTechUI(); };
 function bmKey(){ return techMode + '|' + techView; }
 function bmGet(i){ const b = bookmarks[bmKey()]; return b && b[i] != null ? b[i] : null; }
 function seekTo(t){ pause(); video.currentTime = t; emuTime = t; }
@@ -2388,7 +2491,7 @@ function loop(now){
     needDetect = false; lastT = t; dirty = true;
   }
   if (dirty){ render(); dirty = false; }
-  if (!scrubbing){ timeline.value = t; updateTimeLabel(t); }
+  if (!scrubbing){ timeline.value = t; fsTime.value = t; updateTimeLabel(t); }
   handleTip();
 }
 requestAnimationFrame(loop);
