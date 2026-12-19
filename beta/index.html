@@ -52,13 +52,14 @@
   .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
   .stage video{object-fit:contain;background:#000;transform-origin:0 0;will-change:transform}
   .stage{touch-action:pan-y}
-  .zoomctl{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.75);
+  .zoomctl{position:absolute;right:6px;bottom:6px;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.55);transition:opacity .35s;
     padding:5px;border-radius:14px;border:1px solid rgba(255,255,255,.25)}
-  .zoomctl button{min-height:44px;min-width:44px;padding:0;font-size:1.3rem;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
-  .zoomctl span{color:#fff;font-weight:800;font-size:.9rem;min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
+  .zoomctl.zhide{opacity:0;pointer-events:none}
+  .zoomctl button{min-height:38px;min-width:38px;padding:0;font-size:1.05rem;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+  .zoomctl span{color:#fff;font-weight:800;font-size:.8rem;min-width:32px;text-align:center;font-variant-numeric:tabular-nums}
   .stage canvas{pointer-events:none}
   .infobox{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.8);color:#fff;border-radius:12px;padding:6px 10px;
-    font-weight:800;font-size:clamp(.78rem,2.5vw,1rem);line-height:1.35;pointer-events:none;border:1px solid rgba(255,255,255,.25);max-width:62%}
+    font-weight:800;font-size:clamp(.78rem,2.5vw,1rem);line-height:1.35;pointer-events:none;border:1px solid rgba(255,255,255,.25);max-width:70%}
   .infobox .v{font-variant-numeric:tabular-nums}
   .chip{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.8);color:#fff;font-weight:800;font-size:.8rem;
     padding:6px 10px;border-radius:999px;pointer-events:none;border:1px solid rgba(255,255,255,.25)}
@@ -75,12 +76,14 @@
     border:3px solid #fff;margin-top:-13px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
   input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--accent);border:3px solid #fff}
 
-  .grid3{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-bottom:10px}
+  .grid3{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px;margin-bottom:10px}
+  .grid3 button{white-space:nowrap;padding:8px 6px;font-size:1rem}
   .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
   .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .tools button{white-space:nowrap;font-size:.95rem;padding:8px 6px}
   .iconbtn{min-width:52px;font-size:1.25rem;padding:6px 10px}
   .snapbtn{width:100%;margin:0 0 12px}
-  .playbtn{font-size:1.3rem}
+  .grid3 .playbtn{font-size:1.1rem}
   .label{font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:2px 2px 6px}
   .fpsinfo{font-size:.82rem;color:var(--muted);font-weight:700;text-align:center;margin:-4px 0 10px}
 
@@ -99,7 +102,7 @@
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
   .seg{display:flex;gap:6px}
   .seg button{flex:1;min-height:46px;font-size:.9rem;padding:6px 4px}
-  .chips button{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;min-width:0}
+  .chips button{hyphens:manual;-webkit-hyphens:manual;overflow-wrap:normal;min-width:0;font-size:.86rem}
   .techcard h3{margin:0 0 8px;font-size:1.05rem}
   .bmrow{display:flex;gap:8px;margin:0 0 8px}
   .bmrow button:first-child{flex:1}
@@ -136,6 +139,8 @@
   .ggroup{margin:14px 0 0;font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
   .techtoggle{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;margin-bottom:10px;border-color:var(--accent)}
   .fsbar{display:none}
+  .fstrow{display:flex;align-items:center;gap:10px}
+  .fstime{color:#fff;font-weight:800;font-size:.9rem;font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
   body.fs{overflow:hidden}
   body.fs .stage{position:fixed;inset:0;z-index:40;width:100vw;height:100vh!important;height:100dvh!important;margin:0;border:0;border-radius:0}
   body.fs .fsbar{display:block;position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(0,0,0,.72);
@@ -143,7 +148,7 @@
   body.fs .fsbtns{display:grid;grid-template-columns:1fr 1.3fr 1fr .8fr .8fr .8fr;gap:6px}
   body.fs .fsbtns button{min-height:48px;padding:4px;font-size:1.3rem;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
   body.fs .fsbtns button.primary{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
-  body.fs .zoomctl{bottom:calc(118px + env(safe-area-inset-bottom));right:calc(8px + env(safe-area-inset-right))}
+  body.fs .zoomctl{bottom:calc(112px + env(safe-area-inset-bottom));right:calc(8px + env(safe-area-inset-right))}
   body.fs .drawhint{bottom:calc(118px + env(safe-area-inset-bottom))}
   body.fs .infobox{top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left))}
   body.fs .chip{top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right))}
@@ -154,6 +159,9 @@
   .fschk .soll{color:#c3ccd6}
   body.fs .fsbtns button[aria-pressed="true"]{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
   body:not(.ws) .wsonly{display:none}
+  body.ws .privacy{display:none}
+  body.ws h1{font-size:1.15rem}
+  body.ws header{margin-bottom:8px}
   .appfoot{font-size:.75rem;color:var(--muted);font-weight:600;text-align:center;margin:18px 8px 4px;line-height:1.5}
   .loadingmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;background:rgba(0,0,0,.6);pointer-events:none}
 
@@ -209,7 +217,7 @@
       <div id="drawHint" class="drawhint hidden"></div>
       <div id="fsChk" class="fschk hidden"></div>
       <div id="fsBar" class="fsbar">
-        <input id="fsTime" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste">
+        <div class="fstrow"><input id="fsTime" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste"><span id="fsTimeLabel" class="fstime">0:00.00</span></div>
         <div class="fsbtns">
           <button id="fsBack" aria-label="Ein Bild zurück">⏮</button>
           <button id="fsPlay" class="primary" aria-label="Abspielen">▶</button>
@@ -230,9 +238,9 @@
       <div>
         <div class="label">Wiedergabe</div>
         <div class="grid3">
-          <button id="backBtn" aria-label="Ein Bild zurück">⏮ −1 Bild</button>
+          <button id="backBtn" aria-label="Ein Bild zurück">⏮ −1</button>
           <button id="playBtn" class="primary playbtn">▶ Abspielen</button>
-          <button id="fwdBtn" aria-label="Ein Bild vor">+1 Bild ⏭</button>
+          <button id="fwdBtn" aria-label="Ein Bild vor">+1 ⏭</button>
         </div>
         <div id="fpsInfo" class="fpsinfo">1 Bild ≈ 0,033 s (30 Bilder/s)</div>
 
@@ -439,7 +447,7 @@ try{
   basisArm = localStorage.getItem('ll-arm') || 'auto';
 }catch(e){}
 
-{ const j = $('jsStatus'); j.className = 'hint'; j.textContent = '✅ App bereit'; }
+$('jsStatus').classList.add('hidden');   // Skript läuft: Warnhinweis ausblenden
 
 /* =========================================================
    Offline-Modus: App-Dateien und KI werden vom Service Worker auf dem Gerät gespeichert (nie Videos)
@@ -462,8 +470,8 @@ async function prepareOffline(){
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller)
       await new Promise(res => { navigator.serviceWorker.addEventListener('controllerchange', res, { once:true }); setTimeout(res, 3000); });
-    const home = isStandalone() ? '' : (isApple ? ' · 📲 Für die Loipe: Teilen-Knopf → „Zum Home-Bildschirm“' : '');
-    if (await offlineReady()){ setOffline('📶 Offline bereit – App und KI sind auf dem Gerät gespeichert' + home); return; }
+    const home = isStandalone() ? '' : (isApple ? ' · 📲 Teilen → „Zum Home-Bildschirm“' : '');
+    if (await offlineReady()){ setOffline('📶 Offline bereit' + home); return; }
     if (!navigator.onLine){ setOffline('📶 Noch nicht offline-bereit – einmal mit Internet öffnen.'); return; }
     if (!navigator.serviceWorker.controller){ setOffline('📶 Offline-Modus wird eingerichtet – Seite einmal neu laden.'); return; }
     setOffline('⏳ Offline wird vorbereitet (ca. 20 MB, einmalig) …');
@@ -473,7 +481,7 @@ async function prepareOffline(){
     for (const src of MP_SOURCES){ try{ const r = await fetch(src.model, { mode:'cors' }); if (r.ok){ ok = true; break; } }catch(e){} }
     let ready = false;
     for (let i = 0; i < 20 && ok && !(ready = await offlineReady()); i++) await new Promise(r => setTimeout(r, 500));   // Speichern läuft im Hintergrund nach
-    setOffline(ok && ready ? '📶 Offline bereit – App und KI sind auf dem Gerät gespeichert' + home
+    setOffline(ok && ready ? '📶 Offline bereit' + home
                                           : '📶 Offline-Vorbereitung unvollständig – später mit Internet erneut öffnen.');
   }catch(e){ console.warn(e); setOffline('📶 Offline-Modus konnte nicht eingerichtet werden.'); }
 }
@@ -570,7 +578,7 @@ function loadVideo(file){
   marks = []; selMark = null; bookmarks = {}; lastPose = null; analysis = null; lastT = -1;
   workKey = 'll-work:' + [file.name, file.size, file.lastModified].join('|');
   workRestored = loadWork();
-  fps = 30; minFrameDelta = Infinity; lastMeta = null; updateFpsInfo();
+  fps = 30; minFrameDelta = Infinity; fpsSamples = []; lastMeta = null; updateFpsInfo();
   $('loadError').classList.add('hidden');
 
   // Arbeitsbereich sofort zeigen: iOS lädt Videos in unsichtbaren Elementen teils nicht
@@ -650,6 +658,7 @@ video.addEventListener('loadedmetadata', () => {
   emuTime = 0;
   needDetect = true; dirty = true; tipPending = true;
   if (skeletonOn) loadPose().catch(()=>{});
+  pokeZoom();
   if (workRestored){ workRestored = false; setTimeout(() => flashHint('📂 Lesezeichen und Linien von früher wiederhergestellt'), 300); syncTechUI(); }
   if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(onVideoFrame);
 });
@@ -659,21 +668,27 @@ video.addEventListener('error', () => {
 });
 
 /* Bildrate schätzen */
+let fpsSamples = [];
 function onVideoFrame(now, meta){
-  if (lastMeta && isPlaying() && meta.presentedFrames - lastMeta.presentedFrames === 1){
-    const d = meta.mediaTime - lastMeta.mediaTime;
-    if (d > 0.003 && d < minFrameDelta){
-      minFrameDelta = d;
-      fps = snapFps(1 / d);
-      updateFpsInfo();
+  if (lastMeta && isPlaying()){
+    const df = meta.presentedFrames - lastMeta.presentedFrames, dt = meta.mediaTime - lastMeta.mediaTime;
+    if (df >= 1 && df <= 4 && dt > 0.002 && dt / df < 0.1){
+      fpsSamples.push(dt / df);
+      if (fpsSamples.length > 60) fpsSamples.shift();
+      if (fpsSamples.length >= 8){   // Median statt kleinstem Wert: einzelne Ausreißer verfälschen sonst die Bildrate
+        const srt = [...fpsSamples].sort((a, b) => a - b), med = srt[srt.length >> 1];
+        const f = snapFps(1 / med);
+        if (f !== fps){ fps = f; updateFpsInfo(); }
+      }
     }
   }
   lastMeta = meta;
   video.requestVideoFrameCallback(onVideoFrame);
 }
-function snapFps(f){
-  for (const c of [24,25,30,48,50,60,90,100,120,240]) if (Math.abs(f - c) / c < 0.05) return c;
-  return Math.round(f);
+function snapFps(f){   // iPhone-Videos: 24/25/30/50/60/120/240 Bilder pro Sekunde
+  let best = 30, bd = Infinity;
+  for (const c of [24,25,30,50,60,120,240]){ const d = Math.abs(Math.log(f / c)); if (d < bd){ bd = d; best = c; } }
+  return best;
 }
 function updateFpsInfo(){
   $('fpsInfo').textContent = `1 Bild ≈ ${(1/fps).toFixed(3).replace('.', ',')} s (${fps} Bilder/s)`;
@@ -792,7 +807,7 @@ function setFs(on){
   lastFsChk = ''; dirty = true;
   setTimeout(() => { layoutStage(); clampView(); applyView(); }, 50);
 }
-$('fsBtn').onclick = e => { e.stopPropagation(); setFs(!document.body.classList.contains('fs')); };
+$('fsBtn').onclick = e => { e.stopPropagation(); setFs(!document.body.classList.contains('fs')); pokeZoom(); };
 /* 📋 Checkliste halbtransparent über dem Video (nur Großansicht) */
 let fsChkOn = false, lastFsChk = '';
 $('fsChkBtn').onclick = () => { fsChkOn = !fsChkOn; $('fsChkBtn').setAttribute('aria-pressed', String(fsChkOn)); lastFsChk = ''; dirty = true; };
@@ -929,14 +944,14 @@ function endPtr(e){
     if (edit.draft && e.type === 'pointerup'){
       const d = edit.draft, r = contentRect();
       if (Math.hypot((d.b.x - d.a.x) * r.w, (d.b.y - d.a.y) * r.h) > 12) addMark(d);
-      else togglePlay();   // nur getippt, nicht gezogen = Abspielen/Pause
+      else if (!tapShowsOnly) togglePlay();   // nur getippt, nicht gezogen = Abspielen/Pause
     }
     edit = null; dirty = true; return;
   }
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
   if (ptrs.size === 0){
-    if (!gMoved && e.type === 'pointerup') togglePlay();
+    if (!gMoved && e.type === 'pointerup' && !tapShowsOnly) togglePlay();
     gStart = null;
   } else startGesture();
 }
@@ -950,9 +965,17 @@ stage.addEventListener('wheel', e => {
 }, { passive:false });
 stage.addEventListener('dblclick', e => e.preventDefault());
 
-$('zoomIn').onclick    = e => { e.stopPropagation(); zoomCenter(1.5); };
-$('zoomOut').onclick   = e => { e.stopPropagation(); zoomCenter(1 / 1.5); };
-$('zoomReset').onclick = e => { e.stopPropagation(); resetZoom(); };
+$('zoomIn').onclick    = e => { e.stopPropagation(); zoomCenter(1.5); pokeZoom(); };
+$('zoomOut').onclick   = e => { e.stopPropagation(); zoomCenter(1 / 1.5); pokeZoom(); };
+$('zoomReset').onclick = e => { e.stopPropagation(); resetZoom(); pokeZoom(); };
+/* Zoom-Leiste nach 3 s ausblenden, beim Antippen des Videos wieder zeigen (verdeckt sonst Ski und Füße) */
+let zoomTimer = null;
+function pokeZoom(){
+  const z = $('zoomCtl'); z.classList.remove('zhide');
+  clearTimeout(zoomTimer); zoomTimer = setTimeout(() => z.classList.add('zhide'), 3000);
+}
+let tapShowsOnly = false;   // pausiert + Leiste ausgeblendet: erstes Antippen zeigt nur die Leiste
+stage.addEventListener('pointerdown', e => { if (e.target.closest('.zoomctl')) return; tapShowsOnly = $('zoomCtl').classList.contains('zhide') && !isPlaying(); pokeZoom(); }, true);
 
 /* Einzelbild-Schritte */
 function step(n){
@@ -1015,7 +1038,7 @@ function fmt(t){
   const m = Math.floor(t / 60), s = t - m * 60;
   return `${m}:${s.toFixed(2).padStart(5, '0')}`;
 }
-function updateTimeLabel(t){ timeLabel.textContent = `${fmt(t)} / ${fmt(video.duration)}`; }
+function updateTimeLabel(t){ timeLabel.textContent = `${fmt(t)} / ${fmt(video.duration)}`; $('fsTimeLabel').textContent = fmt(t); }
 
 /* Tastatur (Desktop) */
 window.addEventListener('keydown', e => {
@@ -1373,7 +1396,7 @@ function updateInfobox(){
     const tr = techResults(), T = currentTech();
     const m = tr ? tr.res.filter(x => x.st !== 'na' && x.st !== 'unc') : [];
     const ok = m.filter(x => x.st === 'ok').length;
-    infobox.innerHTML = `<div>Phase ${techPhase + 1}: ${esc(T.phases[techPhase].name)} · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span></div>`;
+    infobox.innerHTML = `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${techPhase + 1}: ${esc(T.phases[techPhase].name)} · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span></div>`;
     return;
   }
   const br = basisResults();
