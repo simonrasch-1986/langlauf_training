@@ -139,6 +139,8 @@
   .ggroup{margin:14px 0 0;font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
   .techtoggle{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;margin-bottom:10px;border-color:var(--accent)}
   .fsbar{display:none}
+  .delrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:-4px 0 12px}
+  .delrow button{min-height:44px;font-size:.88rem;padding:6px;border-color:var(--danger);color:var(--danger)}
   .phasewhen{border:2px solid var(--accent);border-radius:12px;padding:8px 10px;margin:4px 0 10px;font-weight:700;font-size:.92rem}
   .phasewhen b{color:var(--accent)}
   .phasewhen span{display:block;color:var(--muted);font-weight:600;font-size:.82rem;margin-top:3px}
@@ -179,7 +181,7 @@
   <header>
     <div>
       <h1>⛷️ Langlauf-Videoanalyse</h1>
-      <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät · <span style="color:var(--warn)">Testversion mit Offline-Modus · 🪄 Auto-Vorschlag Stock &amp; Ski</span></div>
+      <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät · <span style="color:var(--warn)">Testversion mit Offline-Modus · 🪄 Auto-Vorschlag Stöcke</span></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="small wsonly" data-pick="gallery">📁 Video</button>
@@ -259,11 +261,12 @@
         <div class="label">Werkzeuge</div>
         <div class="tools">
           <button id="skelBtn" aria-pressed="true">🦴 Skelett</button>
-          <button id="stockBtn" aria-pressed="false">🦯 Stock</button>
-          <button id="skiBtn" aria-pressed="false">🎿 Ski</button>
-          <button id="autoBtn" style="grid-column:1 / -1">🪄 Auto-Vorschlag Stock &amp; Ski</button>
-          <button id="clearBtn" class="hidden" style="grid-column:1 / -1">🗑 Stöcke dieses Bilds löschen</button>
+          <button id="stockLBtn" data-tool="stockL" aria-pressed="false">🦯 Stock L</button>
+          <button id="stockRBtn" data-tool="stockR" aria-pressed="false">🦯 Stock R</button>
+          <button id="skiBtn" data-tool="ski" aria-pressed="false" style="grid-column:1 / -1">⛰️ Bodenlinie (nur am Anstieg nötig)</button>
+          <button id="autoBtn" style="grid-column:1 / -1">🪄 Auto-Vorschlag Stöcke &amp; Bodenlinie</button>
         </div>
+        <div id="delRow" class="delrow hidden"></div>
       </div>
       <div>
         <div class="label">Ansicht – wie wurde gefilmt?</div>
@@ -326,7 +329,7 @@
               <div class="seg" id="armRow"><button data-arm="auto">auto</button><button data-arm="L">links</button><button data-arm="R">rechts</button></div>
             </div>
           </div>
-          <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: mit 🦯 Stock einzeichnen (max. 2, Pfeil = Stockspitze). Am Hang 🎿 Ski einzeichnen (max. 2) – dann beziehen sich Unterschenkel- und Stockwinkel auf den Ski statt auf die Waagerechte. Stöcke gelten nur für das Bild, auf dem sie gezeichnet wurden, der Ski für das ganze Video (bei Geländewechsel verschieben). Mit aktivem Werkzeug lassen sich nur Linien dieser Art verschieben; Antippen + ✕ löscht. Weiß gestrichelt = Bezugslinie (Waagerechte bzw. Senkrechte).</p>
+          <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: 🦯 Stock L bzw. R wählen und auf die Stockspitze tippen (L/R aus Sicht des Läufers). Am Anstieg ⛰️ Bodenlinie entlang des Skis ziehen – dann beziehen sich Unterschenkel- und Stockwinkel auf den Boden statt auf die Waagerechte. Stöcke gelten nur für ihr Bild, die Bodenlinie für das ganze Video. Gespeichert werden Stöcke nur auf 📌 Phasen-Bildern. Löschen mit den 🗑-Knöpfen unter den Werkzeugen. Weiß gestrichelt = Bezugslinie (Waagerechte bzw. Senkrechte).</p>
         </div>
         <button id="snapBtn" class="primary snapbtn">📷 Standbild speichern</button>
 
@@ -528,7 +531,7 @@ function showTips(){
     'Am iPhone: Einstellungen → Kamera → Video aufnehmen → <b>60 fps</b> wählen und <b>HDR-Video aus</b>.',
     'Mehrere Zyklen filmen – dann findest du jede Phase sicher.'
   ];
-  if (T && !front && ['dsAn','s11an','s21berg'].includes(techMode)) L.push('Am Hang: später den 🎿 Ski einzeichnen, damit Winkel zum Boden stimmen.');
+  if (T && !front && ['dsAn','s11an','s21berg'].includes(techMode)) L.push('Am Anstieg: später die ⛰️ Bodenlinie einzeichnen, damit Winkel zum Boden stimmen.');
   $('tipsList').innerHTML = L.map(x => `<li>${x}</li>`).join('');
   $('tipsSheet').classList.remove('hidden');
 }
@@ -866,9 +869,13 @@ function stageToNorm(p){
   return { x: Math.max(0, Math.min(1, (p.x - r.x) / r.w)), y: Math.max(0, Math.min(1, (p.y - r.y) / r.h)) };
 }
 function captureP(e){ try{ stage.setPointerCapture(e.pointerId); }catch(_){} }
+/* Werkzeuge: 'stockL' / 'stockR' (Stock links/rechts aus Sicht des Läufers), 'ski' (Bodenlinie) */
+const toolSide = t => t === 'stockL' ? 'L' : t === 'stockR' ? 'R' : null;
+const matchT = (m, t) => !t || (t === 'ski' ? m.type === 'ski' : m.type === 'stock' && m.side === toolSide(t));
+let drawStart = null;   // Werkzeug aktiv: erst bei Bewegung wird gezeichnet, zweiter Finger = Zoom
 function hitEnd(p, type){
   const r = contentRect(); let best = null, bd = 26;
-  for (const m of marksNow().filter(m => !type || m.type === type)) for (const end of ['a', 'b']){
+  for (const m of marksNow().filter(m => matchT(m, type))) for (const end of ['a', 'b']){
     const q = toCanvasNorm(m[end], r), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d < bd){ bd = d; best = { m, end }; }
   }
@@ -876,7 +883,7 @@ function hitEnd(p, type){
 }
 function hitLine(p, type){
   const r = contentRect(); let best = null, bd = 16;
-  for (const m of marksNow().filter(m => !type || m.type === type)){
+  for (const m of marksNow().filter(m => matchT(m, type))){
     const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r);
     const vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy || 1;
     const t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2));
@@ -898,30 +905,23 @@ stage.addEventListener('pointerdown', e => {
   if (e.target.closest('.zoomctl') || e.target.closest('.fsbar') || e.target.closest('.fschk')) return;
   const p = stagePt(e);
   if (!edit && ptrs.size === 0 && video.videoWidth && !isPlaying()){   // läuft das Video: Tippen = Pause, nicht zeichnen
-    if (delBtn && p.x >= delBtn.x && p.x <= delBtn.x + delBtn.w && p.y >= delBtn.y && p.y <= delBtn.y + delBtn.h){
-      marks = marks.filter(m => m !== selMark); selMark = null; delBtn = null; markChanged();
-      edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return;
-    }
     // Mit aktivem Werkzeug lassen sich nur Linien dieses Typs greifen (Ski-Werkzeug bewegt keine Stöcke)
     const h = hitEnd(p, tool);
     if (h){ edit = { id:e.pointerId, m:h.m, end:h.end }; selMark = h.m; captureP(e); e.preventDefault(); dirty = true; return; }
     if (tool){
       const l = hitLine(p, tool);
       if (l){ selMark = selMark === l ? null : l; dirty = true; edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return; }
-      if (tool === 'ski' && marksNow().filter(m => m.type === tool).length >= 2){
-        flashHint(tool === 'stock' ? '⚠️ Max. 2 Stöcke – erst einen antippen und ✕ löschen' : '⚠️ Max. 2 Ski – erst einen antippen und ✕ löschen');
-        edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return;
-      }
-      const n = stageToNorm(p);
-      edit = { id:e.pointerId, draft:{ type:tool, a:n, b:{ ...n }, t:video.currentTime } }; captureP(e); e.preventDefault(); return;
+      drawStart = { id:e.pointerId, p };   // noch nicht zeichnen: erst bei Bewegung (zweiter Finger = Zoom)
+      e.preventDefault();
     }
-    const l = hitLine(p);
-    if (l){ selMark = selMark === l ? null : l; dirty = true; edit = { id:e.pointerId, tapOnly:true }; captureP(e); return; }
+    else {
     if (selMark){ selMark = null; dirty = true; }
+    }
   }
   if (edit) return;
   if (ptrs.size === 0) gMoved = false;
   ptrs.set(e.pointerId, p);
+  if (ptrs.size >= 2) drawStart = null;
   captureP(e);
   startGesture();
 });
@@ -930,6 +930,13 @@ stage.addEventListener('pointermove', e => {
     if (edit.draft){ edit.draft.b = stageToNorm(stagePt(e)); dirty = true; }
     else if (edit.m){ edit.m[edit.end] = stageToNorm(stagePt(e)); edit.m.auto = false; markChanged(); }
     e.preventDefault(); return;
+  }
+  if (drawStart && drawStart.id === e.pointerId && ptrs.size === 1 && tool){
+    const q = stagePt(e);
+    if (Math.hypot(q.x - drawStart.p.x, q.y - drawStart.p.y) > 8){   // einzelner Finger bewegt sich: Linie zeichnen
+      edit = { id:e.pointerId, draft:{ type: tool === 'ski' ? 'ski' : 'stock', side: toolSide(tool), a: stageToNorm(drawStart.p), b: stageToNorm(q), t: video.currentTime } };
+      ptrs.delete(e.pointerId); gStart = null; drawStart = null; dirty = true; e.preventDefault(); return;
+    }
   }
   if (!ptrs.has(e.pointerId) || !gStart) return;
   ptrs.set(e.pointerId, stagePt(e));
@@ -954,15 +961,19 @@ function endPtr(e){
     if (edit.draft && e.type === 'pointerup'){
       const d = edit.draft, r = contentRect();
       if (Math.hypot((d.b.x - d.a.x) * r.w, (d.b.y - d.a.y) * r.h) > 12) addMark(d);
-      else if (d.type === 'stock') tapPole(d.a);   // Stock-Werkzeug: Antippen der Spitze = Linie vom Griff dorthin
-      else if (!tapShowsOnly) togglePlay();   // nur getippt, nicht gezogen = Abspielen/Pause
     }
     edit = null; dirty = true; return;
   }
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
+  const ds = drawStart && drawStart.id === e.pointerId ? drawStart : null;
+  drawStart = null;
   if (ptrs.size === 0){
-    if (!gMoved && e.type === 'pointerup' && !tapShowsOnly) togglePlay();
+    if (ds && !gMoved && e.type === 'pointerup' && tool){   // Werkzeug aktiv und nur getippt
+      if (tool === 'ski') flashHint('⛰️ Entlang des Skis ziehen, nicht tippen');
+      else tapPole(stageToNorm(ds.p), toolSide(tool));
+    }
+    else if (!gMoved && e.type === 'pointerup' && !tapShowsOnly && !tool) togglePlay();
     gStart = null;
   } else startGesture();
 }
@@ -1182,7 +1193,7 @@ function render(){
   if (skeletonOn && lastPose) drawSkeleton(r);
   drawMarks(r);
   updateTouch();
-  $('clearBtn').classList.toggle('hidden', !marksNow().some(m => m.type === 'stock'));
+  renderDelRow();
   updateInfobox();
   if (currentTech() && !isPlaying()) renderTechCard();   // während der Wiedergabe Checkliste einfrieren: kein Springen der Seite
   renderFsChk();
@@ -1341,7 +1352,7 @@ function drawGhost(res, r, lw, fs, placed, right){
 }
 
 /* Eingezeichnete Stöcke & Ski (gelten nur für das Standbild, auf dem sie gezeichnet wurden) */
-const SKI_COL = '#4da3ff';
+const SKI_COL = '#4da3ff', POLE_R = '#b07cff';
 const lineAng = (p, q) => { const v = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI; return ((v % 180) + 180) % 180; };
 const lineDiff = (a, b) => { const d = Math.abs(a - b) % 180; return Math.min(d, 180 - d); };
 function drawMarks(r){
@@ -1363,9 +1374,9 @@ function drawMarks(r){
   }
   const lw = Math.max(2, SZ() / 220), placedM = [];
   for (const m of list){
-    const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r), col = m.type === 'ski' ? SKI_COL : MAGENTA;
+    const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r), col = m.type === 'ski' ? SKI_COL : m.side === 'R' ? POLE_R : MAGENTA;
     ctx.save();
-    if (tool && m.type !== tool) ctx.globalAlpha = 0.45;   // anderes Werkzeug aktiv: Linie nur abgeblendet, nicht greifbar
+    if (tool && !matchT(m, tool)) ctx.globalAlpha = 0.45;   // anderes Werkzeug aktiv: Linie nur abgeblendet, nicht greifbar
     glowLine(a, b, col, lw + (m === selMark ? 3 : 0));
     if (m.type === 'stock'){
       const [tip, grip] = a.y >= b.y ? [a, b] : [b, a];   // Spitze = unteres Ende
@@ -1382,19 +1393,11 @@ function drawMarks(r){
     const dx = (m.b.x - m.a.x) * W, dy = (m.b.y - m.a.y) * H;
     if (Math.hypot(dx, dy) < 5) continue;
     const pa = lineAng({ x:0, y:0 }, { x:dx, y:dy });
-    const txt = m.type === 'ski' ? `Ski ${Math.round(lineDiff(pa, 0))}° geneigt`
-                                 : `Stock ${Math.round(lineDiff(pa, ga))}° zum ${skis.length ? 'Ski' : 'Boden'}`;
+    const txt = m.type === 'ski' ? `Boden ${Math.round(lineDiff(pa, 0))}° geneigt`
+                                 : `Stock ${m.side || ''} ${Math.round(lineDiff(pa, ga))}° zum Boden`;
     const txtA = m.auto ? txt + ' · 🪄 prüfen' : txt;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    if (!(tool && m.type !== tool)) pill(txtA, mx + 14, my, col, fs, true, placedM);
-    if (m === selMark){
-      const rad = Math.max(16, fs), cx = mx - rad - 10, cy = my;
-      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fillStyle = '#d0021b'; ctx.fill();
-      ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = `900 ${rad * 1.1}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('✕', cx, cy + 1); ctx.textAlign = 'start';
-      delBtn = { x: cx - rad, y: cy - rad, w: rad * 2, h: rad * 2 };
-    }
+    if (!(tool && !matchT(m, tool))) pill(txtA, mx + 14, my, col, fs, true, placedM);
   }
 }
 
@@ -1429,10 +1432,15 @@ function updateTouch(){ stage.style.touchAction = (view.s > 1.001 || tool || (vi
 function markChanged(){ dirty = true; lastTechHtml = ''; if (!isPlaying()) tipPending = true; saveWork(); }
 /* Arbeit merken: Lesezeichen und Linien je Video auf dem Gerät speichern (localStorage, max. 30 Videos) */
 let workKey = null, workRestored = false;
+/* Gespeichert werden nur Stöcke auf 📌 Phasen-Bildern und die Bodenlinie, wenn es Lesezeichen gibt */
+function bmTimes(){ return Object.values(bookmarks).flatMap(b => Object.values(b)); }
+function onBookmark(t){ return bmTimes().some(x => Math.abs(x - t) < 0.6 / fps); }
 function saveWork(){
   if (!workKey) return;
   try{
-    const data = { marks: marks.map(m => ({ type:m.type, a:m.a, b:m.b, t:m.t })), bookmarks, at: Date.now() };
+    const hasBm = bmTimes().length > 0;
+    const keep = marks.filter(m => m.type === 'ski' ? hasBm : onBookmark(m.t));
+    const data = { marks: keep.map(m => ({ type:m.type, side:m.side, a:m.a, b:m.b, t:m.t })), bookmarks, at: Date.now() };
     const empty = !data.marks.length && !Object.values(bookmarks).some(b => Object.keys(b).length);
     let idx = JSON.parse(localStorage.getItem('ll-work-idx') || '[]').filter(k => k !== workKey);
     if (empty){ localStorage.removeItem(workKey); }
@@ -1446,41 +1454,52 @@ function loadWork(){
     const d = JSON.parse(localStorage.getItem(workKey) || 'null');
     if (!d) return false;
     marks = Array.isArray(d.marks) ? d.marks : [];
+    for (const m of marks) if (m.type === 'stock' && !m.side){   // ältere Daten ohne Seite: im selben Bild erst L, dann R
+      m.side = marks.some(o => o !== m && o.type === 'stock' && o.side === 'L' && Math.abs(o.t - m.t) < 0.02) ? 'R' : 'L';
+    }
     bookmarks = d.bookmarks && typeof d.bookmarks === 'object' ? d.bookmarks : {};
     return marks.length > 0 || Object.values(bookmarks).some(b => Object.keys(b).length);
   }catch(e){ return false; }
 }
 function addMark(d){
-  if (marksNow().filter(m => m.type === d.type).length >= 2){ flashHint(d.type === 'stock' ? '⚠️ Max. 2 Stöcke – erst einen antippen und ✕ löschen' : '⚠️ Max. 2 Ski – erst einen antippen und ✕ löschen'); return; }   // nichts überschreiben
+  if (d.type === 'stock') marks = marks.filter(m => !(m.type === 'stock' && m.side === d.side && Math.abs(m.t - video.currentTime) < 0.6 / fps));   // pro Seite ein Stock
+  else if (marksNow().filter(m => m.type === 'ski').length >= 2){ flashHint('⚠️ Max. 2 Bodenlinien – erst eine mit 🗑 löschen'); return; }
   marks.push(d); selMark = null; markChanged();
+  if (d.type === 'stock') saveNote(d.side);
 }
+function saveNote(side){
+  flashHint(onBookmark(video.currentTime) ? `🦯 Stock ${side} gespeichert` : `🦯 Stock ${side} eingezeichnet – nicht gespeichert, nur auf 📌 Phasen-Bildern`, 3500);
+}
+/* 🗑-Knöpfe unter den Werkzeugen */
+let lastDelRow = '';
+function renderDelRow(){
+  const now = marksNow(), b = [];
+  if (now.some(m => m.type === 'stock' && m.side === 'L')) b.push('<button data-del="L">🗑 Stock L</button>');
+  if (now.some(m => m.type === 'stock' && m.side === 'R')) b.push('<button data-del="R">🗑 Stock R</button>');
+  if (marks.some(m => m.type === 'ski')) b.push('<button data-del="ski">🗑 Bodenlinie</button>');
+  const html = b.join('');
+  if (html !== lastDelRow){ $('delRow').innerHTML = html; $('delRow').classList.toggle('hidden', !html); lastDelRow = html; }
+}
+$('delRow').addEventListener('click', e => {
+  const k = e.target.closest('[data-del]'); if (!k) return;
+  const d = k.dataset.del, t = video.currentTime;
+  marks = marks.filter(m => d === 'ski' ? m.type !== 'ski' : !(m.type === 'stock' && m.side === d && Math.abs(m.t - t) < 0.6 / fps));
+  selMark = null; markChanged();
+});
 let hintTimer = null;
-function toolHint(){ return tool === 'stock' ? '🦯 Auf die Stockspitze tippen (oder vom Griff zur Spitze ziehen)' : '🎿 Entlang des Skis ziehen – gilt für das ganze Video'; }
-/* Stockspitze antippen: Griff kommt aus der Hand (Mitte Handgelenk–Zeigefinger), die näher an der Spitze liegt.
-   Ein vorhandener Stock dieser Hand im selben Bild wird ersetzt (z. B. ein falscher Auto-Vorschlag). */
-function tapPole(tipN){
+function toolHint(){ return tool === 'ski' ? '⛰️ Entlang des Skis ziehen – Bodenlinie am Anstieg, gilt für das ganze Video'
+  : `🦯 Auf die Spitze von Stock ${toolSide(tool) === 'L' ? 'links' : 'rechts'} (aus Sicht des Läufers) tippen`; }
+/* Stockspitze antippen: Griff = Hand der gewählten Seite (Mitte Handgelenk–Zeigefinger).
+   Ein vorhandener Stock dieser Seite im selben Bild wird ersetzt (z. B. ein falscher Auto-Vorschlag). */
+function tapPole(tipN, side){
   const a = analysis, W = video.videoWidth, H = video.videoHeight;
   if (!a){ flashHint('🦯 Keine Person erkannt – Stock vom Griff zur Spitze ziehen'); return; }
-  const tip = { x: tipN.x * W, y: tipN.y * H }, hands = [];
-  for (const [wi, ii] of [[15, 19], [16, 20]]){
-    const wr = a.all[wi], ix = a.all[ii];
-    if (wr.ok) hands.push(ix.ok ? { x: (wr.x + ix.x) / 2, y: (wr.y + ix.y) / 2 } : { x: wr.x, y: wr.y });
-  }
-  if (!hands.length){ flashHint('🦯 Hand nicht erkannt – Stock vom Griff zur Spitze ziehen'); return; }
-  // passende Hand: die seitlich näher an der Spitze liegt (Stöcke hängen meist auf der eigenen Seite)
-  hands.sort((p, q) => Math.abs(p.x - tip.x) - Math.abs(q.x - tip.x));
-  const g = hands[0];
+  const tip = { x: tipN.x * W, y: tipN.y * H };
+  const [wi, ii] = side === 'L' ? [15, 19] : [16, 20], wr = a.all[wi], ix = a.all[ii];
+  if (!wr.ok){ flashHint(`🦯 Hand ${side} nicht erkannt – Stock vom Griff zur Spitze ziehen`); return; }
+  const g = ix.ok ? { x: (wr.x + ix.x) / 2, y: (wr.y + ix.y) / 2 } : { x: wr.x, y: wr.y };
   if (Math.hypot(tip.x - g.x, tip.y - g.y) < 0.05 * H){ flashHint('🦯 Zu nah an der Hand – bitte auf die Stockspitze tippen'); return; }
-  const gN = { x: g.x / W, y: g.y / H };
-  const now = marksNow().filter(m => m.type === 'stock');
-  const gripOf = m => m.a.y <= m.b.y ? m.a : m.b;
-  let old = null, bd = 0.12;
-  for (const m of now){ const q = gripOf(m), d = Math.hypot((q.x - gN.x) * W, (q.y - gN.y) * H) / H; if (d < bd){ bd = d; old = m; } }
-  if (!old && now.length >= 2){ flashHint('⚠️ Max. 2 Stöcke – erst einen antippen und ✕ löschen'); return; }
-  if (old) marks = marks.filter(m => m !== old);
-  marks.push({ type:'stock', a: gN, b: { x: tipN.x, y: tipN.y }, t: video.currentTime });
-  selMark = null; markChanged();
-  flashHint(old ? '🦯 Stock ersetzt' : '🦯 Stock eingezeichnet');
+  addMark({ type:'stock', side, a: { x: g.x / W, y: g.y / H }, b: { x: tipN.x, y: tipN.y }, t: video.currentTime });
 }
 function flashHint(msg, ms = 2500){
   const h = $('drawHint'); h.textContent = msg; h.classList.remove('hidden');
@@ -1490,16 +1509,13 @@ function flashHint(msg, ms = 2500){
 function setTool(t){
   tool = tool === t ? null : t;
   if (tool) pause();
-  $('stockBtn').setAttribute('aria-pressed', String(tool === 'stock'));
-  $('skiBtn').setAttribute('aria-pressed', String(tool === 'ski'));
+  document.querySelectorAll('.tools [data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
   selMark = null; clearTimeout(hintTimer);
   $('drawHint').textContent = toolHint();
   $('drawHint').classList.toggle('hidden', !tool);
   dirty = true;
 }
-$('stockBtn').onclick = () => setTool('stock');
-$('skiBtn').onclick = () => setTool('ski');
-$('clearBtn').onclick = () => { const now = marksNow().filter(m => m.type === 'stock'); marks = marks.filter(m => !now.includes(m)); selMark = null; markChanged(); };
+document.querySelectorAll('.tools [data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
 
 /* =========================================================
    BETA: Auto-Vorschlag für Stöcke & Ski
@@ -1656,7 +1672,7 @@ async function autoSuggest(){
     const back = p => ({ x: Math.max(0, Math.min(1, (p.x / sc + rx) / W)), y: Math.max(0, Math.min(1, (p.y / sc + ry) / H)) });
     // Griff = zwischen Handgelenk und Zeigefinger
     const grips = [];
-    for (const [wi, ii, side] of [[15, 19, 'links'], [16, 20, 'rechts']]){
+    for (const [wi, ii, side] of [[15, 19, 'L'], [16, 20, 'R']]){
       const wr = a.all[wi], ix = a.all[ii];
       if (!wr.ok) continue;
       const g = ix.ok ? { x: (wr.x + ix.x) / 2, y: (wr.y + ix.y) / 2 } : wr;
@@ -1665,20 +1681,22 @@ async function autoSuggest(){
     const feet = [a.L, a.R].filter(s => s.heel.ok && s.toe.ok).map(s => ({ heel: to(s.heel), toe: to(s.toe) }));
     const fy = [a.L.heel, a.L.toe, a.R.heel, a.R.toe, a.L.ank, a.R.ank].filter(p => p.ok).map(p => to(p).y);
     const now = marksNow();
-    const havePoles = now.filter(m => m.type === 'stock').length, haveSki = now.some(m => m.type === 'ski');
+    const haveSide = sd => now.some(m => m.type === 'stock' && m.side === sd), haveSki = now.some(m => m.type === 'ski');
+    const wantGrips = grips.filter(g => !haveSide(g.side)), havePoles = grips.length - wantGrips.length;
     const wantSki = !haveSki && techView !== 'front';
-    if (havePoles && !wantSki){ flashHint(techView === 'front' ? '🪄 Stöcke sind schon eingezeichnet (Ski nur in der Seitenansicht)' : '🪄 Stöcke und Ski sind schon eingezeichnet'); return; }
+    if (!wantGrips.length && !wantSki){ flashHint('🪄 Stöcke' + (techView === 'front' ? '' : ' und Bodenlinie') + ' sind schon eingezeichnet'); return; }
     const limbs = [];
     for (const s of [a.L, a.R]){ if (s.hip.ok && s.knee.ok) limbs.push([to(s.hip), to(s.knee)]); if (s.knee.ok && s.ank.ok) limbs.push([to(s.knee), to(s.ank)]); }
-    const res = autoCore(G, cw, ch, { Hb: Hb * sc, dir: a.dir, grips: havePoles ? [] : grips, feet, limbs,
-      footY: fy.length ? Math.max(...fy) : ch, wantPoles: havePoles === 0, wantSki });
+    const res = autoCore(G, cw, ch, { Hb: Hb * sc, dir: a.dir, grips: wantGrips, feet, limbs,
+      footY: fy.length ? Math.max(...fy) : ch, wantPoles: wantGrips.length > 0, wantSki });
     const t = video.currentTime, added = [];
-    for (const p of res.poles.slice(0, 2)) { marks.push({ type:'stock', a: back(p.grip), b: back(p.tip), t, auto:true }); added.push('Stock ' + p.side); }
-    if (res.ski){ marks.push({ type:'ski', a: back(res.ski.a), b: back(res.ski.b), t, auto:true }); added.push(res.ski.est ? 'Ski (aus Fußstellung geschätzt)' : 'Ski'); }
+    for (const p of res.poles.slice(0, 2)) { marks.push({ type:'stock', side: p.side, a: back(p.grip), b: back(p.tip), t, auto:true }); added.push('Stock ' + p.side); }
+    if (res.ski){ marks.push({ type:'ski', a: back(res.ski.a), b: back(res.ski.b), t, auto:true }); added.push(res.ski.est ? 'Bodenlinie (aus Fußstellung geschätzt)' : 'Bodenlinie'); }
     selMark = null; markChanged();
     const miss = res.notes.filter(n => n !== 'ski').map(n => 'Stock ' + n);
-    let msg = added.length ? `🪄 Vorgeschlagen: ${added.join(', ')} – bitte prüfen. Falsch? 🦯 Stock wählen und auf die Stockspitze tippen` : '🪄 Nichts sicher erkannt – 🦯 Stock wählen und auf die Stockspitze tippen';
-    if (havePoles) msg += ' (Stöcke waren schon da)';
+    let msg = added.length ? `🪄 Vorgeschlagen: ${added.join(', ')} – bitte prüfen. Falsch? 🦯 Stock L/R wählen und auf die Spitze tippen` : '🪄 Nichts sicher erkannt – 🦯 Stock L/R wählen und auf die Spitze tippen';
+    if (havePoles) msg += ' (vorhandene Stöcke bleiben)';
+    if (added.length && !onBookmark(t)) msg += ' · nur auf 📌 Phasen-Bildern gespeichert';
     if (miss.length && added.length) msg += ` · nicht sicher: ${miss.join(', ')}`;
     flashHint(msg, 6000);
   }catch(e){
@@ -2180,7 +2198,7 @@ function polesNow(){
   const W = video.videoWidth, H = video.videoHeight;
   return marksNow().filter(m => m.type === 'stock').map(m => {
     const p = { x:m.a.x * W, y:m.a.y * H }, q = { x:m.b.x * W, y:m.b.y * H };
-    return p.y > q.y ? { tip:p, grip:q } : { tip:q, grip:p };
+    return p.y > q.y ? { tip:p, grip:q, side:m.side } : { tip:q, grip:p, side:m.side };
   });
 }
 
@@ -2213,7 +2231,7 @@ function measure(a, spec){
   else if (type === 'us'){
     const leg = legOf(a, role);
     const u = groundU(a);
-    label = `Unterschenkelwinkel ${ROLE_NAME[role]}`; short = 'Untersch.'; refTxt = u.ski ? ' (zum Ski)' : ' (zur Waagerechten)';
+    label = `Unterschenkelwinkel ${ROLE_NAME[role]}`; short = 'Untersch.'; refTxt = u.ski ? ' (zur Bodenlinie)' : ' (zur Waagerechten)';
     if (leg && okAll(leg.ank, leg.knee) && leg.ank.y > leg.knee.y){
       const vx = leg.knee.x - leg.ank.x, vy = leg.knee.y - leg.ank.y, len = Math.hypot(vx, vy) || 1;
       val = deg(Math.acos(Math.max(-1, Math.min(1, (vx * u.x + vy * u.y) / len))));
@@ -2391,11 +2409,13 @@ function measure(a, spec){
     }
   }
   else if (type === 'stw' || type === 'stpar'){
-    const poles = polesNow(), u = groundU(a);
+    let poles = polesNow(); const u = groundU(a);
+    const TT = currentTech();
+    if (TT && TT.twoSided){ const own = poles.filter(q => q.side === sideNow()); if (own.length) poles = own; }   // Diagonal: Stock des Abdruckarms
     short = 'Stock';
     if (type === 'stw'){
       label = 'Stockwinkel';
-      refTxt = poles.length ? (u.ski ? ' (zum Ski)' : ' (zum Boden)') : ' – 🦯 Stock einzeichnen';
+      refTxt = poles.length ? (u.ski ? ' (zur Bodenlinie)' : ' (zum Boden)') : ' – 🦯 Stock einzeichnen';
       if (poles.length){
         const ga = lineAng({ x:0, y:0 }, u);
         val = poles.reduce((s, q) => s + lineDiff(lineAng(q.tip, q.grip), ga), 0) / poles.length;
@@ -2531,7 +2551,7 @@ function renderTechCard(){
   const selfL = techView === 'front' && P.fself ? P.fself : P.self;
   const self = selfL.length ? `<div class="label" style="margin-top:12px">Selbst im Video prüfen</div><ul class="selfchk">${selfL.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
   const slope = techView === 'side' && ['dsAn','s11an','s21berg'].includes(techMode) && !marksNow().some(m => m.type === 'ski')
-    ? '<p class="technote" style="color:var(--warn);font-weight:800">⚠️ Kein Ski eingezeichnet – Winkel zum Boden beziehen sich auf die Waagerechte. Für genaue Werte am Hang 🎿 Ski einzeichnen.</p>' : '';
+    ? '<p class="technote" style="color:var(--warn);font-weight:800">⚠️ Keine Bodenlinie – Winkel zum Boden beziehen sich auf die Waagerechte. Für genaue Werte am Anstieg ⛰️ Bodenlinie einzeichnen.</p>' : '';
   const bm = bmGet(techPhase), n = phaseLabel(T, techPhase);
   const bmHtml = !video.videoWidth ? '' : bm == null
     ? `<div class="bmrow"><button class="small" data-bm="set">📌 Dieses Bild als Phase ${n} merken</button></div>`
@@ -2561,6 +2581,8 @@ function syncTechUI(){
   $('techPick').classList.toggle('hidden', !techPickOpen);
   document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
   $('axisBox').classList.toggle('hidden', techMode !== 'frei');
+  $('skiBtn').classList.toggle('hidden', techView === 'front');
+  if (techView === 'front' && tool === 'ski') setTool('ski');   // Bodenlinie nur in der Seitenansicht
   dirty = true;
   if (!T){ $('fsWhen').classList.add('hidden'); return; }
   if (techPhase >= T.phases.length) techPhase = 0;
