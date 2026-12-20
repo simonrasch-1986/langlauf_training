@@ -179,7 +179,7 @@
   <header>
     <div>
       <h1>⛷️ Langlauf-Videoanalyse</h1>
-      <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät · <span style="color:var(--warn)">Testversion mit Offline-Modus</span></div>
+      <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät · <span style="color:var(--warn)">Testversion mit Offline-Modus · 🪄 Auto-Vorschlag Stock &amp; Ski</span></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="small wsonly" data-pick="gallery">📁 Video</button>
@@ -261,6 +261,7 @@
           <button id="skelBtn" aria-pressed="true">🦴 Skelett</button>
           <button id="stockBtn" aria-pressed="false">🦯 Stock</button>
           <button id="skiBtn" aria-pressed="false">🎿 Ski</button>
+          <button id="autoBtn" style="grid-column:1 / -1">🪄 Auto-Vorschlag Stock &amp; Ski</button>
           <button id="clearBtn" class="hidden" style="grid-column:1 / -1">🗑 Stöcke dieses Bilds löschen</button>
         </div>
       </div>
@@ -927,7 +928,7 @@ stage.addEventListener('pointerdown', e => {
 stage.addEventListener('pointermove', e => {
   if (edit && edit.id === e.pointerId){
     if (edit.draft){ edit.draft.b = stageToNorm(stagePt(e)); dirty = true; }
-    else if (edit.m){ edit.m[edit.end] = stageToNorm(stagePt(e)); markChanged(); }
+    else if (edit.m){ edit.m[edit.end] = stageToNorm(stagePt(e)); edit.m.auto = false; markChanged(); }
     e.preventDefault(); return;
   }
   if (!ptrs.has(e.pointerId) || !gStart) return;
@@ -1382,8 +1383,9 @@ function drawMarks(r){
     const pa = lineAng({ x:0, y:0 }, { x:dx, y:dy });
     const txt = m.type === 'ski' ? `Ski ${Math.round(lineDiff(pa, 0))}° geneigt`
                                  : `Stock ${Math.round(lineDiff(pa, ga))}° zum ${skis.length ? 'Ski' : 'Boden'}`;
+    const txtA = m.auto ? txt + ' · 🪄 prüfen' : txt;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    if (!(tool && m.type !== tool)) pill(txt, mx + 14, my, col, fs, true, placedM);
+    if (!(tool && m.type !== tool)) pill(txtA, mx + 14, my, col, fs, true, placedM);
     if (m === selMark){
       const rad = Math.max(16, fs), cx = mx - rad - 10, cy = my;
       ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fillStyle = '#d0021b'; ctx.fill();
@@ -1453,10 +1455,10 @@ function addMark(d){
 }
 let hintTimer = null;
 function toolHint(){ return tool === 'stock' ? '🦯 Vom Griff zur Stockspitze ziehen' : '🎿 Entlang des Skis ziehen – gilt für das ganze Video'; }
-function flashHint(msg){
+function flashHint(msg, ms = 2500){
   const h = $('drawHint'); h.textContent = msg; h.classList.remove('hidden');
   clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => { h.textContent = toolHint(); h.classList.toggle('hidden', !tool); }, 2500);
+  hintTimer = setTimeout(() => { h.textContent = toolHint(); h.classList.toggle('hidden', !tool); }, ms);
 }
 function setTool(t){
   tool = tool === t ? null : t;
@@ -1471,6 +1473,183 @@ function setTool(t){
 $('stockBtn').onclick = () => setTool('stock');
 $('skiBtn').onclick = () => setTool('ski');
 $('clearBtn').onclick = () => { const now = marksNow().filter(m => m.type === 'stock'); marks = marks.filter(m => !now.includes(m)); selMark = null; markChanged(); };
+
+/* =========================================================
+   BETA: Auto-Vorschlag für Stöcke & Ski
+   Sucht im aktuellen Standbild ausgehend von Handgelenk bzw. Fuß nach dünnen geraden Linien.
+   Ergebnis = normale Linien (verschieben/löschen wie gewohnt), markiert mit „🪄 prüfen“.
+   ========================================================= */
+/* ===== Auto-Vorschlag Stock & Ski (reine Bildanalyse, läuft komplett auf dem Gerät) =====
+   G: Graustufen (Float32Array, w*h), Punkte in denselben Pixeln.
+   P = { Hb, dir, grips:[{x,y,side}], feet:[{heel,toe}], footY, wantPoles, wantSki } */
+function autoCore(G, w, h, P){
+  const Hb = P.Hb;
+  const I = (x, y) => { x = Math.round(x); y = Math.round(y); return (x < 0 || y < 0 || x >= w || y >= h) ? NaN : G[y * w + x]; };
+  const ds = [...new Set([Math.round(Hb * 0.005), Math.round(Hb * 0.01), Math.round(Hb * 0.018)].map(d => Math.max(2, d)))];
+  // Dünne Linie (Stock): heller oder dunkler als BEIDE Seiten
+  const ridge = (x, y, nx, ny) => {
+    const c = I(x, y); if (c !== c) return 0;
+    let best = 0;
+    for (const d of ds){
+      const a = I(x + nx * d, y + ny * d), b = I(x - nx * d, y - ny * d);
+      if (a !== a || b !== b) continue;
+      const r = Math.max(Math.min(a, b) - c, c - Math.max(a, b));
+      if (r > best) best = r;
+    }
+    return Math.min(best, 50);
+  };
+  // Ski: dünne Linie oder deutliche Kante (Skiunterseite / Spur)
+  const skiResp = (x, y, nx, ny) => {
+    let r = ridge(x, y, nx, ny);
+    const d = ds[0] + 1, a = I(x + nx * d, y + ny * d), b = I(x - nx * d, y - ny * d);
+    if (a === a && b === b) r = Math.max(r, Math.min(50, Math.abs(a - b) * 0.35));
+    return r;
+  };
+  const lineScore = (p, u, s0, s1, f) => {
+    const nx = -u.y, ny = u.x; let sum = 0, n = 0;
+    for (let s = s0; s <= s1; s += 1){ const x = p.x + u.x * s, y = p.y + u.y * s; if (x < 0 || y < 0 || x >= w || y >= h) break; sum += f(x, y, nx, ny); n++; }
+    return n > (s1 - s0) * 0.5 ? sum / n : 0;
+  };
+  // Ausdehnung entlang der Linie: solange die Antwort hält (Lücken bis gap erlaubt, z. B. Bein davor)
+  const extent = (p, u, s0, sMax, f, ref, gap) => {
+    const nx = -u.y, ny = u.x, win = Math.max(3, Math.round(Hb * 0.02)), buf = [];
+    let last = s0, acc = 0;
+    for (let s = s0; s <= sMax; s++){
+      const x = p.x + u.x * s, y = p.y + u.y * s;
+      if (x < 0 || y < 0 || x >= w || y >= h) break;
+      const v = f(x, y, nx, ny); buf.push(v); acc += v; if (buf.length > win) acc -= buf.shift();
+      if (acc / buf.length >= ref * 0.45) last = s;
+      else if (s - last > gap) break;
+    }
+    return last;
+  };
+  const median = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1] || 0; };
+  const out = { poles: [], ski: null, notes: [] };
+
+  if (P.wantPoles) for (const g of P.grips){
+    const s0 = Hb * 0.07, s1 = Hb * 0.42, scores = [];
+    let best = -1, bt = 0;
+    for (let t = -80; t <= 80; t += 1){
+      const r = t * Math.PI / 180, v = lineScore(g, { x: Math.sin(r), y: Math.cos(r) }, s0, s1, ridge);
+      scores.push(v); if (v > best){ best = v; bt = t; }
+    }
+    for (let t = bt - 1; t <= bt + 1; t += 0.25){
+      const r = t * Math.PI / 180, v = lineScore(g, { x: Math.sin(r), y: Math.cos(r) }, s0, s1, ridge);
+      if (v > best){ best = v; bt = t; }
+    }
+    const base = median(scores);
+    if (best < 5 || best < base * 1.8 + 2){ out.notes.push(g.side); continue; }
+    const r = bt * Math.PI / 180, u = { x: Math.sin(r), y: Math.cos(r) };
+    let len = extent(g, u, s0, Hb * 1.1, ridge, best, Hb * 0.08);
+    if (u.y > 0.05) len = Math.min(len, (P.footY + Hb * 0.06 - g.y) / u.y);   // nicht unter den Schnee
+    if (len < Hb * 0.3){ out.notes.push(g.side); continue; }
+    out.poles.push({ grip: { x: g.x, y: g.y }, tip: { x: g.x + u.x * len, y: g.y + u.y * len }, side: g.side, q: best / (base + 1) });
+  }
+
+  if (P.wantSki){
+    const feet = P.feet.filter(f => f.heel && f.toe);
+    feet.sort((a, b) => Math.max(b.heel.y, b.toe.y) - Math.max(a.heel.y, a.toe.y));   // Fuß am Boden = tiefster
+    const f = feet[0];
+    let u0, S;
+    if (f){
+      const fx = f.toe.x - f.heel.x, fy = f.toe.y - f.heel.y, fl = Math.hypot(fx, fy);
+      u0 = fl > Hb * 0.04 ? { x: fx / fl, y: fy / fl } : { x: P.dir, y: 0 };
+      if (u0.x * P.dir < 0){ u0 = { x: -u0.x, y: -u0.y }; }
+      S = { x: (f.heel.x + f.toe.x) / 2, y: Math.max(f.heel.y, f.toe.y) };
+    }
+    if (S){
+      const a0 = Math.atan2(u0.y, u0.x);
+      let best = -1, bu = u0, bo = 0;
+      const step = Math.max(1, Hb * 0.004);
+      for (let da = -20; da <= 20; da += 0.5){
+        const a = a0 + da * Math.PI / 180, u = { x: Math.cos(a), y: Math.sin(a) };
+        if (Math.abs(Math.atan2(u.y, Math.abs(u.x))) > 40 * Math.PI / 180) continue;
+        let n = { x: -u.y, y: u.x }; if (n.y < 0) n = { x: -n.x, y: -n.y };
+        for (let o = -Hb * 0.02; o <= Hb * 0.06; o += step){
+          const C = { x: S.x + n.x * o, y: S.y + n.y * o };
+          const v = (lineScore(C, u, Hb * 0.12, Hb * 0.5, skiResp) + lineScore(C, { x: -u.x, y: -u.y }, Hb * 0.12, Hb * 0.42, skiResp)) / 2;
+          if (v > best){ best = v; bu = u; bo = o; }
+        }
+      }
+      let n = { x: -bu.y, y: bu.x }; if (n.y < 0) n = { x: -n.x, y: -n.y };
+      const C = { x: S.x + n.x * bo, y: S.y + n.y * bo };
+      const fw = extent(C, bu, Hb * 0.1, Hb * 0.9, skiResp, best, Hb * 0.06);
+      const bw = extent(C, { x: -bu.x, y: -bu.y }, Hb * 0.1, Hb * 0.8, skiResp, best, Hb * 0.06);
+      if (best >= 4 && fw + bw >= Hb * 0.5){
+        out.ski = { a: { x: C.x - bu.x * bw, y: C.y - bu.y * bw }, b: { x: C.x + bu.x * fw, y: C.y + bu.y * fw }, est: false };
+      } else {   // Ersatz: Richtung aus dem Fuß (Ferse → Fußspitze)
+        out.ski = { a: { x: S.x - u0.x * Hb * 0.45, y: S.y - u0.y * Hb * 0.45 }, b: { x: S.x + u0.x * Hb * 0.55, y: S.y + u0.y * Hb * 0.55 }, est: true };
+      }
+    } else out.notes.push('ski');
+  }
+  return out;
+}
+
+let autoBusy = false;
+async function autoSuggest(){
+  if (autoBusy || !video.videoWidth) return;
+  autoBusy = true;
+  const btn = $('autoBtn'), old = btn.textContent;
+  btn.textContent = '⏳ Suche …'; btn.disabled = true;
+  try{
+    pause();
+    if (!skeletonOn) $('skelBtn').click();
+    await loadPose();
+    detect(); needDetect = false;
+    const a = analysis;
+    if (!a){ flashHint('🪄 Keine Person erkannt – anderes Bild wählen'); return; }
+    const W = video.videoWidth, H = video.videoHeight;
+    const pts = a.all.filter(p => p.ok);
+    if (pts.length < 8){ flashHint('🪄 Person zu schlecht sichtbar'); return; }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of pts){ x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+    const Hb = Math.max(40, (y1 - y0) * 1.08);
+    const rx = Math.max(0, Math.floor(x0 - Hb * 0.95)), ry = Math.max(0, Math.floor(y0 - Hb * 0.15));
+    const rw = Math.min(W, Math.ceil(x1 + Hb * 0.95)) - rx, rh = Math.min(H, Math.ceil(y1 + Hb * 0.22)) - ry;
+    const sc = Math.min(1, Math.sqrt(1.6e6 / (rw * rh)));
+    const cw = Math.max(1, Math.round(rw * sc)), ch = Math.max(1, Math.round(rh * sc));
+    const oc = document.createElement('canvas'); oc.width = cw; oc.height = ch;
+    const c2 = oc.getContext('2d', { willReadFrequently: true });
+    c2.drawImage(video, rx, ry, rw, rh, 0, 0, cw, ch);
+    let px;
+    try{ px = c2.getImageData(0, 0, cw, ch).data; }
+    catch(e){ flashHint('🪄 Bild konnte nicht gelesen werden'); return; }
+    const G = new Float32Array(cw * ch);
+    for (let i = 0, j = 0; i < G.length; i++, j += 4) G[i] = 0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2];
+    const to = p => ({ x: (p.x - rx) * sc, y: (p.y - ry) * sc });
+    const back = p => ({ x: Math.max(0, Math.min(1, (p.x / sc + rx) / W)), y: Math.max(0, Math.min(1, (p.y / sc + ry) / H)) });
+    // Griff = zwischen Handgelenk und Zeigefinger
+    const grips = [];
+    for (const [wi, ii, side] of [[15, 19, 'links'], [16, 20, 'rechts']]){
+      const wr = a.all[wi], ix = a.all[ii];
+      if (!wr.ok) continue;
+      const g = ix.ok ? { x: (wr.x + ix.x) / 2, y: (wr.y + ix.y) / 2 } : wr;
+      grips.push({ ...to(g), side });
+    }
+    const feet = [a.L, a.R].filter(s => s.heel.ok && s.toe.ok).map(s => ({ heel: to(s.heel), toe: to(s.toe) }));
+    const fy = [a.L.heel, a.L.toe, a.R.heel, a.R.toe, a.L.ank, a.R.ank].filter(p => p.ok).map(p => to(p).y);
+    const now = marksNow();
+    const havePoles = now.filter(m => m.type === 'stock').length, haveSki = now.some(m => m.type === 'ski');
+    const wantSki = !haveSki && techView !== 'front';
+    if (havePoles && !wantSki){ flashHint(techView === 'front' ? '🪄 Stöcke sind schon eingezeichnet (Ski nur in der Seitenansicht)' : '🪄 Stöcke und Ski sind schon eingezeichnet'); return; }
+    const res = autoCore(G, cw, ch, { Hb: Hb * sc, dir: a.dir, grips: havePoles ? [] : grips, feet,
+      footY: fy.length ? Math.max(...fy) : ch, wantPoles: havePoles === 0, wantSki });
+    const t = video.currentTime, added = [];
+    for (const p of res.poles.slice(0, 2)) { marks.push({ type:'stock', a: back(p.grip), b: back(p.tip), t, auto:true }); added.push('Stock ' + p.side); }
+    if (res.ski){ marks.push({ type:'ski', a: back(res.ski.a), b: back(res.ski.b), t, auto:true }); added.push(res.ski.est ? 'Ski (aus Fußstellung geschätzt)' : 'Ski'); }
+    selMark = null; markChanged();
+    const miss = res.notes.filter(n => n !== 'ski').map(n => 'Stock ' + n);
+    let msg = added.length ? `🪄 Vorgeschlagen: ${added.join(', ')} – bitte prüfen, Endpunkte ziehen zum Korrigieren` : '🪄 Nichts sicher erkannt – bitte von Hand einzeichnen';
+    if (havePoles) msg += ' (Stöcke waren schon da)';
+    if (miss.length && added.length) msg += ` · nicht sicher: ${miss.join(', ')}`;
+    flashHint(msg, 6000);
+  }catch(e){
+    console.error(e); flashHint('🪄 Auto-Vorschlag fehlgeschlagen');
+  }finally{
+    autoBusy = false; btn.textContent = old; btn.disabled = false; dirty = true;
+  }
+}
+$('autoBtn').onclick = autoSuggest;
 
 /* =========================================================
    Standbild speichern: sichtbarer Bildausschnitt + Skelett/Winkel/Linien + Checkliste als JPG.
