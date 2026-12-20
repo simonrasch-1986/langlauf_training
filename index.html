@@ -397,6 +397,7 @@ const GRENZ = [
   { k:'F_LOT', l:'Kopf-/KSP-Lot bis', h:'Abstand zum Fuß in % der Schulterbreite', d:0.3, s:0.05, min:0.1, max:0.6, u:'%' },
   { k:'F_HAND_MIN', l:'Handabstand ab', h:'in % der Schulterbreite', d:0.8, s:0.05, min:0.4, max:1.2, u:'%' },
   { k:'F_HAND_MAX', l:'Handabstand bis', h:'in % der Schulterbreite', d:1.4, s:0.05, min:1, max:2, u:'%' },
+  { k:'F_ELL', l:'Ellbogen nah am Körper bis', h:'So weit darf der Ellbogen seitlich über die Schulter hinausragen (in % der Schulterbreite)', d:0.15, s:0.05, min:0, max:0.5, u:'%' },
   { g:'Erkennung' },
   { k:'UNSICHER', l:'„?“ unter Sichtbarkeit', h:'Weniger = weniger „?“, aber wackeligere Werte', d:0.75, s:0.05, min:0.5, max:0.95, u:'%' },
   { k:'MIN_SICHT', l:'Punkt ignorieren unter', h:'Schlechter sichtbare Punkte werden nicht verwendet', d:0.5, s:0.05, min:0.2, max:0.8, u:'%' },
@@ -1708,8 +1709,8 @@ const TECH = {
     { name:'Ausgangsposition',
       checks:[['hand:ARM:auge:at', '', 'Hände auf Augenhöhe'], ['ar:ARM', '>80'], ['stpar:rumpf', '', 'Stöcke parallel zur Körperachse'], ['par:GL', '', 'Oberkörper ∥ Unterschenkel'], ['kv:GL', '', 'Knie über Vorfuß'], ['us:GL', '<85', 'Unterschenkelwinkel']],
       self:['neutrale Kopfhaltung, Schultern locker', 'Oberkörper leicht nach vorne geneigt', 'Stockspitzen über dem Schnee', 'Becken kippen (Hohlkreuz vermeiden)', 'Knie leicht gebeugt'],
-      fchecks:[['fpar', '<6'], ['fbein:GLF', '<10', 'Hüfte–Knie–Sprunggelenk Gleitbein eine Linie'], ['fkopf:GLF', '', 'Kopf über Gleitbein (eine Linie)']],
-      fself:['Achsen in Gleitrichtung ausgerichtet', 'Ellbogen nah am Körper (zeigen nach unten)', 'Abdruckbein pendelt locker aus', 'Stöcke nahezu parallel', 'Plane Skistellung'] },
+      fchecks:[['fpar', '<6'], ['fbein:GLF', '<10', 'Hüfte–Knie–Sprunggelenk Gleitbein eine Linie'], ['fkopf:GLF', '', 'Kopf über Gleitbein (eine Linie)'], ['fell']],
+      fself:['Achsen in Gleitrichtung ausgerichtet', 'Ellbogen zeigen nach unten', 'Abdruckbein pendelt locker aus', 'Stöcke nahezu parallel', 'Plane Skistellung'] },
     { name:'Stocksetzen',
       checks:[['hand:ARM:auge:at', '', 'Hände vor den Augen'], ['ell:ARM', '80-90'], ['par:GL', '', 'Oberkörper ∥ Unterschenkel'], ['stpar:rumpf', '', 'Stöcke ∥ Oberkörper'], ['stw', '<80'], ['rumpf', '50-60'], ['gl:GL', '', 'Gesäßlot nah an Ferse'], ['knie:GL', '>140', 'Kniewinkel'], ['kv:GL', '', 'Knie über Zehenbereich'], ['us:GL', '<80', 'Unterschenkelwinkel']],
       self:['neutrale Kopfhaltung', 'Stockeinsatz vor der Bindung', 'Becken vor Sprunggelenk', 'Becken kippen (kein Hohlkreuz)'],
@@ -1735,8 +1736,8 @@ const TECH = {
     { name:'Ausgangsposition',
       checks:[['hand:ARM:auge:at', '', 'Hände auf Augenhöhe'], ['ar:ARM', 'ca45'], ['stpar:rumpf', '', 'Stöcke parallel zur Körperachse'], ['par:GL', '', 'Oberkörper ∥ Unterschenkel'], ['kv:GL', '', 'Knie über Vorfuß'], ['us:GL', '<80', 'Unterschenkelwinkel']],
       self:['neutrale Kopfhaltung, Schultern locker', 'Oberkörper leicht nach vorne geneigt', 'Stockspitzen über dem Schnee', 'Becken kippen (Hohlkreuz vermeiden)', 'Knie leicht gebeugt'],
-      fchecks:[['fpar', '<6'], ['fbein:GLF', '<10', 'Hüfte–Knie–Sprunggelenk Gleitbein eine Linie'], ['fkopf:GLF', '', 'Kopf über Gleitbein (eine Linie)']],
-      fself:['Achsen in Bewegungsrichtung ausgerichtet', 'Ellbogen nah am Körper (zeigen nach unten)', 'Spielbein pendelt locker aus', 'Stöcke nahezu parallel', 'Plane Skistellung'] },
+      fchecks:[['fpar', '<6'], ['fbein:GLF', '<10', 'Hüfte–Knie–Sprunggelenk Gleitbein eine Linie'], ['fkopf:GLF', '', 'Kopf über Gleitbein (eine Linie)'], ['fell']],
+      fself:['Achsen in Bewegungsrichtung ausgerichtet', 'Ellbogen zeigen nach unten', 'Spielbein pendelt locker aus', 'Stöcke nahezu parallel', 'Plane Skistellung'] },
     { name:'Stocksetzen',
       checks:[['hand:ARM:auge:at', '', 'Hände vor den Augen'], ['ell:ARM', '60-70'], ['par:GL', '', 'Oberkörper ∥ Unterschenkel'], ['stpar:rumpf', '', 'Stöcke ∥ Oberkörper'], ['stw', 'ca70'], ['rumpf', '50-60'], ['gl:GL', '', 'Gesäßlot trifft Ferse'], ['knie:GL', '>140', 'Kniewinkel'], ['kv:GL', '', 'Knie über Zehenbereich'], ['us:GL', 'ca70', 'Unterschenkelwinkel']],
       self:['neutrale Kopfhaltung', 'Stockeinsatz im Bindungsbereich', 'Becken über Vorfuß', 'Becken kippen (kein Hohlkreuz)'],
@@ -1762,35 +1763,35 @@ const TECH = {
     { name:'Ausgangsposition',
       checks:[['hand:FA:auge:at', '', 'Hand auf Augenhöhe (Abdruckarm)'], ['stw', '>80', 'Stock nahezu senkrecht'], ['ar:FA', '80-100', 'Arm-Rumpf-Winkel Abdruckarm'], ['ell:FA', '80-100', 'Ellbogenwinkel Abdruckarm'], ['ar:NFA', 'ca45', 'Arm-Rumpf-Winkel Schwungarm'], ['ell:NFA', '>150', 'Ellbogen Schwungarm nahezu gestreckt'], ['rumpf', 'ca70'], ['gl:NFAS', '', 'Hüftlot im Fersenbereich des Gleitbeins'], ['hf:NFAS', '120-130', 'Hüftwinkel Gleitbein'], ['knie:NFAS', '120-130', 'Kniewinkel Gleitbein'], ['us:NFAS', 'ca70', 'Unterschenkelwinkel Gleitbein'], ['par:NFAS', '', 'Oberkörper ∥ Unterschenkel Gleitbein'], ['hf:FAS', '>174', 'Hüftwinkel Schwungbein (offen, ca. 180°)'], ['knie:FAS', 'ca150', 'Kniewinkel Schwungbein']],
       self:['neutrale Kopfhaltung', 'Oberkörper leicht nach vorn gerichtet'],
-      fchecks:[['hand:FA:auge:at', '', 'Hand auf Augenhöhe']],
-      fself:['Blick nach vorn gerichtet', 'Ellbogen nah am Körper'] },
+      fchecks:[['hand:FA:auge:at', '', 'Hand auf Augenhöhe'], ['fell']],
+      fself:['Blick nach vorn gerichtet'] },
     { name:'Stocksetzen',
       checks:[['hand:FA:auge:at', '', 'Hand auf Augenhöhe (Abdruckarm)'], ['ar:FA', '>70', 'Arm-Rumpf-Winkel Abdruckarm'], ['ell:FA', 'ca90', 'Ellbogenwinkel Abdruckarm'], ['stw', '<90'], ['ar:NFA', '<50', 'Arm-Rumpf-Winkel Schwungarm'], ['ell:NFA', '>150', 'Ellbogen Schwungarm nahezu gestreckt'], ['hf:NFAS', '120-130', 'Hüftwinkel Gleitbein'], ['knie:NFAS', '130-140', 'Kniewinkel Gleitbein'], ['hf:FAS', '>170', 'Hüftwinkel Schwungbein (Manual: > 180°)'], ['knie:FAS', '>140', 'Kniewinkel Schwungbein']],
       self:['neutrale Kopfhaltung', 'Oberkörper leicht nach vorn gerichtet', 'stabile und hohe Hüftposition'],
-      fchecks:[['hand:FA:auge:at', '', 'Hand auf Augenhöhe']],
-      fself:['Blick nach vorn gerichtet', 'Ellbogen nah am Körper', 'Stöcke parallel'] },
+      fchecks:[['hand:FA:auge:at', '', 'Hand auf Augenhöhe'], ['fell']],
+      fself:['Blick nach vorn gerichtet', 'Stöcke parallel'] },
     { name:'Druckpunkt nehmen',
       checks:[['ell:FA', '>90', 'Ellbogenwinkel Abdruckarm'], ['stw', 'ca45'], ['ar:NFA', '<20', 'Arm-Rumpf-Winkel Schwungarm'], ['ell:NFA', '>130', 'Ellbogenwinkel Schwungarm'], ['hf:NFAS', 'ca120', 'Hüftwinkel Abdruckbein'], ['knie:NFAS', '130-140', 'Kniewinkel Abdruckbein'], ['us:NFAS', '<80', 'Unterschenkelwinkel Abdruckbein'], ['hf:FAS', '<150', 'Hüftwinkel Schwungbein'], ['knie:FAS', '<120', 'Kniewinkel Schwungbein']],
       self:['neutrale Kopfhaltung', 'Arm-Rumpf-Winkel Abdruckarm nahezu geschlossen', 'Oberkörper leicht nach vorne gerichtet'],
-      fchecks:[],
-      fself:['Blick nach vorn gerichtet', 'Ellbogen nah am Körper', 'Stöcke parallel'] },
+      fchecks:[['fell']],
+      fself:['Blick nach vorn gerichtet', 'Stöcke parallel'] },
     { name:'Beinabdruck',
       checks:[['ell:FA', '>120', 'Ellbogenwinkel Abdruckarm'], ['stw', 'ca40'], ['ar:NFA', 'ca45', 'Arm-Rumpf-Winkel Schwungarm'], ['ell:NFA', '<110', 'Ellbogenwinkel Schwungarm'], ['os:NFAS', '<12', 'Oberschenkel fast senkrecht'], ['hf:NFAS', '120-130', 'Hüftwinkel Abdruckbein'], ['knie:NFAS', '<120', 'Kniewinkel Abdruckbein'], ['us:NFAS', '45-60', 'Unterschenkelwinkel Abdruckbein'], ['hf:FAS', '120-130', 'Hüftwinkel Gleitbein'], ['knie:FAS', '<120', 'Kniewinkel Gleitbein']],
       self:['neutrale Kopfhaltung', 'Arm-Rumpf-Winkel Abdruckarm geschlossen', 'Oberkörper leicht nach vorn gerichtet'],
-      fchecks:[],
-      fself:['Blick nach vorne gerichtet', 'Ellbogen nah am Körper', 'Stöcke parallel'] },
+      fchecks:[['fell']],
+      fself:['Blick nach vorne gerichtet', 'Stöcke parallel'] },
     { name:'Ende Beinabdruck',
       checks:[['ar:FA', '<40', 'Arm-Rumpf-Winkel Abdruckarm'], ['ell:FA', '>170', 'Ellbogenwinkel Abdruckarm (ca. 180°)'], ['ar:NFA', 'ca80', 'Arm-Rumpf-Winkel Schwungarm'], ['ell:NFA', 'ca90', 'Ellbogenwinkel Schwungarm'], ['hf:NFAS', '160-170', 'Hüftwinkel Abdruckbein'], ['knie:NFAS', 'ca150', 'Kniewinkel Abdruckbein'], ['hf:FAS', '120-130', 'Hüftwinkel Gleitbein'], ['knie:FAS', '120-130', 'Kniewinkel Gleitbein']],
       self:['neutrale Kopfhaltung', 'Stockspitze hat den Schnee verlassen', 'Oberkörper leicht nach vorn gerichtet'],
-      fchecks:[],
-      fself:['Blick nach vorn gerichtet', 'Ellbogen nah am Körper', 'Stöcke parallel'] }
+      fchecks:[['fell']],
+      fself:['Blick nach vorn gerichtet', 'Stöcke parallel'] }
   ]},
   dsEb: { name:'Doppelstockschub in der Ebene', side:null, phases:[
     { name:'Ausgangsposition',
       checks:[['hand:ARM:auge:above', '', 'Hände mindestens auf Augenhöhe'], ['ar:ARM', '>85'], ['stpar:rumpf', '', 'Stöcke parallel zur Körperachse'], ['os:GL', '<12', 'Oberschenkel senkrecht'], ['kv:GL', '', 'Knie über Vorfuß'], ['us:GL', '<80', 'Unterschenkelwinkel']],
       self:['neutrale Kopfhaltung', 'Schultern locker', 'Stockspitzen deutlich über dem Schnee', 'Oberkörper leicht nach vorn geneigt', 'höchste KSP-Position', 'Becken kippen (Hohlkreuz vermeiden)', 'Knie leicht gebeugt'],
-      fchecks:[['fhand']],
-      fself:['Stöcke parallel', 'Ellbogen nah am Körper (zeigen nach unten)', 'plane & parallele Skistellung'] },
+      fchecks:[['fhand'], ['fell']],
+      fself:['Stöcke parallel', 'Ellbogen zeigen nach unten', 'plane & parallele Skistellung'] },
     { name:'Stocksetzen',
       checks:[['hand:ARM:auge:at', '', 'Hände vor den Augen'], ['ell:ARM', '70-80'], ['ar:ARM', '>80'], ['stw', '<80'], ['stpar:us:GL', '', 'Stöcke ∥ Unterschenkel'], ['rumpf', '50-60'], ['gl:GL', '', 'Gesäßlot nah an Ferse'], ['knie:GL', '>140', 'Kniewinkel'], ['us:GL', '<80', 'Unterschenkelwinkel'], ['kv:GL', '', 'Knie über Zehenbereich']],
       self:['neutrale Kopfhaltung', 'Stockeinsatz vor der Bindung', 'Becken kippen (kein Hohlkreuz)'],
@@ -1816,8 +1817,8 @@ const TECH = {
     { name:'Ausgangsposition',
       checks:[['hand:ARM:auge:at', '', 'Hände auf Augenhöhe'], ['ar:ARM', '>60'], ['stpar:rumpf', '', 'Stöcke parallel zur Körperachse'], ['os:GL', '<12', 'Oberschenkel senkrecht'], ['kv:GL', '', 'Knie über Vorfuß'], ['us:GL', '<75', 'Unterschenkelwinkel']],
       self:['neutrale Kopfhaltung', 'Schultern locker', 'Stockspitzen über dem Schnee', 'Oberkörper leicht nach vorn geneigt', 'höchste KSP-Position', 'Becken kippen (Hohlkreuz vermeiden)', 'Knie leicht gebeugt'],
-      fchecks:[['fhand']],
-      fself:['Stöcke parallel', 'Ellbogen nah am Körper (zeigen nach unten)', 'plane & parallele Skistellung'] },
+      fchecks:[['fhand'], ['fell']],
+      fself:['Stöcke parallel', 'Ellbogen zeigen nach unten', 'plane & parallele Skistellung'] },
     { name:'Stocksetzen',
       checks:[['hand:ARM:auge:at', '', 'Hände vor den Augen'], ['ell:ARM', '<70'], ['ar:ARM', '<70'], ['stw', '<80'], ['rumpf', '50-60'], ['par:GL', '', 'Oberkörper ∥ Unterschenkel'], ['knie:GL', '>140', 'Kniewinkel'], ['us:GL', '<70', 'Unterschenkelwinkel'], ['kv:GL', '', 'Knie deutlich über Zehenbereich']],
       self:['neutrale Kopfhaltung', 'Stockeinsatz vor der Bindung', 'Gesäßlot vor der Ferse', 'Becken kippen (kein Hohlkreuz)'],
@@ -1843,13 +1844,13 @@ const TECH = {
     { name:'Ausgangsposition',
       checks:[['hand:ARM:auge:at', '', 'Hände auf Augenhöhe'], ['ar:ARM', 'ca90'], ['hf:AB', '170-180', 'Hüftwinkel Abdruckbein (hinten)'], ['knie:AB', '140-160', 'Kniewinkel Abdruckbein (hinten)'], ['hf:GL', '140-160', 'Hüftwinkel Gleitbein'], ['knie:GL', '140-160', 'Kniewinkel Gleitbein']],
       self:['neutrale Kopfhaltung', 'Schultern locker', 'Stockspitzen über dem Schnee', 'Oberkörper leicht nach vorn geneigt', 'Hüftposition stabil & nach vorne gerichtet'],
-      fchecks:[['fhand'], ['fbein:GLF', '<10', 'Hüfte–Knie–Sprunggelenk Gleitbein eine Linie'], ['fkopf:GLF', '', 'Kopf über Gleitbein (eine Linie)']],
-      fself:['Stöcke parallel', 'Ellbogen nah am Körper (zeigen nach unten)'] },
+      fchecks:[['fhand'], ['fbein:GLF', '<10', 'Hüfte–Knie–Sprunggelenk Gleitbein eine Linie'], ['fkopf:GLF', '', 'Kopf über Gleitbein (eine Linie)'], ['fell']],
+      fself:['Stöcke parallel', 'Ellbogen zeigen nach unten'] },
     { name:'Stocksetzen',
       checks:[['hand:ARM:auge:at', '', 'Hände vor den Augen'], ['ell:ARM', 'ca90'], ['stw', '<80'], ['stpar:us:GL', '', 'Stöcke ∥ Unterschenkel'], ['gl:GL', '', 'Gesäßlot nah an Ferse Gleitbein'], ['hf:AB', '150-160', 'Hüftwinkel Schwungbein'], ['knie:AB', '<160', 'Kniewinkel Schwungbein'], ['hf:GL', '130-150', 'Hüftwinkel Gleitbein'], ['knie:GL', '140-160', 'Kniewinkel Gleitbein'], ['us:GL', '<80', 'Unterschenkelwinkel Gleitbein'], ['kv:GL', '', 'Knie über Zehenbereich']],
       self:['neutrale Kopfhaltung', 'Stockeinsatz vor der Bindung', 'Oberkörper leicht nach vorne gerichtet'],
-      fchecks:[['fhand']],
-      fself:['Stöcke parallel', 'Ellbogen nah am Körper (zeigen nach unten)'] },
+      fchecks:[['fhand'], ['fell']],
+      fself:['Stöcke parallel', 'Ellbogen zeigen nach unten'] },
     { name:'Schieben',
       checks:[['ell:ARM', '<85'], ['rumpf', 'ca50'], ['stpar:rumpf', '', 'Oberkörper und Stöcke nahezu parallel'], ['gl:GL', '', 'Gesäßlot nah an Ferse'], ['knie:GL', 'ca130', 'Kniewinkel vorderes Bein'], ['knie:AB', 'ca130', 'Kniewinkel hinteres Bein'], ['us:GL', 'ca70', 'Unterschenkelwinkel vorderes Bein'], ['us:AB', 'ca70', 'Unterschenkelwinkel hinteres Bein'], ['kv:GL', '', 'Knie über Zehenbereich (vorne)'], ['kv:AB', '', 'Knie über Zehenbereich (hinten)']],
       self:['neutrale Kopfhaltung', 'Füße nahezu auf gleicher Höhe'],
@@ -2147,6 +2148,20 @@ function measure(a, spec){
                 ghost:{ type:'band', x0: leg.ank.x - CFG.F_LOT * sw, x1: leg.ank.x + CFG.F_LOT * sw, y0: top.y, y1: leg.ank.y } };
       }
     }
+    else if (type === 'fell'){
+      kind = 'frac'; target = { max:CFG.F_ELL, txt:'nah am Körper' };
+      label = 'Ellbogen nah am Körper'; short = 'Ellbogen';
+      const eL = a.all[13], eR = a.all[14];
+      if (sw && okAll(sL, sR, eL, eR)){
+        const mx = (sL.x + sR.x) / 2;
+        const out = (e, s) => Math.max(0, (e.x - s.x) * Math.sign(s.x - mx)) / sw;   // nur nach außen zählt
+        const oL = out(eL, sL), oR = out(eR, sR), w = oL >= oR ? [eL, sL] : [eR, sR];
+        val = Math.max(oL, oR);
+        const sg = Math.sign(w[1].x - mx), xs = w[1].x, xe = xs + sg * CFG.F_ELL * sw;
+        geo = { segs:[[sL, eL], [sR, eR]], refs:[[sL, { x: sL.x, y: eL.y }], [sR, { x: sR.x, y: eR.y }]], at:w[0], side:sg,
+                ghost:{ type:'band', x0: Math.min(xs - sg * 0.3 * sw, xe), x1: Math.max(xs - sg * 0.3 * sw, xe), y0: w[1].y, y1: w[0].y } };
+      }
+    }
     else if (type === 'fhand'){
       kind = 'frac'; target = { min:CFG.F_HAND_MIN, max:CFG.F_HAND_MAX, txt:'schulterbreit' };
       label = 'Hände schulterbreit'; short = 'Handabstand';
@@ -2213,7 +2228,7 @@ function measure(a, spec){
 function evaluate(a, spec){
   USED = [];
   const r = measure(a, spec);
-  const obl = techView === 'front' && a.yaw != null && a.yaw > CFG.SCHRAEG && /^f(kopf|ksp|bein|seit)$/.test(spec[0].split(':')[0]);
+  const obl = techView === 'front' && a.yaw != null && a.yaw > CFG.SCHRAEG && /^f(kopf|ksp|bein|seit|ell)$/.test(spec[0].split(':')[0]);
   const unc = obl || USED.some(p => p && p.v != null && p.v < CFG.UNSICHER);
   USED = null;
   if (spec[2]) r.label = spec[2];
@@ -2502,7 +2517,7 @@ function updateTrainer(){
       return;
     }
     const idx = tr.res.indexOf(bad), type = tr.checks[idx][0].split(':')[0];
-    const KW = { fpar:/Achse/, fs:/Achse/, fh:/Achse/, fseit:/Seitneigung|Rumpf fest/, fbein:/Beinachse|Knie|Linie/, fkopf:/KSP|Kopf|über dem Gleit/, fksp:/KSP|über dem Gleit|Ski fallen/, fhand:/Hände|Stöcke/ };
+    const KW = { fpar:/Achse/, fs:/Achse/, fh:/Achse/, fseit:/Seitneigung|Rumpf fest/, fbein:/Beinachse|Knie|Linie/, fkopf:/KSP|Kopf|über dem Gleit/, fksp:/KSP|über dem Gleit|Ski fallen/, fhand:/Hände|Stöcke/, fell:/Ellbogen/ };
     let main = ph ? ph.list.find(h => h[1].split(' ').includes(type)) : null;
     if (!main && ph && KW[type]) main = ph.list.find(h => KW[type].test(h[0]));
     if (!main && ph && ph.list.length) main = ph.list[0];
