@@ -139,6 +139,10 @@
   .ggroup{margin:14px 0 0;font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
   .techtoggle{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;margin-bottom:10px;border-color:var(--accent)}
   .fsbar{display:none}
+  .phasewhen{border:2px solid var(--accent);border-radius:12px;padding:8px 10px;margin:4px 0 10px;font-weight:700;font-size:.92rem}
+  .phasewhen b{color:var(--accent)}
+  .phasewhen span{display:block;color:var(--muted);font-weight:600;font-size:.82rem;margin-top:3px}
+  .fswhen{color:#fff;font-weight:700;font-size:.82rem;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fstrow{display:flex;align-items:center;gap:10px}
   .fstime{color:#fff;font-weight:800;font-size:.9rem;font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
   body.fs{overflow:hidden}
@@ -217,6 +221,7 @@
       <div id="drawHint" class="drawhint hidden"></div>
       <div id="fsChk" class="fschk hidden"></div>
       <div id="fsBar" class="fsbar">
+        <div id="fsWhen" class="fswhen hidden"></div>
         <div class="fstrow"><input id="fsTime" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste"><span id="fsTimeLabel" class="fstime">0:00.00</span></div>
         <div class="fsbtns">
           <button id="fsBack" aria-label="Ein Bild zurück">⏮</button>
@@ -295,6 +300,7 @@
           </div>
           <div class="label">Phase – Video auf das passende Bild stellen</div>
           <div class="chips" id="phaseRow"></div>
+          <div id="phaseWhen" class="phasewhen"></div>
           <div id="techCard" class="card techcard"></div>
         </div>
         <div id="axisBox">
@@ -1866,6 +1872,20 @@ const TECH = {
       fself:['Stöcke parallel', 'plane & parallele Skistellung'] }
   ]}
 };
+/* Woran man das Bild der Phase erkennt (Untertitel der Phasen in den DSV-Manuals) */
+const E0 = 'höchste Ellbogenposition', ST = 'erster Bodenkontakt der Stöcke', OA = 'Oberarme senkrecht', SL = 'letzter Bodenkontakt Stöcke';
+const WHEN = {
+  diag:   [E0, 'erster Bodenkontakt des Stocks', 'Moment der Beendigung der Gleitphase / Gleitbeinfuß kommt zum Stehen', 'Beine auf gleicher Höhe', 'Fuß des Abdruckbeins verlässt Boden'],
+  dsEb:   [E0, ST, OA, SL, 'Hände passieren Oberschenkel'],
+  dsAn:   [E0, ST, OA, SL, 'Hände passieren Oberschenkel'],
+  dsZw:   [E0, ST, OA, SL, 'Gleitbeinfuß kommt zum Stehen / Gleitbein wird zu Abdruckbein', 'Fuß des Abdruckbeins verlässt Boden'],
+  s21:    [E0, ST, OA, 'erster Schneekontakt des Skis auf der Nicht-Führarm-Seite', 'letzter Schneekontakt des Skis auf der Führarm-Seite'],
+  s21berg:[E0, ST, OA, 'erster Schneekontakt des Skis auf der Nicht-Führarm-Seite', 'letzter Schneekontakt des Skis auf der Führarm-Seite'],
+  s21arm: [E0, ST, 'Ski der Arm-Schwung-Seite berührt den Schnee', 'letzter Schneekontakt des Skis auf der Stock-Schub-Seite', 'erster Schneekontakt des Skis auf der Stock-Schub-Seite', 'letzter Schneekontakt des Skis auf der Arm-Schwung-Seite'],
+  s11eb:  [E0, ST, OA, SL, 'letzter Bodenkontakt des Skis auf der Abdruckseite'],
+  s11an:  [E0, ST, OA, SL, 'letzter Bodenkontakt des Skis auf der Abdruckseite']
+};
+for (const k in WHEN) WHEN[k].forEach((w, i) => { TECH[k].phases[i].when = w; });
 /* Diagonalschritt: ein Zyklus = 2 Schritte → Phasen L1–L5 (linker Arm vorne) und R1–R5 (rechter Arm vorne), in zeitlicher Reihenfolge */
 for (const k in TECH) if (TECH[k].twoSided){
   const base = TECH[k].phases;
@@ -2310,7 +2330,7 @@ function syncTechUI(){
   document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
   $('axisBox').classList.toggle('hidden', techMode !== 'frei');
   dirty = true;
-  if (!T) return;
+  if (!T){ $('fsWhen').classList.add('hidden'); return; }
   if (techPhase >= T.phases.length) techPhase = 0;
   $('sideBox').classList.toggle('hidden', !T.side);
   if (T.side) $('sideLabel').textContent = T.side;
@@ -2320,6 +2340,10 @@ function syncTechUI(){
   $('phaseRow').innerHTML = T.phases.map((p, i) =>
     (p.sd && (i === 0 || T.phases[i - 1].sd !== p.sd) ? `<div class="label" style="grid-column:1 / -1;margin-top:${i ? 8 : 0}px">${GRP[p.sd]}</div>` : '') +
     `<button data-phase="${i}" aria-pressed="${i === techPhase}">${bmGet(i) != null ? '📌 ' : ''}${phaseLabel(T, i)} · ${esc(p.name)}</button>`).join('');
+  const Pw = T.phases[techPhase];
+  $('phaseWhen').innerHTML = Pw && Pw.when ? `🎯 Anhalten bei: <b>${esc(Pw.when)}</b><span>Kurz davor pausieren, dann mit ⏮ −1 / +1 ⏭ Bild für Bild genau zu diesem Moment.</span>` : '';
+  $('fsWhen').textContent = Pw && Pw.when ? `🎯 ${phaseLabel(T, techPhase)} ${Pw.name}: ${Pw.when}` : '';
+  $('fsWhen').classList.toggle('hidden', !(Pw && Pw.when));
   lastTechHtml = '';
   renderTechCard();
 }
