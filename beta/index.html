@@ -115,6 +115,10 @@
   .chk span.sel{background:rgba(0,229,255,.16)}
   .chk span.sel:first-child{border-radius:8px 0 0 8px}
   .chk span.sel.last{border-radius:0 8px 8px 0}
+  .st-open{color:var(--muted)}
+  .selfl{margin:4px 0 0}
+  .selfrow{display:flex;gap:10px;align-items:baseline;padding:8px 2px;border-bottom:1px solid var(--line);font-weight:700;font-size:.92rem;cursor:pointer;user-select:none;-webkit-user-select:none}
+  .selfrow span:first-child{width:1.4rem;flex:none;text-align:center;font-weight:900}
   .st-ok{color:#22c55e}.st-near{color:#eab308}.st-bad{color:#f97316}.st-na{color:var(--muted)}.st-unc{color:var(--muted);font-style:italic}
   body.sun .st-ok{color:#0b7a00}body.sun .st-near{color:#8a5a00}body.sun .st-bad{color:#b33c00}
   .selfchk{margin:10px 0 0;padding-left:1.2em;font-size:.88rem;color:var(--muted);font-weight:600}
@@ -407,7 +411,7 @@ const GRENZ = [
   { k:'MIN_SICHT', l:'Punkt ignorieren unter', h:'Schlechter sichtbare Punkte werden nicht verwendet', d:0.5, s:0.05, min:0.2, max:0.8, u:'%' },
   { k:'VIEW_FRONT', l:'Warnung „frontal“ ab', h:'Breite der Schultern/Hüfte ÷ Rumpflänge', d:0.55, s:0.05, min:0.3, max:1, u:'x' },
   { k:'VIEW_SIDE', l:'Warnung „seitlich“ unter', h:'Breite der Schultern/Hüfte ÷ Rumpflänge', d:0.2, s:0.05, min:0.05, max:0.4, u:'x' },
-  { k:'SCHRAEG', l:'Frontal: „schräg“ ab', h:'Geschätzte Drehung zur Kamera – Lote und Beinachsen bekommen dann ein „?“', d:15, s:1, min:5, max:40, u:'°' }
+  { k:'SCHRAEG', l:'Frontal: „schräg“ ab', h:'Geschätzte Drehung zur Kamera – Lote und Beinachsen bekommen dann ein „?“', d:25, s:1, min:5, max:40, u:'°' }
 ];
 const CFG = {};
 const grenzRound = v => Math.round(v * 1e6) / 1e6;
@@ -448,7 +452,7 @@ let fps = 30, minFrameDelta = Infinity, lastMeta = null;
 let skeletonOn = true;
 let poseLandmarker = null, mpLoading = null, tsLast = 0;
 let lastPose = null, analysis = null;
-let marks = [], tool = null, bookmarks = {};   // Phasen-Lesezeichen: { 'technik|ansicht': { phase: zeit } } – nur für dieses Video
+let marks = [], tool = null, bookmarks = {}, selfChk = {};   // Phasen-Lesezeichen: { 'technik|ansicht': { phase: zeit } } – nur für dieses Video
 let lastT = -1, needDetect = true, dirty = true, tipPending = false, scrubbing = false;
 let dpr = 1;
 let axesOn = new Set(['knie','rumpf','schien']), basisLeg = 'GL', basisArm = 'auto';
@@ -524,7 +528,9 @@ function showTips(){
     front ? '<b>Genau von vorne oder hinten</b> filmen – das Kind läuft direkt auf die Kamera zu bzw. von ihr weg.'
           : '<b>Genau von der Seite</b> filmen (rechtwinklig zur Laufrichtung) – das Kind läuft quer durchs Bild.',
     '<b>Ganzer Körper</b> von Kopf bis Ski inkl. Stöcken im Bild, oben und unten etwas Rand lassen.',
-    'Kamera etwa auf <b>Hüfthöhe</b>, Handy <b>ruhig</b> halten oder abstützen, nicht mitschwenken und nicht zoomen.',
+    front ? '<b>Genau in Verlängerung der Spur</b> stehen – z. B. einen Stock als Ziel in den Schnee stecken, auf den das Kind zuläuft. Von hinten geht genauso: in der Spur stehen, das Kind läuft weg.' : '',
+    front ? 'Lieber <b>weiter weg (10–15 m) mit der 2×- oder 3×-Linse</b> filmen – steht man etwas neben der Spur, wird der Winkel so viel kleiner.' : '',
+    'Kamera etwa auf <b>Hüfthöhe</b>, Handy <b>ruhig</b> halten oder abstützen, nicht mitschwenken' + (front ? '.' : ' und nicht zoomen.'),
     front ? 'Abstand so wählen, dass das Kind ein bis zwei Zyklen gut groß im Bild ist.'
           : 'Abstand etwa <b>5–8 m</b>, Handy <b>quer</b> halten, damit mehrere Zyklen ins Bild passen.',
     'Licht von hinten oder von der Seite – <b>nicht gegen die Sonne</b> filmen.',
@@ -532,7 +538,7 @@ function showTips(){
     'Mehrere Zyklen filmen – dann findest du jede Phase sicher.'
   ];
   if (T && !front && ['dsAn','s11an','s21berg'].includes(techMode)) L.push('Am Anstieg: später die ⛰️ Bodenlinie einzeichnen, damit Winkel zum Boden stimmen.');
-  $('tipsList').innerHTML = L.map(x => `<li>${x}</li>`).join('');
+  $('tipsList').innerHTML = L.filter(Boolean).map(x => `<li>${x}</li>`).join('');
   $('tipsSheet').classList.remove('hidden');
 }
 function hideTips(){ $('tipsSheet').classList.add('hidden'); }
@@ -587,7 +593,7 @@ function loadVideo(file){
   currentFile = file;
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
-  marks = []; selMark = null; bookmarks = {}; lastPose = null; analysis = null; lastT = -1;
+  marks = []; selMark = null; bookmarks = {}; selfChk = {}; lastPose = null; analysis = null; lastT = -1;
   workKey = 'll-work:' + [file.name, file.size, file.lastModified].join('|');
   workRestored = loadWork();
   techMode = 'frei'; techPhase = 0; focusIdx = null; techPickOpen = false; saveTech(); syncTechUI();   // jedes neue Video startet mit der freien Messung
@@ -829,10 +835,12 @@ function renderFsChk(){
   const show = fsChkOn && document.body.classList.contains('fs');
   el.classList.toggle('hidden', !show);
   if (!show) return;
-  const T = currentTech(), tr = T ? techResults() : null, rows = T ? (tr ? tr.res : []) : basisResults();
-  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?', info:'•' };
+  const T = currentTech(), tr = T ? techResults() : null, rows = T ? (tr ? tr.res.concat(tr.self) : []) : basisResults();
+  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?', info:'•', open:'○' };
   const html = !rows.length ? '<div>Keine Werte – Person nicht erkannt oder nichts gewählt.</div>'
     : '<div class="chk">' + rows.map((r, i) => {
+        if (r.self){ const j = tr.self.indexOf(r);
+          return `<span data-s="${j}" class="st-${r.st}">${icon[r.st]}</span><span data-s="${j}">${esc(r.label)}</span><span data-s="${j}" class="soll">selbst</span><span data-s="${j}" class="ist st-${r.st}">${esc(r.ist)}</span>`; }
         const sel = T && i === focusIdx ? ' sel' : '';
         return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st] || '•'}</span><span data-i="${i}" class="${sel}">${i + 1}. ${esc(r.label)}</span>` +
                `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>`;
@@ -840,6 +848,8 @@ function renderFsChk(){
   if (html !== lastFsChk){ el.innerHTML = html; lastFsChk = html; }
 }
 $('fsChk').addEventListener('click', e => {
+  const s = e.target.closest('[data-s]');
+  if (s){ const tr = techResults(); if (tr) toggleSelf((tr.self[+s.dataset.s] || {}).label); return; }
   const c = e.target.closest('[data-i]'); if (!c || !currentTech()) return;
   const i = +c.dataset.i; focusIdx = focusIdx === i ? null : i; lastTechHtml = ''; lastFsChk = ''; dirty = true;
 });
@@ -874,6 +884,7 @@ const toolSide = t => t === 'stockL' ? 'L' : t === 'stockR' ? 'R' : null;
 const matchT = (m, t) => !t || (t === 'ski' ? m.type === 'ski' : m.type === 'stock' && m.side === toolSide(t));
 let drawStart = null;   // Werkzeug aktiv: erst bei Bewegung wird gezeichnet, zweiter Finger = Zoom
 function hitEnd(p, type){
+  if (!skeletonOn) return null;
   const r = contentRect(); let best = null, bd = 26;
   for (const m of marksNow().filter(m => matchT(m, type))) for (const end of ['a', 'b']){
     const q = toCanvasNorm(m[end], r), d = Math.hypot(q.x - p.x, q.y - p.y);
@@ -882,6 +893,7 @@ function hitEnd(p, type){
   return best;
 }
 function hitLine(p, type){
+  if (!skeletonOn) return null;
   const r = contentRect(); let best = null, bd = 16;
   for (const m of marksNow().filter(m => matchT(m, type))){
     const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r);
@@ -1191,7 +1203,7 @@ function render(){
   ctx.clearRect(0, 0, cw, ch);
   const r = contentRect();
   if (skeletonOn && lastPose) drawSkeleton(r);
-  drawMarks(r);
+  if (skeletonOn) drawMarks(r);   // Skelett aus = sauberes Video, auch ohne Stöcke/Bodenlinie
   updateTouch();
   renderDelRow();
   updateInfobox();
@@ -1414,7 +1426,7 @@ function updateInfobox(){
     `<div>${label}: <span class="v" style="color:${col}">${val == null ? '–' : Math.round(val) + '°'}</span></div>`;
   if (currentTech()){
     const tr = techResults(), T = currentTech();
-    const m = tr ? tr.res.filter(x => x.st !== 'na' && x.st !== 'unc') : [];
+    const m = tr ? tr.res.filter(x => x.st !== 'na' && x.st !== 'unc').concat(tr.self.filter(x => x.st !== 'open')) : [];
     const ok = m.filter(x => x.st === 'ok').length;
     infobox.innerHTML = `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${phaseLabel(T, techPhase)}: ${esc(T.phases[techPhase].name)}${m.length ? ` · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span>` : ''}</div>`;
     return;
@@ -1440,7 +1452,10 @@ function saveWork(){
   try{
     const hasBm = bmTimes().length > 0;
     const keep = marks.filter(m => m.type === 'ski' ? hasBm : onBookmark(m.t));
-    const data = { marks: keep.map(m => ({ type:m.type, side:m.side, a:m.a, b:m.b, t:m.t })), bookmarks, at: Date.now() };
+    const sc = {};   // Abhaken nur für Phasen mit 📌
+    for (const k in selfChk) for (const ph in selfChk[k])
+      if (bookmarks[k] && bookmarks[k][ph] != null && Object.keys(selfChk[k][ph]).length) (sc[k] || (sc[k] = {}))[ph] = selfChk[k][ph];
+    const data = { marks: keep.map(m => ({ type:m.type, side:m.side, a:m.a, b:m.b, t:m.t })), bookmarks, selfChk: sc, at: Date.now() };
     const empty = !data.marks.length && !Object.values(bookmarks).some(b => Object.keys(b).length);
     let idx = JSON.parse(localStorage.getItem('ll-work-idx') || '[]').filter(k => k !== workKey);
     if (empty){ localStorage.removeItem(workKey); }
@@ -1458,6 +1473,7 @@ function loadWork(){
       m.side = marks.some(o => o !== m && o.type === 'stock' && o.side === 'L' && Math.abs(o.t - m.t) < 0.02) ? 'R' : 'L';
     }
     bookmarks = d.bookmarks && typeof d.bookmarks === 'object' ? d.bookmarks : {};
+    selfChk = d.selfChk && typeof d.selfChk === 'object' ? d.selfChk : {};
     return marks.length > 0 || Object.values(bookmarks).some(b => Object.keys(b).length);
   }catch(e){ return false; }
 }
@@ -1473,10 +1489,10 @@ function saveNote(side){
 /* 🗑-Knöpfe unter den Werkzeugen */
 let lastDelRow = '';
 function renderDelRow(){
-  const now = marksNow(), b = [];
+  const now = skeletonOn ? marksNow() : [], b = [];
   if (now.some(m => m.type === 'stock' && m.side === 'L')) b.push('<button data-del="L">🗑 Stock L</button>');
   if (now.some(m => m.type === 'stock' && m.side === 'R')) b.push('<button data-del="R">🗑 Stock R</button>');
-  if (marks.some(m => m.type === 'ski')) b.push('<button data-del="ski">🗑 Bodenlinie</button>');
+  if (skeletonOn && marks.some(m => m.type === 'ski')) b.push('<button data-del="ski">🗑 Bodenlinie</button>');
   const html = b.join('');
   if (html !== lastDelRow){ $('delRow').innerHTML = html; $('delRow').classList.toggle('hidden', !html); lastDelRow = html; }
 }
@@ -1509,6 +1525,7 @@ function flashHint(msg, ms = 2500){
 function setTool(t){
   tool = tool === t ? null : t;
   if (tool) pause();
+  if (tool && !skeletonOn) $('skelBtn').click();   // Linien sind nur mit Skelett sichtbar
   document.querySelectorAll('.tools [data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
   selMark = null; clearTimeout(hintTimer);
   $('drawHint').textContent = toolHint();
@@ -1742,14 +1759,14 @@ function saveSnapshot(){
   const sub = `Zeit ${fmt(video.currentTime)} · ${new Date().toLocaleDateString('de-DE')}`;
 
   // Inhalt der Tafel unter dem Bild
-  const tr = T ? techResults() : null, rows = T ? (tr ? tr.res : []) : basisResults();
-  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?', info:'•' };
-  const col = { ok:'#39ff14', near:'#ffe600', bad:'#ff9f1a', na:'#b8c2cc', unc:'#b8c2cc', info:AXIS };
+  const tr = T ? techResults() : null, rows = T ? (tr ? tr.res.concat(tr.self) : []) : basisResults();
+  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?', info:'•', open:'○' };
+  const col = { ok:'#39ff14', near:'#ffe600', bad:'#ff9f1a', na:'#b8c2cc', unc:'#b8c2cc', info:AXIS, open:'#b8c2cc' };
   if (T && skeletonOn && poseLandmarker) updateTrainer();
   const tip = T ? $('tip').textContent : '';
   c.font = font(700);   // etwas breiter messen als gezeichnet: iOS-Schrift läuft sonst über den Rand
   const titleLines = wrapText(c, title, (W - 2 * pad) * 0.92);
-  const rowLines = rows.map((x, i) => wrapText(c, `${i + 1}. ${x.label}`, (W * 0.6 - pad - fs * 1.4) * 0.92));
+  const rowLines = rows.map((x, i) => wrapText(c, x.self ? x.label : `${i + 1}. ${x.label}`, (W * 0.6 - pad - fs * 1.4) * 0.92));
   const tipLines = tip ? wrapText(c, '🧑‍🏫 ' + tip, (W - 2 * pad) * 0.9) : [];
   const lh = fs * 1.35, headH = pad * 2 + lh * (titleLines.length + 1);
   const panelH = rows.length || tipLines.length
@@ -1832,7 +1849,9 @@ syncAxisButtons();
 /* Skelett an/aus */
 $('skelBtn').onclick = () => {
   skeletonOn = !skeletonOn;
+  if (!skeletonOn && tool) setTool(tool);   // Werkzeug aus
   $('skelBtn').setAttribute('aria-pressed', skeletonOn);
+  lastTechHtml = ''; lastFsChk = '';
   aiChip.classList.toggle('hidden', !skeletonOn);
   if (skeletonOn){ loadPose().catch(()=>{}); needDetect = true; }
   dirty = true;
@@ -2397,6 +2416,16 @@ function measure(a, spec){
                 ghost:{ type:'band', x0: Math.min(xs - sg * 0.3 * sw, xe), x1: Math.max(xs - sg * 0.3 * sw, xe), y0: w[1].y, y1: w[0].y } };
       }
     }
+    else if (type === 'fstp'){
+      kind = 'diff'; target = { max:CFG.PAR, txt:'parallel' };
+      label = 'Stöcke parallel'; short = 'Stöcke ∥';
+      const ps = polesNow(), pL = ps.find(q => q.side === 'L'), pR = ps.find(q => q.side === 'R');
+      if (pL && pR){
+        val = lineDiff(lineAng(pL.tip, pL.grip), lineAng(pR.tip, pR.grip));
+        geo = { segs:[[pL.tip, pL.grip], [pR.tip, pR.grip]], at:{ x:(pR.tip.x + pR.grip.x) / 2, y:(pR.tip.y + pR.grip.y) / 2 },
+                ghost:{ type:'par', base:pR.tip, moving:pR.grip, from:pL.tip, to:pL.grip } };
+      }
+    }
     else if (type === 'fhand'){
       kind = 'frac'; target = { min:CFG.F_HAND_MIN, max:CFG.F_HAND_MAX, txt:'schulterbreit' };
       label = 'Hände schulterbreit'; short = 'Handabstand';
@@ -2465,7 +2494,7 @@ function measure(a, spec){
 function evaluate(a, spec){
   USED = [];
   const r = measure(a, spec);
-  const obl = techView === 'front' && a.yaw != null && a.yaw > CFG.SCHRAEG && /^f(kopf|ksp|bein|seit|ell)$/.test(spec[0].split(':')[0]);
+  const obl = techView === 'front' && a.yaw != null && a.yaw > CFG.SCHRAEG && /^f(kopf|ksp|bein)$/.test(spec[0].split(':')[0]);
   const unc = obl || USED.some(p => p && p.v != null && p.v < CFG.UNSICHER);
   USED = null;
   if (spec[2]) r.label = spec[2];
@@ -2518,8 +2547,35 @@ function techResults(){
   const T = currentTech();
   if (!T || !analysis) return null;
   const P = T.phases[Math.min(techPhase, T.phases.length - 1)];
-  const checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks.concat(P.stock || []);
-  return { T, P, checks, res: checks.map(c => evaluate(analysis, c)) };
+  let checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks.concat(P.stock || []);
+  const stp = fstpOn() ? (P.fself || []).find(x => STP_RE.test(x)) : null;   // beide Stöcke eingezeichnet: „Stöcke parallel“ wird gemessen
+  if (stp) checks = checks.concat([['fstp', '', stp]]);
+  return { T, P, checks, res: checks.map(c => evaluate(analysis, c)), self: selfRows(P) };
+}
+/* „Selbst im Video prüfen“: antippen = ✓ / ✗ / leer; gespeichert je Phase, wenn die Phase ein 📌 hat */
+const STP_RE = /^Stöcke (nahezu )?parallel$/;
+function fstpOn(){ return techView === 'front' && skeletonOn && ['L', 'R'].every(sd => marksNow().some(m => m.type === 'stock' && m.side === sd)); }
+function selfList(P){
+  const L = techView === 'front' && P.fself ? P.fself : P.self;
+  return fstpOn() ? L.filter(x => !STP_RE.test(x)) : L;
+}
+function selfObj(create){
+  const k = bmKey();
+  if (!selfChk[k]){ if (!create) return {}; selfChk[k] = {}; }
+  const b = selfChk[k];
+  if (!b[techPhase]){ if (!create) return {}; b[techPhase] = {}; }
+  return b[techPhase];
+}
+function selfRows(P){
+  const sc = selfObj(false);
+  return selfList(P).map(x => ({ label:x, self:true, target:{ txt:'selbst' },
+    st: sc[x] === 'ok' ? 'ok' : sc[x] === 'bad' ? 'bad' : 'open', ist: sc[x] === 'ok' ? 'ja' : sc[x] === 'bad' ? 'nein' : '–' }));
+}
+function toggleSelf(x){
+  if (x == null) return;
+  const o = selfObj(true);
+  if (o[x] === 'ok') o[x] = 'bad'; else if (o[x] === 'bad') delete o[x]; else o[x] = 'ok';
+  lastTechHtml = ''; lastFsChk = ''; tipPending = !isPlaying(); dirty = true; saveWork();
 }
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2548,8 +2604,10 @@ function renderTechCard(){
       return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st]}</span><span data-i="${i}" class="${sel}">${i + 1}. ${esc(r.label)}</span>` +
              `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>`;
     }).join('') + '</div>';
-  const selfL = techView === 'front' && P.fself ? P.fself : P.self;
-  const self = selfL.length ? `<div class="label" style="margin-top:12px">Selbst im Video prüfen</div><ul class="selfchk">${selfL.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const selfL = selfList(P), sc = selfObj(false), SI = { ok:'✓', bad:'✗' };
+  const self = selfL.length ? `<div class="label" style="margin-top:12px">Selbst prüfen – antippen ✓ / ✗</div><div class="selfl">${selfL.map((x, i) =>
+      `<div class="selfrow" data-self="${i}"><span class="st-${sc[x] || 'open'}">${SI[sc[x]] || '○'}</span><span>${esc(x)}</span></div>`).join('')}</div>` +
+    (Object.keys(sc).length && bmGet(techPhase) == null ? '<p class="technote" style="color:var(--warn)">Abgehakt, aber nicht gespeichert – erst 📌 Phase merken.</p>' : '') : '';
   const slope = techView === 'side' && ['dsAn','s11an','s21berg'].includes(techMode) && !marksNow().some(m => m.type === 'ski')
     ? '<p class="technote" style="color:var(--warn);font-weight:800">⚠️ Keine Bodenlinie – Winkel zum Boden beziehen sich auf die Waagerechte. Für genaue Werte am Anstieg ⛰️ Bodenlinie einzeichnen.</p>' : '';
   const bm = bmGet(techPhase), n = phaseLabel(T, techPhase);
@@ -2560,11 +2618,11 @@ function renderTechCard(){
   const vg = viewGuess();
   const viewWarn = vg && vg !== techView
     ? `<div class="viewwarn">⚠️ Sieht nach ${vg === 'front' ? 'Frontalaufnahme (von vorne/hinten)' : 'Seitenaufnahme'} aus – die Werte passen dann nicht.<button class="small" data-view-fix="${vg}">Auf „${vg === 'front' ? 'Vorne (frontal)' : 'Seite'}“ umstellen</button></div>` : '';
-  const obliq = techView === 'front' && analysis && analysis.yaw != null && analysis.yaw > CFG.SCHRAEG
-    ? `<div class="viewwarn">⚠️ Aufnahme etwas schräg (ca. ${Math.round(analysis.yaw)}°) – Lote und Beinachsen sind unsicher (?). Besser ein Bild wählen, auf dem das Kind mittig auf die Kamera zuläuft.</div>` : '';
+  const obliq = techView === 'front' && skeletonOn && poseLandmarker && analysis && analysis.yaw != null && analysis.yaw > CFG.SCHRAEG
+    ? `<p class="technote">↗️ Aufnahme etwas schräg (ca. ${Math.round(analysis.yaw)}°) – Lote und Beinachsen nur mit Vorsicht (?).</p>` : '';
   const grenzNote = grenzChanged() ? '<p class="technote" style="color:var(--warn);font-weight:800">⚙️ Angepasste Grenzwerte aktiv – Bewertung weicht vom Standard ab.</p>' : '';
   const uncNote = tr && tr.res.some(r => r.unc) ? '<p class="technote">? = Punkt schlecht sichtbar (z. B. vom Stock verdeckt) oder Aufnahme schräg – Wert nur mit Vorsicht verwenden, zählt nicht als Fehler.</p>' : '';
-  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Vorne (frontal)' : 'Seite'} · Phase ${phaseLabel(T, techPhase)}: ${esc(P.name)}</h3>${viewWarn}${obliq}${bmHtml}${rows}${uncNote}${grenzNote}${self}${slope}
+  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Vorne (frontal)' : 'Seite'} · Phase ${phaseLabel(T, techPhase)}: ${esc(P.name)}</h3>${viewWarn}${bmHtml}${rows}${obliq}${uncNote}${grenzNote}${self}${slope}
     <p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
       ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < ' + CFG.F_ACHSE + '°, Seitneigung < ' + CFG.F_SEIT + '°, Beinachse < ' + CFG.F_BEIN + '°, Lot max. ' + Math.round(CFG.F_LOT * 100) + ' % Schulterbreite, Hände ' + Math.round(CFG.F_HAND_MIN * 100) + '–' + Math.round(CFG.F_HAND_MAX * 100) + ' % Schulterbreite) sind Richtwerte.'
       : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p>`;
@@ -2633,6 +2691,8 @@ $('techCard').addEventListener('click', e => {
     saveWork(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
     return;
   }
+  const sr = e.target.closest('[data-self]');
+  if (sr){ const T = currentTech(); if (T) toggleSelf(selfList(T.phases[Math.min(techPhase, T.phases.length - 1)])[+sr.dataset.self]); return; }
   const c = e.target.closest('[data-i]'); if (!c) return;
   const i = +c.dataset.i;
   focusIdx = focusIdx === i ? null : i;
@@ -2747,10 +2807,16 @@ function updateTrainer(){
       setTrainer('warn', `Person nicht gut erkannt – ${techView === 'front' ? 'genau von vorne oder hinten' : 'von der Seite'} filmen, ganzer Körper von Kopf bis Ski im Bild.`, '', all, src);
       return;
     }
-    const measured = tr.res.filter(r => r.st !== 'na' && r.st !== 'unc');
+    const sdone = tr.self.filter(x => x.st !== 'open');
+    const measured = tr.res.filter(r => r.st !== 'na' && r.st !== 'unc').concat(sdone);
     const good = measured.filter(r => r.st === 'ok').length;
     const bad = tr.res.find(r => r.st === 'bad') || tr.res.find(r => r.st === 'near');
-    const info = `Phase ${phaseLabel(tr.T, techPhase)} (${tr.P.name}): ${good} von ${measured.length} Messpunkten im Soll`;
+    const info = `Phase ${phaseLabel(tr.T, techPhase)} (${tr.P.name}): ${good} von ${measured.length} Punkten im Soll`;
+    const sbad = sdone.find(x => x.st === 'bad');
+    if (!bad && sbad){
+      setTrainer('warn', ph && ph.list.length ? ph.list[0][0] : sbad.label, `Selbst geprüft ✗: ${sbad.label} · ${info}`, all.slice(1), src);
+      return;
+    }
     if (!bad){
       setTrainer('good', ph && ph.list.length ? ph.list[0][0] : 'Alle messbaren Punkte im Soll.', info + ' ✓', all.slice(1), src);
       return;
