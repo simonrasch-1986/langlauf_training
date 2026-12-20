@@ -450,7 +450,7 @@ let objectUrl = null;
 let rate = 1, emulate = false, emuPlaying = false, emuTime = 0, lastTick = 0;
 let fps = 30, minFrameDelta = Infinity, lastMeta = null;
 let skeletonOn = true;
-let poseLandmarker = null, mpLoading = null, tsLast = 0;
+let poseLandmarker = null, poseImg = null, mkImg = null, mpLoading = null, tsLast = 0;   // poseImg: Einzelbild-Modus für angehaltenes Video
 let lastPose = null, analysis = null;
 let marks = [], tool = null, bookmarks = {}, selfChk = {};   // Phasen-Lesezeichen: { 'technik|ansicht': { phase: zeit } } – nur für dieses Video
 let lastT = -1, needDetect = true, dirty = true, tipPending = false, scrubbing = false;
@@ -884,7 +884,7 @@ const toolSide = t => t === 'stockL' ? 'L' : t === 'stockR' ? 'R' : null;
 const matchT = (m, t) => !t || (t === 'ski' ? m.type === 'ski' : m.type === 'stock' && m.side === toolSide(t));
 let drawStart = null;   // Werkzeug aktiv: erst bei Bewegung wird gezeichnet, zweiter Finger = Zoom
 function hitEnd(p, type){
-  if (!skeletonOn) return null;
+  if (!skeletonOn || techView === 'front') return null;
   const r = contentRect(); let best = null, bd = 26;
   for (const m of marksNow().filter(m => matchT(m, type))) for (const end of ['a', 'b']){
     const q = toCanvasNorm(m[end], r), d = Math.hypot(q.x - p.x, q.y - p.y);
@@ -1108,12 +1108,15 @@ function loadPose(){
         });
         try{ poseLandmarker = await PoseLandmarker.createFromOptions(fileset, opts('GPU')); }
         catch(e){ console.warn('GPU nicht verfügbar, nutze CPU', e); poseLandmarker = await PoseLandmarker.createFromOptions(fileset, opts('CPU')); }
+        mkImg = () => PoseLandmarker.createFromOptions(fileset, { ...opts('GPU'), runningMode:'IMAGE' })
+          .catch(() => PoseLandmarker.createFromOptions(fileset, { ...opts('CPU'), runningMode:'IMAGE' }));
         break;
       }catch(e){ console.warn('KI-Quelle fehlgeschlagen', src.bundle, e); lastErr = e; }
     }
     if (!poseLandmarker) throw lastErr;
     setAiStatus('ok', '✅ KI bereit');
     needDetect = true; dirty = true;
+    if (mkImg) mkImg().then(p => { poseImg = p; needDetect = true; }).catch(e => console.warn('Einzelbild-Modus nicht verfügbar', e));
     return poseLandmarker;
   })().catch(e => {
     console.error(e);
@@ -1130,7 +1133,8 @@ function detect(){
   const ts = Math.max(tsLast + 1, Math.round(performance.now()));
   tsLast = ts;
   try{
-    const r = poseLandmarker.detectForVideo(video, ts);
+    // Angehalten: jedes Bild einzeln auswerten (keine Verfolgung, die nach Springen „wegdriften“ kann)
+    const r = !isPlaying() && poseImg ? poseImg.detect(video) : poseLandmarker.detectForVideo(video, ts);
     lastPose = (r && r.landmarks && r.landmarks[0]) ? r.landmarks[0] : null;
   }catch(e){ console.warn(e); lastPose = null; }
   analysis = lastPose ? analyze(lastPose) : null;
@@ -1203,7 +1207,7 @@ function render(){
   ctx.clearRect(0, 0, cw, ch);
   const r = contentRect();
   if (skeletonOn && lastPose) drawSkeleton(r);
-  if (skeletonOn) drawMarks(r);   // Skelett aus = sauberes Video, auch ohne Stöcke/Bodenlinie
+  if (skeletonOn && techView !== 'front') drawMarks(r);   // Skelett aus = sauberes Video, auch ohne Stöcke/Bodenlinie
   updateTouch();
   renderDelRow();
   updateInfobox();
@@ -1489,10 +1493,10 @@ function saveNote(side){
 /* 🗑-Knöpfe unter den Werkzeugen */
 let lastDelRow = '';
 function renderDelRow(){
-  const now = skeletonOn ? marksNow() : [], b = [];
+  const now = skeletonOn && techView !== 'front' ? marksNow() : [], b = [];
   if (now.some(m => m.type === 'stock' && m.side === 'L')) b.push('<button data-del="L">🗑 Stock L</button>');
   if (now.some(m => m.type === 'stock' && m.side === 'R')) b.push('<button data-del="R">🗑 Stock R</button>');
-  if (skeletonOn && marks.some(m => m.type === 'ski')) b.push('<button data-del="ski">🗑 Bodenlinie</button>');
+  if (skeletonOn && techView !== 'front' && marks.some(m => m.type === 'ski')) b.push('<button data-del="ski">🗑 Bodenlinie</button>');
   const html = b.join('');
   if (html !== lastDelRow){ $('delRow').innerHTML = html; $('delRow').classList.toggle('hidden', !html); lastDelRow = html; }
 }
@@ -1772,9 +1776,11 @@ function saveSnapshot(){
   const panelH = rows.length || tipLines.length
     ? pad * 2 + rowLines.reduce((s, l) => s + l.length * lh, 0) + (tipLines.length ? pad + tipLines.length * lh : 0) + lh
     : pad + lh;
-  out.width = W; out.height = Math.round(headH + H + panelH);
+  const OH = Math.round(headH + H + panelH), OW = Math.max(W, Math.ceil(OH / 1.9)), ox = Math.round((OW - W) / 2);   // nicht höher als ca. 1 : 1,9 – sonst schneiden Fotos/Teilen oben und unten ab
+  out.width = OW; out.height = OH;
 
   c.fillStyle = '#0a0e13'; c.fillRect(0, 0, out.width, out.height);
+  c.translate(ox, 0);
   c.textBaseline = 'top';
   c.fillStyle = '#ffffff'; c.font = font(800); titleLines.forEach((l, k) => c.fillText(l, pad, pad + k * lh, W - 2 * pad));
   c.fillStyle = '#c3ccd6'; c.font = font(600); c.fillText(sub, pad, pad + titleLines.length * lh, W - 2 * pad);
@@ -2416,16 +2422,6 @@ function measure(a, spec){
                 ghost:{ type:'band', x0: Math.min(xs - sg * 0.3 * sw, xe), x1: Math.max(xs - sg * 0.3 * sw, xe), y0: w[1].y, y1: w[0].y } };
       }
     }
-    else if (type === 'fstp'){
-      kind = 'diff'; target = { max:CFG.PAR, txt:'parallel' };
-      label = 'Stöcke parallel'; short = 'Stöcke ∥';
-      const ps = polesNow(), pL = ps.find(q => q.side === 'L'), pR = ps.find(q => q.side === 'R');
-      if (pL && pR){
-        val = lineDiff(lineAng(pL.tip, pL.grip), lineAng(pR.tip, pR.grip));
-        geo = { segs:[[pL.tip, pL.grip], [pR.tip, pR.grip]], at:{ x:(pR.tip.x + pR.grip.x) / 2, y:(pR.tip.y + pR.grip.y) / 2 },
-                ghost:{ type:'par', base:pR.tip, moving:pR.grip, from:pL.tip, to:pL.grip } };
-      }
-    }
     else if (type === 'fhand'){
       kind = 'frac'; target = { min:CFG.F_HAND_MIN, max:CFG.F_HAND_MAX, txt:'schulterbreit' };
       label = 'Hände schulterbreit'; short = 'Handabstand';
@@ -2547,18 +2543,11 @@ function techResults(){
   const T = currentTech();
   if (!T || !analysis) return null;
   const P = T.phases[Math.min(techPhase, T.phases.length - 1)];
-  let checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks.concat(P.stock || []);
-  const stp = fstpOn() ? (P.fself || []).find(x => STP_RE.test(x)) : null;   // beide Stöcke eingezeichnet: „Stöcke parallel“ wird gemessen
-  if (stp) checks = checks.concat([['fstp', '', stp]]);
+  const checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks;
   return { T, P, checks, res: checks.map(c => evaluate(analysis, c)), self: selfRows(P) };
 }
 /* „Selbst im Video prüfen“: antippen = ✓ / ✗ / leer; gespeichert je Phase, wenn die Phase ein 📌 hat */
-const STP_RE = /^Stöcke (nahezu )?parallel$/;
-function fstpOn(){ return techView === 'front' && skeletonOn && ['L', 'R'].every(sd => marksNow().some(m => m.type === 'stock' && m.side === sd)); }
-function selfList(P){
-  const L = techView === 'front' && P.fself ? P.fself : P.self;
-  return fstpOn() ? L.filter(x => !STP_RE.test(x)) : L;
-}
+function selfList(P){ return techView === 'front' && P.fself ? P.fself : P.self; }
 function selfObj(create){
   const k = bmKey();
   if (!selfChk[k]){ if (!create) return {}; selfChk[k] = {}; }
@@ -2639,8 +2628,8 @@ function syncTechUI(){
   $('techPick').classList.toggle('hidden', !techPickOpen);
   document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
   $('axisBox').classList.toggle('hidden', techMode !== 'frei');
-  $('skiBtn').classList.toggle('hidden', techView === 'front');
-  if (techView === 'front' && tool === 'ski') setTool('ski');   // Bodenlinie nur in der Seitenansicht
+  for (const id of ['skiBtn', 'stockLBtn', 'stockRBtn', 'autoBtn']) $(id).classList.toggle('hidden', techView === 'front');   // Stöcke & Bodenlinie nur in der Seitenansicht
+  if (techView === 'front' && tool) setTool(tool);
   dirty = true;
   if (!T){ $('fsWhen').classList.add('hidden'); return; }
   if (techPhase >= T.phases.length) techPhase = 0;
