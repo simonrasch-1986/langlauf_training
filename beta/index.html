@@ -908,7 +908,7 @@ stage.addEventListener('pointerdown', e => {
     if (tool){
       const l = hitLine(p, tool);
       if (l){ selMark = selMark === l ? null : l; dirty = true; edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return; }
-      if (marksNow().filter(m => m.type === tool).length >= 2){
+      if (tool === 'ski' && marksNow().filter(m => m.type === tool).length >= 2){
         flashHint(tool === 'stock' ? '⚠️ Max. 2 Stöcke – erst einen antippen und ✕ löschen' : '⚠️ Max. 2 Ski – erst einen antippen und ✕ löschen');
         edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return;
       }
@@ -954,6 +954,7 @@ function endPtr(e){
     if (edit.draft && e.type === 'pointerup'){
       const d = edit.draft, r = contentRect();
       if (Math.hypot((d.b.x - d.a.x) * r.w, (d.b.y - d.a.y) * r.h) > 12) addMark(d);
+      else if (d.type === 'stock') tapPole(d.a);   // Stock-Werkzeug: Antippen der Spitze = Linie vom Griff dorthin
       else if (!tapShowsOnly) togglePlay();   // nur getippt, nicht gezogen = Abspielen/Pause
     }
     edit = null; dirty = true; return;
@@ -1194,7 +1195,7 @@ function toCanvasPx(p, r){ return { x: r.x + p.x / video.videoWidth * r.w, y: r.
 function glowLine(a, b, color, width){
   ctx.lineCap = 'round';
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = width + 4;
+  ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = width + 3;
   ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   ctx.shadowColor = color; ctx.shadowBlur = 10;
   ctx.strokeStyle = color; ctx.lineWidth = width;
@@ -1202,9 +1203,9 @@ function glowLine(a, b, color, width){
   ctx.shadowBlur = 0;
 }
 function dot(p, rad, fill){
-  ctx.beginPath(); ctx.arc(p.x, p.y, rad + 2.5, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
+  ctx.beginPath(); ctx.arc(p.x, p.y, rad + 2, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
   ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
 }
 function pill(text, x, y, color, size, alignLeft = true, placed = null){
   ctx.font = `800 ${size}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
@@ -1230,19 +1231,19 @@ function pill(text, x, y, color, size, alignLeft = true, placed = null){
 
 function drawSkeleton(r){
   const lm = lastPose, a = analysis;
-  const lw = Math.max(3, Math.min(7, SZ() / 140));
+  const lw = Math.max(2, Math.min(5, SZ() / 190));
   const pts = lm.map(p => toCanvasNorm(p, r));
   const hasVis = lm.some(p => (p.visibility || 0) > 0);
   const vis = i => !hasVis || lm[i].visibility >= CFG.MIN_SICHT;
 
   // Skelett-Linien (im Technik-Modus dezent weiß, damit die Prüfwinkel herausstechen)
   const skCol = (currentTech() || basisResults().length) ? 'rgba(255,255,255,.8)' : NEON;
-  const skW = (currentTech() || basisResults().length) ? Math.max(2, lw - 1.5) : lw;
+  const skW = (currentTech() || basisResults().length) ? Math.max(1.5, lw - 1) : lw;
   for (const [i, j] of CONN){
     if (vis(i) && vis(j)) glowLine(pts[i], pts[j], skCol, skW);
   }
   // Gelenkpunkte
-  for (const i of KEYPTS) if (vis(i)) dot(pts[i], skW + 2, skCol);
+  for (const i of KEYPTS) if (vis(i)) dot(pts[i], skW + 1, skCol);
 
   // Technik-Modus: Winkel der gewählten Phase · Basis: gewählte Winkel & Lote
   drawTechOverlay(r, lw);
@@ -1272,8 +1273,8 @@ function drawTechOverlay(r, lw){
       ctx.save(); ctx.setLineDash([6, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,.9)';
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
     });
-    (res.geo.segs || []).forEach(([p, q]) => glowLine(toCanvasPx(p, r), toCanvasPx(q, r), col, lw + 1));
-    if (res.geo.at) dot(toCanvasPx(res.geo.at, r), lw + 2.5, col);
+    (res.geo.segs || []).forEach(([p, q]) => glowLine(toCanvasPx(p, r), toCanvasPx(q, r), col, lw + 0.5));
+    if (res.geo.at) dot(toCanvasPx(res.geo.at, r), lw + 1.5, col);
   });
   tr.res.forEach((res, i) => {
     if (res.val == null || !res.geo || !res.geo.at) return;
@@ -1360,7 +1361,7 @@ function drawMarks(r){
     }
     ga = lineAng({ x:0, y:0 }, { x:gx, y:gy });
   }
-  const lw = Math.max(3, SZ() / 160), placedM = [];
+  const lw = Math.max(2, SZ() / 220), placedM = [];
   for (const m of list){
     const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r), col = m.type === 'ski' ? SKI_COL : MAGENTA;
     ctx.save();
@@ -1368,15 +1369,15 @@ function drawMarks(r){
     glowLine(a, b, col, lw + (m === selMark ? 3 : 0));
     if (m.type === 'stock'){
       const [tip, grip] = a.y >= b.y ? [a, b] : [b, a];   // Spitze = unteres Ende
-      const ang = Math.atan2(tip.y - grip.y, tip.x - grip.x), al = Math.max(22, lw * 7);
+      const ang = Math.atan2(tip.y - grip.y, tip.x - grip.x), al = Math.max(16, lw * 6);
       ctx.beginPath();
       ctx.moveTo(tip.x, tip.y);
       ctx.lineTo(tip.x - al * Math.cos(ang - 0.42), tip.y - al * Math.sin(ang - 0.42));
       ctx.lineTo(tip.x - al * Math.cos(ang + 0.42), tip.y - al * Math.sin(ang + 0.42));
       ctx.closePath();
       ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke();
-      dot(grip, 8, col);
-    } else { dot(a, 8, col); dot(b, 8, col); }
+      dot(grip, 6, col);
+    } else { dot(a, 6, col); dot(b, 6, col); }
     ctx.restore();
     const dx = (m.b.x - m.a.x) * W, dy = (m.b.y - m.a.y) * H;
     if (Math.hypot(dx, dy) < 5) continue;
@@ -1450,11 +1451,37 @@ function loadWork(){
   }catch(e){ return false; }
 }
 function addMark(d){
-  if (marksNow().filter(m => m.type === d.type).length >= 2) return;   // max. 2 Stöcke bzw. 2 Ski – nichts überschreiben
+  if (marksNow().filter(m => m.type === d.type).length >= 2){ flashHint(d.type === 'stock' ? '⚠️ Max. 2 Stöcke – erst einen antippen und ✕ löschen' : '⚠️ Max. 2 Ski – erst einen antippen und ✕ löschen'); return; }   // nichts überschreiben
   marks.push(d); selMark = null; markChanged();
 }
 let hintTimer = null;
-function toolHint(){ return tool === 'stock' ? '🦯 Vom Griff zur Stockspitze ziehen' : '🎿 Entlang des Skis ziehen – gilt für das ganze Video'; }
+function toolHint(){ return tool === 'stock' ? '🦯 Auf die Stockspitze tippen (oder vom Griff zur Spitze ziehen)' : '🎿 Entlang des Skis ziehen – gilt für das ganze Video'; }
+/* Stockspitze antippen: Griff kommt aus der Hand (Mitte Handgelenk–Zeigefinger), die näher an der Spitze liegt.
+   Ein vorhandener Stock dieser Hand im selben Bild wird ersetzt (z. B. ein falscher Auto-Vorschlag). */
+function tapPole(tipN){
+  const a = analysis, W = video.videoWidth, H = video.videoHeight;
+  if (!a){ flashHint('🦯 Keine Person erkannt – Stock vom Griff zur Spitze ziehen'); return; }
+  const tip = { x: tipN.x * W, y: tipN.y * H }, hands = [];
+  for (const [wi, ii] of [[15, 19], [16, 20]]){
+    const wr = a.all[wi], ix = a.all[ii];
+    if (wr.ok) hands.push(ix.ok ? { x: (wr.x + ix.x) / 2, y: (wr.y + ix.y) / 2 } : { x: wr.x, y: wr.y });
+  }
+  if (!hands.length){ flashHint('🦯 Hand nicht erkannt – Stock vom Griff zur Spitze ziehen'); return; }
+  // passende Hand: die seitlich näher an der Spitze liegt (Stöcke hängen meist auf der eigenen Seite)
+  hands.sort((p, q) => Math.abs(p.x - tip.x) - Math.abs(q.x - tip.x));
+  const g = hands[0];
+  if (Math.hypot(tip.x - g.x, tip.y - g.y) < 0.05 * H){ flashHint('🦯 Zu nah an der Hand – bitte auf die Stockspitze tippen'); return; }
+  const gN = { x: g.x / W, y: g.y / H };
+  const now = marksNow().filter(m => m.type === 'stock');
+  const gripOf = m => m.a.y <= m.b.y ? m.a : m.b;
+  let old = null, bd = 0.12;
+  for (const m of now){ const q = gripOf(m), d = Math.hypot((q.x - gN.x) * W, (q.y - gN.y) * H) / H; if (d < bd){ bd = d; old = m; } }
+  if (!old && now.length >= 2){ flashHint('⚠️ Max. 2 Stöcke – erst einen antippen und ✕ löschen'); return; }
+  if (old) marks = marks.filter(m => m !== old);
+  marks.push({ type:'stock', a: gN, b: { x: tipN.x, y: tipN.y }, t: video.currentTime });
+  selMark = null; markChanged();
+  flashHint(old ? '🦯 Stock ersetzt' : '🦯 Stock eingezeichnet');
+}
 function flashHint(msg, ms = 2500){
   const h = $('drawHint'); h.textContent = msg; h.classList.remove('hidden');
   clearTimeout(hintTimer);
@@ -1481,7 +1508,7 @@ $('clearBtn').onclick = () => { const now = marksNow().filter(m => m.type === 's
    ========================================================= */
 /* ===== Auto-Vorschlag Stock & Ski (reine Bildanalyse, läuft komplett auf dem Gerät) =====
    G: Graustufen (Float32Array, w*h), Punkte in denselben Pixeln.
-   P = { Hb, dir, grips:[{x,y,side}], feet:[{heel,toe}], footY, wantPoles, wantSki } */
+   P = { Hb, dir, grips:[{x,y,side}], feet:[{heel,toe}], footY, wantPoles, wantSki, limbs:[[p,q]] } */
 function autoCore(G, w, h, P){
   const Hb = P.Hb;
   const I = (x, y) => { x = Math.round(x); y = Math.round(y); return (x < 0 || y < 0 || x >= w || y >= h) ? NaN : G[y * w + x]; };
@@ -1524,25 +1551,34 @@ function autoCore(G, w, h, P){
     return last;
   };
   const median = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1] || 0; };
+  // Beine ausblenden: entlang Ober- und Unterschenkel liegen gerade Hosenkanten, die wie Stöcke aussehen
+  const limbs = P.limbs || [], lr = Hb * 0.045;
+  const nearLimb = (x, y) => limbs.some(([p, q]) => {
+    const vx = q.x - p.x, vy = q.y - p.y, l2 = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((x - p.x) * vx + (y - p.y) * vy) / l2));
+    return Math.hypot(p.x + t * vx - x, p.y + t * vy - y) < lr;
+  });
+  const poleResp = (x, y, nx, ny) => nearLimb(x, y) ? 0 : ridge(x, y, nx, ny);
   const out = { poles: [], ski: null, notes: [] };
 
   if (P.wantPoles) for (const g of P.grips){
     const s0 = Hb * 0.07, s1 = Hb * 0.42, scores = [];
     let best = -1, bt = 0;
-    for (let t = -80; t <= 80; t += 1){
-      const r = t * Math.PI / 180, v = lineScore(g, { x: Math.sin(r), y: Math.cos(r) }, s0, s1, ridge);
+    for (let t = -105; t <= 105; t += 1){
+      const r = t * Math.PI / 180, v = lineScore(g, { x: Math.sin(r), y: Math.cos(r) }, s0, s1, poleResp);
       scores.push(v); if (v > best){ best = v; bt = t; }
     }
     for (let t = bt - 1; t <= bt + 1; t += 0.25){
-      const r = t * Math.PI / 180, v = lineScore(g, { x: Math.sin(r), y: Math.cos(r) }, s0, s1, ridge);
+      const r = t * Math.PI / 180, v = lineScore(g, { x: Math.sin(r), y: Math.cos(r) }, s0, s1, poleResp);
       if (v > best){ best = v; bt = t; }
     }
     const base = median(scores);
     if (best < 5 || best < base * 1.8 + 2){ out.notes.push(g.side); continue; }
     const r = bt * Math.PI / 180, u = { x: Math.sin(r), y: Math.cos(r) };
-    let len = extent(g, u, s0, Hb * 1.1, ridge, best, Hb * 0.08);
+    let len = extent(g, u, s0, Hb * 1.1, poleResp, best, Hb * 0.08);
     if (u.y > 0.05) len = Math.min(len, (P.footY + Hb * 0.06 - g.y) / u.y);   // nicht unter den Schnee
     if (len < Hb * 0.3){ out.notes.push(g.side); continue; }
+    if (nearLimb(g.x + u.x * len, g.y + u.y * len)){ out.notes.push(g.side); continue; }   // Spitze im Bein = vermutlich Hosenkante
     out.poles.push({ grip: { x: g.x, y: g.y }, tip: { x: g.x + u.x * len, y: g.y + u.y * len }, side: g.side, q: best / (base + 1) });
   }
 
@@ -1632,14 +1668,16 @@ async function autoSuggest(){
     const havePoles = now.filter(m => m.type === 'stock').length, haveSki = now.some(m => m.type === 'ski');
     const wantSki = !haveSki && techView !== 'front';
     if (havePoles && !wantSki){ flashHint(techView === 'front' ? '🪄 Stöcke sind schon eingezeichnet (Ski nur in der Seitenansicht)' : '🪄 Stöcke und Ski sind schon eingezeichnet'); return; }
-    const res = autoCore(G, cw, ch, { Hb: Hb * sc, dir: a.dir, grips: havePoles ? [] : grips, feet,
+    const limbs = [];
+    for (const s of [a.L, a.R]){ if (s.hip.ok && s.knee.ok) limbs.push([to(s.hip), to(s.knee)]); if (s.knee.ok && s.ank.ok) limbs.push([to(s.knee), to(s.ank)]); }
+    const res = autoCore(G, cw, ch, { Hb: Hb * sc, dir: a.dir, grips: havePoles ? [] : grips, feet, limbs,
       footY: fy.length ? Math.max(...fy) : ch, wantPoles: havePoles === 0, wantSki });
     const t = video.currentTime, added = [];
     for (const p of res.poles.slice(0, 2)) { marks.push({ type:'stock', a: back(p.grip), b: back(p.tip), t, auto:true }); added.push('Stock ' + p.side); }
     if (res.ski){ marks.push({ type:'ski', a: back(res.ski.a), b: back(res.ski.b), t, auto:true }); added.push(res.ski.est ? 'Ski (aus Fußstellung geschätzt)' : 'Ski'); }
     selMark = null; markChanged();
     const miss = res.notes.filter(n => n !== 'ski').map(n => 'Stock ' + n);
-    let msg = added.length ? `🪄 Vorgeschlagen: ${added.join(', ')} – bitte prüfen, Endpunkte ziehen zum Korrigieren` : '🪄 Nichts sicher erkannt – bitte von Hand einzeichnen';
+    let msg = added.length ? `🪄 Vorgeschlagen: ${added.join(', ')} – bitte prüfen. Falsch? 🦯 Stock wählen und auf die Stockspitze tippen` : '🪄 Nichts sicher erkannt – 🦯 Stock wählen und auf die Stockspitze tippen';
     if (havePoles) msg += ' (Stöcke waren schon da)';
     if (miss.length && added.length) msg += ` · nicht sicher: ${miss.join(', ')}`;
     flashHint(msg, 6000);
