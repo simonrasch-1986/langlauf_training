@@ -22,6 +22,7 @@
     --accent:#0b7a00; --accentText:#ffffff; --warn:#8a5a00; --orange:#b35a00; --line:#9fb0bf; --danger:#c0001a;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* Safari vergrößert sonst nach dem Drehen die Schrift */
   html,body{margin:0;background:var(--bg);color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:17px;line-height:1.35}
   body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 18px) env(safe-area-inset-left)}
@@ -164,6 +165,8 @@
   .techinfo{margin:10px 0 0}
   .techinfo summary{font-size:.82rem;font-weight:800;color:var(--muted);cursor:pointer;padding:6px 0}
   .fschk .dim{opacity:.45}
+  .fswhen.playing #fsWhenTxt{opacity:.45}
+  .ver{font-size:.7rem;color:var(--muted);opacity:.6;margin:14px 0 0}
   .zbadge{position:absolute;z-index:3;min-height:36px;padding:4px 10px;font-size:.85rem;border-radius:12px;background:rgba(0,0,0,.65);color:#fff;border-color:rgba(255,255,255,.4)}
   body.fs .zoomctl{display:none!important}
   .fstrow{display:flex;align-items:center;gap:10px}
@@ -243,6 +246,7 @@
     <p id="offlineStatus" class="hint"></p>
     <p id="fileStatus" class="hint"></p>
     <p id="loadError" class="err hidden"></p>
+    <p class="ver">Version 1.00</p>
   </section>
 
   <!-- Arbeitsbereich -->
@@ -893,6 +897,7 @@ function onPlayState(){
   const p = isPlaying();
   playBtn.textContent = p ? '⏸ Pause' : '▶ Abspielen';
   $('fsPlay').textContent = p ? '⏸' : '▶';
+  $('fsWhen').classList.toggle('playing', p);   // läuft: Phasenzeile abgeblendet (zeigt die gewählte, nicht die erkannte Phase)
   if (p) setTrainer('neutral', '▶ Video läuft … Pausiere, um die Hinweise zu sehen.', '');
 }
 
@@ -940,7 +945,10 @@ $('zoomBadge').onclick = e => { e.stopPropagation(); resetZoom(); };
 $('fsWhenTxt').onclick = toggleChk;   // Phasenzeile antippen = Checkliste ein/aus
 function stepPhase(d){
   const T = currentTech(); if (!T) return;
-  const n = Math.max(0, Math.min(T.phases.length - 1, techPhase + d)); if (n === techPhase) return;
+  const cur = bmGet(techPhase);   // erst zum 📌-Bild der aktuellen Phase, danach zur nächsten bzw. vorigen Phase
+  if (cur != null && Math.abs(video.currentTime - cur) > 0.6 / fps){ seekTo(cur); dirty = true; return; }
+  const n = Math.max(0, Math.min(T.phases.length - 1, techPhase + d));
+  if (n === techPhase){ flashHint(cur == null ? `📌 Phase ${phaseLabel(T, techPhase)} noch nicht gemerkt – Bild suchen und 📌 setzen` : `${d < 0 ? 'Erste' : 'Letzte'} Phase erreicht`); return; }
   techPhase = n; focusIdx = null; saveTech();
   const t = bmGet(techPhase); if (t != null) seekTo(t);
   syncTechUI(); tipPending = !isPlaying(); dirty = true;
@@ -2750,7 +2758,6 @@ function syncTechUI(){
   const Pw = T.phases[techPhase];
   $('phaseWhen').innerHTML = `🎯 <b>${phaseLabel(T, techPhase)} ${esc(Pw.name)}</b>${Pw.when ? ` – Anhalten bei: <b>${esc(Pw.when)}</b>` : ''}<span>Kurz davor pausieren, dann mit ⏮ −1 / +1 ⏭ Bild für Bild genau zu diesem Moment.</span>`;
   $('fsWhen').classList.remove('hidden');
-  $('fsPrev').disabled = techPhase === 0; $('fsNext').disabled = techPhase === T.phases.length - 1;
   lastFsWhen = '';
   lastTechHtml = '';
   renderTechCard();
