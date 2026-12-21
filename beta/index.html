@@ -166,6 +166,13 @@
   .techinfo summary{font-size:.82rem;font-weight:800;color:var(--muted);cursor:pointer;padding:6px 0}
   .fschk .dim{opacity:.45}
   .fswhen.playing #fsWhenTxt{opacity:.45}
+  #fsPin{opacity:.45}
+  #fsPin.on{opacity:1;background:rgba(57,255,20,.25);border-color:var(--accent)}
+  .vfix{position:absolute;z-index:3;transform:translateX(-50%);min-height:40px;padding:6px 12px;font-size:.85rem;border-radius:12px;background:rgba(0,0,0,.8);color:var(--warn);border-color:var(--warn);white-space:nowrap}
+  .ovr{grid-column:1 / -1;display:flex;gap:6px;padding:4px 0 8px}
+  .ovr button{flex:1;min-height:40px;padding:2px 4px;font-size:.82rem}
+  .fschk .ovr button{min-height:34px;font-size:.75rem;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+  .ovr button[aria-pressed="true"]{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
   .ver{font-size:.7rem;color:var(--muted);opacity:.6;margin:14px 0 0}
   .zbadge{position:absolute;z-index:3;min-height:36px;padding:4px 10px;font-size:.85rem;border-radius:12px;background:rgba(0,0,0,.65);color:#fff;border-color:rgba(255,255,255,.4)}
   body.fs .zoomctl{display:none!important}
@@ -265,10 +272,11 @@
         <button id="fsBtn" aria-label="Großansicht">⛶</button>
       </div>
       <div id="drawHint" class="drawhint hidden"></div>
+      <button id="viewFix" class="vfix hidden"></button>
       <button id="zoomBadge" class="zbadge hidden" aria-label="Zoom zurücksetzen">⟲ 1,0×</button>
       <div id="fsChk" class="fschk hidden"></div>
       <div id="fsBar" class="fsbar">
-        <div id="fsWhen" class="fswhen hidden"><button id="fsPrev" aria-label="Vorherige Phase">◀</button><div id="fsWhenTxt" role="button" aria-label="Checkliste ein- oder ausblenden"><span class="w1"></span><span class="w2"></span></div><button id="fsNext" aria-label="Nächste Phase">▶</button></div>
+        <div id="fsWhen" class="fswhen hidden"><button id="fsPrev" aria-label="Vorherige Phase">◀</button><div id="fsWhenTxt" role="button" aria-label="Checkliste ein- oder ausblenden"><span class="w1"></span><span class="w2"></span></div><button id="fsPin" aria-label="Dieses Bild als Phase merken">📌</button><button id="fsNext" aria-label="Nächste Phase">▶</button></div>
         <div class="fstrow"><input id="fsTime" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste"><span id="fsTimeLabel" class="fstime">0:00.00</span></div>
         <div class="fsbtns">
           <div class="fsL">
@@ -496,7 +504,7 @@ let fps = 30, minFrameDelta = Infinity, lastMeta = null;
 let skeletonOn = true;
 let poseLandmarker = null, poseImg = null, mkImg = null, mpLoading = null, tsLast = 0;   // poseImg: Einzelbild-Modus für angehaltenes Video
 let lastPose = null, analysis = null;
-let marks = [], tool = null, bookmarks = {}, selfChk = {};   // Phasen-Lesezeichen: { 'technik|ansicht': { phase: zeit } } – nur für dieses Video
+let marks = [], tool = null, bookmarks = {}, selfChk = {}, ovr = {}, autoView = false;   // Phasen-Lesezeichen: { 'technik|ansicht': { phase: zeit } } – nur für dieses Video
 let lastT = -1, needDetect = true, dirty = true, tipPending = false, scrubbing = false;
 let dpr = 1;
 let axesOn = new Set(['knie','rumpf','schien']), basisLeg = 'GL', basisArm = 'auto';
@@ -637,11 +645,12 @@ function loadVideo(file){
   currentFile = file;
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
-  marks = []; selMark = null; bookmarks = {}; selfChk = {}; lastPose = null; analysis = null; lastT = -1;
+  marks = []; selMark = null; bookmarks = {}; selfChk = {}; ovr = {}; lastPose = null; analysis = null; lastT = -1;
   workKey = 'll-work:' + [file.name, file.size, file.lastModified].join('|');
   workTech = null; workRestored = loadWork();
   if (workTech){ techMode = workTech.mode; techView = workTech.view === 'front' ? 'front' : 'side'; techSide = workTech.side === 'R' ? 'R' : 'L'; techPhase = +workTech.phase || 0; }
   else { techMode = 'frei'; techPhase = 0; }   // neues Video startet mit der freien Messung
+  autoView = !workTech;   // neues Video: Ansicht nach dem ersten erkannten Bild vorschlagen
   focusIdx = null; techPickOpen = false; saveTech(); syncTechUI();
   fps = 30; minFrameDelta = Infinity; fpsSamples = []; lastMeta = null; updateFpsInfo();
   $('loadError').classList.add('hidden');
@@ -840,6 +849,7 @@ function resizeCanvas(){
   else { ck.left = ck.top = ck.width = ck.maxHeight = ck.right = ''; }
   const zb = $('zoomBadge').style, dh = $('drawHint').style, H = stage.clientHeight, W = stage.clientWidth;
   zb.right = (W - A.x - A.w + 6) + 'px'; zb.top = (A.y + 6) + 'px';
+  const vx = $('viewFix').style; vx.left = (A.x + A.w / 2) + 'px'; vx.top = (A.y + (fs ? 8 : 48)) + 'px';
   if (fs){ dh.left = (A.x + 8) + 'px'; dh.bottom = (H - A.y - A.h + 8) + 'px'; dh.maxWidth = (A.w - 16) + 'px'; }
   else { dh.left = dh.bottom = dh.maxWidth = ''; }
   if (typeof view !== 'undefined') applyView();
@@ -929,12 +939,13 @@ function renderFsChk(){
           return `<span data-s="${j}" class="st-${r.st}">${icon[r.st]}</span><span data-s="${j}" class="lbl">${esc(r.label)}</span><span data-s="${j}" class="soll">selbst</span><span data-s="${j}" class="ist st-${r.st}">${esc(r.ist)}</span>`; }
         const sel = (T && i === focusIdx ? ' sel' : '') + (r.st === 'na' ? ' dim' : '');
         return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st] || '•'}</span><span data-i="${i}" class="lbl${sel}">${i + 1}. ${esc(r.label.replace(' – 🦯 Stock einzeichnen', ' 🦯?'))}</span>` +
-               `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>`;
+               `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>` + (T && i === focusIdx ? ovrHtml(r, i) : '');
       }).join('') + '</div>';
   if (html !== lastFsChk){ el.innerHTML = html; lastFsChk = html; if (el.scrollHeight !== lastChkH){ lastChkH = el.scrollHeight; resizeCanvas(); } }
 }
 let lastChkH = 0;
 $('fsChk').addEventListener('click', e => {
+  const ob = e.target.closest('[data-ovr]'); if (ob){ setOvr(+ob.dataset.oi, ob.dataset.ovr); return; }
   const s = e.target.closest('[data-s]');
   if (s){ const tr = techResults(); if (tr) toggleSelf((tr.self[+s.dataset.s] || {}).label); return; }
   const c = e.target.closest('[data-i]'); if (!c || !currentTech()) return;
@@ -955,6 +966,15 @@ function stepPhase(d){
 }
 $('fsPrev').onclick = () => stepPhase(-1);
 $('fsNext').onclick = () => stepPhase(1);
+$('fsPin').onclick = () => {   // 📌 in der Großansicht: Bild für diese Phase merken, dann zur nächsten Phase
+  const T = currentTech(); if (!T || !video.videoWidth) return;
+  const k = bmKey(), b = bookmarks[k] || (bookmarks[k] = {}), isNew = b[techPhase] == null, n = phaseLabel(T, techPhase);
+  pause(); b[techPhase] = video.currentTime;
+  if (isNew && techPhase < T.phases.length - 1 && b[techPhase + 1] == null){ techPhase++; focusIdx = null; }
+  saveTech(); syncTechUI(); tipPending = true; dirty = true;
+  flashHint(`📌 Phase ${n} gemerkt`);
+};
+$('viewFix').onclick = e => { e.stopPropagation(); const v = $('viewFix').dataset.v; if (v !== 'front' && v !== 'side') return; techView = v; autoView = false; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; };
 $('fsBack').onclick = () => step(-1);
 $('fsFwd').onclick  = () => step(+1);
 $('fsPlay').addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); togglePlay(); });
@@ -1015,7 +1035,7 @@ function startGesture(){
   } else gStart = null;
 }
 stage.addEventListener('pointerdown', e => {
-  if (e.target.closest('.zoomctl') || e.target.closest('.fsbar') || e.target.closest('.fschk') || e.target.closest('.zbadge')) return;
+  if (e.target.closest('.zoomctl') || e.target.closest('.fsbar') || e.target.closest('.fschk') || e.target.closest('.zbadge') || e.target.closest('.vfix')) return;
   const p = stagePt(e);
   if (!edit && ptrs.size === 0 && video.videoWidth && !isPlaying()){   // läuft das Video: Tippen = Pause, nicht zeichnen
     // Mit aktivem Werkzeug lassen sich nur Linien dieses Typs greifen (Ski-Werkzeug bewegt keine Stöcke)
@@ -1242,6 +1262,11 @@ function detect(){
     lastPose = (r && r.landmarks && r.landmarks[0]) ? r.landmarks[0] : null;
   }catch(e){ console.warn(e); lastPose = null; }
   analysis = lastPose ? analyze(lastPose) : null;
+  if (autoView && analysis && !isPlaying()){
+    const vg = viewGuess();
+    if (vg){ autoView = false; if (vg !== techView){ techView = vg; saveTech(); syncTechUI(); }
+      flashHint(`👁 Ansicht erkannt: ${vg === 'front' ? 'Vorne (frontal)' : 'Seite'} – bei Bedarf unter „Ansicht“ umstellen`, 3500); }
+  }
 }
 
 /* =========================================================
@@ -1526,6 +1551,11 @@ function drawMarks(r){
 /* Infobox */
 let lastFsWhen = '';
 function updateInfobox(){
+  const T0 = currentTech(), bm0 = T0 ? bmGet(techPhase) : null;
+  $('fsPin').classList.toggle('on', bm0 != null && Math.abs(video.currentTime - bm0) < 0.6 / fps);
+  const vg = T0 && skeletonOn && poseLandmarker && !isPlaying() ? viewGuess() : null, vf = $('viewFix');   // falsche Ansicht: Warnung direkt im Video
+  if (vg && vg !== techView){ vf.dataset.v = vg; vf.textContent = vg === 'front' ? '⚠️ Von vorne gefilmt? → Vorne' : '⚠️ Von der Seite gefilmt? → Seite'; vf.classList.remove('hidden'); }
+  else vf.classList.add('hidden');
   infobox.classList.toggle('hidden', !skeletonOn || !poseLandmarker);
   if (!skeletonOn || !poseLandmarker) return;
   const a = analysis;
@@ -1570,7 +1600,10 @@ function saveWork(){
     const sc = {};   // Abhaken nur für Phasen mit 📌
     for (const k in selfChk) for (const ph in selfChk[k])
       if (bookmarks[k] && bookmarks[k][ph] != null && Object.keys(selfChk[k][ph]).length) (sc[k] || (sc[k] = {}))[ph] = selfChk[k][ph];
-    const data = { marks: keep.map(m => ({ type:m.type, side:m.side, a:m.a, b:m.b, t:m.t })), bookmarks, selfChk: sc, at: Date.now(),
+    const ov = {};   // eigenes Urteil ✋ ebenfalls nur für Phasen mit 📌
+    for (const k in ovr) for (const ph in ovr[k])
+      if (bookmarks[k] && bookmarks[k][ph] != null && Object.keys(ovr[k][ph]).length) (ov[k] || (ov[k] = {}))[ph] = ovr[k][ph];
+    const data = { marks: keep.map(m => ({ type:m.type, side:m.side, a:m.a, b:m.b, t:m.t })), bookmarks, selfChk: sc, ovr: ov, at: Date.now(),
                    tech: { mode: techMode, view: techView, side: techSide, phase: techPhase } };   // Technik je Video merken
     const empty = !data.marks.length && !Object.values(bookmarks).some(b => Object.keys(b).length) && techMode === 'frei';
     let idx = JSON.parse(localStorage.getItem('ll-work-idx') || '[]').filter(k => k !== workKey);
@@ -1590,6 +1623,7 @@ function loadWork(){
     }
     bookmarks = d.bookmarks && typeof d.bookmarks === 'object' ? d.bookmarks : {};
     selfChk = d.selfChk && typeof d.selfChk === 'object' ? d.selfChk : {};
+    ovr = d.ovr && typeof d.ovr === 'object' ? d.ovr : {};
     workTech = d.tech && (TECH[d.tech.mode] || d.tech.mode === 'frei') ? d.tech : null;
     return !!workTech && workTech.mode !== 'frei' || marks.length > 0 || Object.values(bookmarks).some(b => Object.keys(b).length);
   }catch(e){ return false; }
@@ -2657,7 +2691,28 @@ function techResults(){
   if (!T || !analysis) return null;
   const P = T.phases[Math.min(techPhase, T.phases.length - 1)];
   const checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks;
-  return { T, P, checks, res: checks.map(c => evaluate(analysis, c)), self: selfRows(P) };
+  const ov = (ovr[bmKey()] || {})[techPhase] || {};
+  const res = checks.map(c => {
+    const r = evaluate(analysis, c), o = ov[ovrKey(c)];
+    if (o === 'ok' || o === 'bad'){ r.st = o; r.man = true; r.ist = '✋ ' + r.ist.replace(' ?', ''); }   // eigenes Urteil, Messwert bleibt
+    return r;
+  });
+  return { T, P, checks, res, self: selfRows(P) };
+}
+const ovrKey = c => c[0] + '|' + (c[1] || '');
+function setOvr(i, v){
+  const T = currentTech(); if (!T) return;
+  const P = T.phases[Math.min(techPhase, T.phases.length - 1)], checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks;
+  if (!checks[i]) return;
+  const k = bmKey(), b = ovr[k] || (ovr[k] = {}), o = b[techPhase] || (b[techPhase] = {}), key = ovrKey(checks[i]);
+  if (v === 'auto') delete o[key]; else o[key] = v;
+  lastTechHtml = ''; lastFsChk = ''; tipPending = !isPlaying(); dirty = true; saveWork();
+  if (v !== 'auto' && bmGet(techPhase) == null) flashHint('✋ Urteil gesetzt – gespeichert wird es erst mit 📌 Phase merken', 3500);
+}
+function ovrHtml(r, i){
+  const cur = r.man ? r.st : 'auto';
+  return `<div class="ovr">${[['ok', '✓ gut'], ['bad', '✗ nicht gut'], ['auto', '↺ automatisch']].map(([v, t]) =>
+    `<button data-ovr="${v}" data-oi="${i}" aria-pressed="${cur === v}">${t}</button>`).join('')}</div>`;
 }
 /* „Selbst im Video prüfen“: antippen = ✓ / ✗ / leer; gespeichert je Phase, wenn die Phase ein 📌 hat */
 function selfList(P){ return techView === 'front' && P.fself ? P.fself : P.self; }
@@ -2704,7 +2759,7 @@ function renderTechCard(){
   else rows = '<div class="chk">' + tr.res.map((r, i) => {
       const sel = i === focusIdx ? ' sel' : '';
       return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st]}</span><span data-i="${i}" class="${sel}">${i + 1}. ${esc(r.label)}</span>` +
-             `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>`;
+             `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>` + (sel ? ovrHtml(r, i) : '');
     }).join('') + '</div>';
   const selfL = selfList(P), sc = selfObj(false), SI = { ok:'✓', bad:'✗' };
   const self = selfL.length ? `<div class="label" style="margin-top:12px">Selbst prüfen – antippen ✓ / ✗</div><div class="selfl">${selfL.map((x, i) =>
@@ -2773,6 +2828,7 @@ document.querySelectorAll('#sideRow [data-side]').forEach(b => b.addEventListene
   techSide = b.dataset.side; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
 document.querySelectorAll('#viewRow [data-view]').forEach(b => b.addEventListener('click', () => {
+  autoView = false;
   techView = b.dataset.view; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
 $('techToggle').onclick = () => { techPickOpen = !techPickOpen; syncTechUI(); };
@@ -2783,6 +2839,7 @@ $('techCard').addEventListener('toggle', e => { if (e.target.classList.contains(
 $('techCard').addEventListener('click', e => {
   const vf = e.target.closest('[data-view-fix]');
   if (vf){ techView = vf.dataset.viewFix; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; return; }
+  const ob = e.target.closest('[data-ovr]'); if (ob){ setOvr(+ob.dataset.oi, ob.dataset.ovr); return; }
   const bb = e.target.closest('[data-bm]');
   if (bb){
     const T = currentTech(); if (!T || !video.videoWidth) return;
