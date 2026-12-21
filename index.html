@@ -22,6 +22,7 @@
     --accent:#0b7a00; --accentText:#ffffff; --warn:#8a5a00; --orange:#b35a00; --line:#9fb0bf; --danger:#c0001a;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* Safari vergrößert sonst nach dem Drehen die Schrift */
   html,body{margin:0;background:var(--bg);color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:17px;line-height:1.35}
   body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 18px) env(safe-area-inset-left)}
@@ -50,6 +51,7 @@
 
   .stage{position:relative;width:100%;height:56vh;background:#000;border-radius:16px;overflow:hidden;margin:0 auto 10px;border:2px solid var(--line)}
   .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+  .vbox{position:absolute;inset:0;overflow:hidden}
   .stage video{object-fit:contain;background:#000;transform-origin:0 0;will-change:transform}
   .stage{touch-action:pan-y}
   .zoomctl{position:absolute;right:6px;bottom:6px;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.55);transition:opacity .35s;
@@ -68,7 +70,8 @@
     font-weight:800;padding:6px 12px;border-radius:14px;font-size:.88rem;pointer-events:none;max-width:calc(100% - 16px)}
 
   .timerow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
-  .time{font-weight:800;font-variant-numeric:tabular-nums;min-width:118px;text-align:right;font-size:.95rem}
+  .time{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;font-size:.9rem;white-space:nowrap}
+  #speedRow button{min-height:44px}
   input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:44px;background:transparent;margin:0;touch-action:none}
   input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:8px;background:var(--panel2);border:2px solid var(--line)}
   input[type=range]::-moz-range-track{height:12px;border-radius:8px;background:var(--panel2);border:2px solid var(--line)}
@@ -79,7 +82,7 @@
   .grid3{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px;margin-bottom:10px}
   .grid3 button{white-space:nowrap;padding:8px 6px;font-size:1rem}
   .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-  .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
   .tools button{white-space:nowrap;font-size:.95rem;padding:8px 6px}
   .iconbtn{min-width:52px;font-size:1.25rem;padding:6px 10px}
   .snapbtn{width:100%;margin:0 0 12px}
@@ -107,14 +110,18 @@
   .bmrow{display:flex;gap:8px;margin:0 0 8px}
   .bmrow button:first-child{flex:1}
   .bmgo{width:100%;margin:0 0 8px;border-color:var(--warn);color:var(--warn)}
-  .chk{display:grid;grid-template-columns:1.8rem 1fr auto auto;gap:4px 0;align-items:baseline;font-weight:700;font-size:.95rem}
+  .chk{display:grid;grid-template-columns:1.6rem 1fr auto auto;gap:4px 0;align-items:baseline;font-weight:700;font-size:.88rem}
   .chk span{padding-right:10px}
-  .chk .soll{color:var(--muted);font-size:.85rem;text-align:right}
+  .chk .soll{color:var(--muted);font-size:.76rem;text-align:right;padding-right:8px}
   .chk .ist{font-variant-numeric:tabular-nums;text-align:right;min-width:3.2em}
   .chk span[data-i]{cursor:pointer;padding:5px 10px 5px 0}
   .chk span.sel{background:rgba(0,229,255,.16)}
   .chk span.sel:first-child{border-radius:8px 0 0 8px}
   .chk span.sel.last{border-radius:0 8px 8px 0}
+  .st-open{color:var(--muted)}
+  .selfl{margin:4px 0 0}
+  .selfrow{display:flex;gap:10px;align-items:baseline;padding:8px 2px;border-bottom:1px solid var(--line);font-weight:700;font-size:.92rem;cursor:pointer;user-select:none;-webkit-user-select:none}
+  .selfrow span:first-child{width:1.4rem;flex:none;text-align:center;font-weight:900}
   .st-ok{color:#22c55e}.st-near{color:#eab308}.st-bad{color:#f97316}.st-na{color:var(--muted)}.st-unc{color:var(--muted);font-style:italic}
   body.sun .st-ok{color:#0b7a00}body.sun .st-near{color:#8a5a00}body.sun .st-bad{color:#b33c00}
   .selfchk{margin:10px 0 0;padding-left:1.2em;font-size:.88rem;color:var(--muted);font-weight:600}
@@ -139,17 +146,46 @@
   .ggroup{margin:14px 0 0;font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
   .techtoggle{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;margin-bottom:10px;border-color:var(--accent)}
   .fsbar{display:none}
+  .delrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:-4px 0 12px}
+  .delrow button{min-height:44px;font-size:.88rem;padding:6px;border-color:var(--danger);color:var(--danger)}
   .phasewhen{border:2px solid var(--accent);border-radius:12px;padding:8px 10px;margin:4px 0 10px;font-weight:700;font-size:.92rem}
   .phasewhen b{color:var(--accent)}
   .phasewhen span{display:block;color:var(--muted);font-weight:600;font-size:.82rem;margin-top:3px}
-  .fswhen{color:#fff;font-weight:700;font-size:.82rem;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fswhen{color:#fff;font-weight:700;font-size:.82rem;margin:0 0 2px;display:flex;align-items:center;gap:6px}
+  #fsWhenTxt{flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer;line-height:1.25}
+  #fsWhenTxt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #fsWhenTxt .w2{font-size:.66rem;font-weight:600;color:#c3ccd6}
+  .fswhen{font-size:.74rem}
+  .fswhen button{min-height:30px;min-width:34px;padding:0 4px;font-size:.8rem;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+  .phases{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  .prow{display:flex;gap:6px;align-items:center}
+  .prow .plab{flex:none;width:3.6rem;font-size:.75rem;font-weight:800;color:var(--muted)}
+  .prow button{flex:1;min-width:0;min-height:46px;padding:0;font-size:.95rem;position:relative}
+  .prow button .pin{position:absolute;top:1px;right:3px;font-size:.6rem}
+  .techinfo{margin:10px 0 0}
+  .techinfo summary{font-size:.82rem;font-weight:800;color:var(--muted);cursor:pointer;padding:6px 0}
+  .fschk .dim{opacity:.45}
+  .fswhen.playing #fsWhenTxt{opacity:.45}
+  #fsPin{opacity:.45}
+  #fsPin.on{opacity:1;background:rgba(57,255,20,.25);border-color:var(--accent)}
+  .vfix{position:absolute;z-index:3;transform:translateX(-50%);min-height:40px;padding:6px 12px;font-size:.85rem;border-radius:12px;background:rgba(0,0,0,.8);color:var(--warn);border-color:var(--warn);white-space:nowrap}
+  .ovr{grid-column:1 / -1;display:flex;gap:6px;padding:4px 0 8px}
+  .ovr button{flex:1;min-height:40px;padding:2px 4px;font-size:.82rem}
+  .fschk .ovr button{min-height:34px;font-size:.75rem;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+  .ovr button[aria-pressed="true"]{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
+  .ver{font-size:.7rem;color:var(--muted);opacity:.6;margin:14px 0 0}
+  .zbadge{position:absolute;z-index:3;min-height:36px;padding:4px 10px;font-size:.85rem;border-radius:12px;background:rgba(0,0,0,.65);color:#fff;border-color:rgba(255,255,255,.4)}
+  body.fs .zoomctl{display:none!important}
   .fstrow{display:flex;align-items:center;gap:10px}
   .fstime{color:#fff;font-weight:800;font-size:.9rem;font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
   body.fs{overflow:hidden}
   body.fs .stage{position:fixed;inset:0;z-index:40;width:100vw;height:100vh!important;height:100dvh!important;margin:0;border:0;border-radius:0}
   body.fs .fsbar{display:block;position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(0,0,0,.72);
     padding:6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
-  body.fs .fsbtns{display:grid;grid-template-columns:1fr 1.3fr 1fr .8fr .8fr .8fr;gap:6px}
+  body.fs .fsbtns{display:flex;gap:6px}
+  body.fs .fsbtns button{flex:.8;min-width:0}
+  body.fs .fsbtns #fsBack,body.fs .fsbtns #fsFwd{flex:1}
+  body.fs .fsbtns #fsPlay{flex:1.3}
   body.fs .fsbtns button{min-height:48px;padding:4px;font-size:1.3rem;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
   body.fs .fsbtns button.primary{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
   body.fs .zoomctl{bottom:calc(112px + env(safe-area-inset-bottom));right:calc(8px + env(safe-area-inset-right))}
@@ -159,7 +195,21 @@
   body:not(.fs) .fschk{display:none}
   .fschk{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));top:calc(60px + env(safe-area-inset-top));
     max-height:42%;overflow:auto;z-index:3;background:rgba(10,14,19,.8);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:6px 10px;font-size:.85rem}
-  .fschk .chk{font-size:.85rem}
+  .fschk .chk{font-size:.74rem;gap:1px 0}
+  .fschk .chk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding-top:3px;padding-bottom:3px}
+  .fschk .chk span.sel{white-space:normal}
+  .fsL,.fsR{display:contents}
+  @media (orientation:landscape){   /* Großansicht quer: Knöpfe in die schwarzen Seitenränder, unten nur die Zeitleiste */
+    body.fs .fsbar{padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(76px + env(safe-area-inset-right));background:rgba(0,0,0,.6)}
+    body.fs .fsbtns{position:fixed;top:0;bottom:0;right:calc(4px + env(safe-area-inset-right));width:64px;z-index:4;display:flex;flex-direction:column;justify-content:center;gap:8px}
+    body.fs .fsbtns button{flex:none!important;width:64px;min-height:48px;background:rgba(0,0,0,.55)}
+    body.fs .fsbtns #fsPlay{min-height:64px}
+    body.fs .fsbtns #fsSnap{margin-top:10px}
+    body.fs .chip{right:calc(76px + env(safe-area-inset-right))}
+    body.fs .fschk .chk{grid-template-columns:1.3rem 1fr auto;font-size:.7rem}
+    body.fs .fschk .soll{display:none}   /* schmale Liste: Soll steht beim Antippen grün im Video */
+    body.fs .fschk .chk .lbl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  }
   .fschk .soll{color:#c3ccd6}
   body.fs .fsbtns button[aria-pressed="true"]{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
   body:not(.ws) .wsonly{display:none}
@@ -175,6 +225,7 @@
 </style>
 </head>
 <body>
+<div id="satProbe" style="position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none"></div>
 <div class="wrap">
   <header>
     <div>
@@ -184,6 +235,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="small wsonly" data-pick="gallery">📁 Video</button>
       <button id="snapTop" class="small iconbtn wsonly" aria-label="Standbild speichern">📷</button>
+      <button id="skelBtn" class="small iconbtn wsonly" aria-pressed="true" aria-label="Skelett ein/aus">🦴</button>
       <button id="grenzBtn" class="small iconbtn" aria-label="Grenzwerte">⚙️</button>
       <button id="sunBtn" class="small iconbtn" aria-pressed="false" aria-label="Sonnenmodus">☀️</button>
     </div>
@@ -201,12 +253,13 @@
     <p id="offlineStatus" class="hint"></p>
     <p id="fileStatus" class="hint"></p>
     <p id="loadError" class="err hidden"></p>
+    <p class="ver">Version 1.00</p>
   </section>
 
   <!-- Arbeitsbereich -->
   <section id="workspace" class="hidden">
     <div id="stage" class="stage">
-      <video id="video" playsinline webkit-playsinline muted preload="auto"></video>
+      <div id="vbox" class="vbox"><video id="video" playsinline webkit-playsinline muted preload="auto"></video></div>
       <canvas id="overlay"></canvas>
       <div id="infobox" class="infobox hidden"></div>
       <div id="aiChip" class="chip hidden"></div>
@@ -219,17 +272,21 @@
         <button id="fsBtn" aria-label="Großansicht">⛶</button>
       </div>
       <div id="drawHint" class="drawhint hidden"></div>
+      <button id="viewFix" class="vfix hidden"></button>
+      <button id="zoomBadge" class="zbadge hidden" aria-label="Zoom zurücksetzen">⟲ 1,0×</button>
       <div id="fsChk" class="fschk hidden"></div>
       <div id="fsBar" class="fsbar">
-        <div id="fsWhen" class="fswhen hidden"></div>
+        <div id="fsWhen" class="fswhen hidden"><button id="fsPrev" aria-label="Vorherige Phase">◀</button><div id="fsWhenTxt" role="button" aria-label="Checkliste ein- oder ausblenden"><span class="w1"></span><span class="w2"></span></div><button id="fsPin" aria-label="Dieses Bild als Phase merken">📌</button><button id="fsNext" aria-label="Nächste Phase">▶</button></div>
         <div class="fstrow"><input id="fsTime" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste"><span id="fsTimeLabel" class="fstime">0:00.00</span></div>
         <div class="fsbtns">
+          <div class="fsL">
           <button id="fsBack" aria-label="Ein Bild zurück">⏮</button>
           <button id="fsPlay" class="primary" aria-label="Abspielen">▶</button>
           <button id="fsFwd" aria-label="Ein Bild vor">⏭</button>
-          <button id="fsChkBtn" aria-label="Checkliste einblenden" aria-pressed="false">📋</button>
+          </div><div class="fsR">
           <button id="fsSnap" aria-label="Standbild speichern">📷</button>
           <button id="fsClose" aria-label="Großansicht schließen">✕</button>
+          </div>
         </div>
       </div>
     </div>
@@ -247,7 +304,7 @@
           <button id="playBtn" class="primary playbtn">▶ Abspielen</button>
           <button id="fwdBtn" aria-label="Ein Bild vor">+1 ⏭</button>
         </div>
-        <div id="fpsInfo" class="fpsinfo">1 Bild ≈ 0,033 s (30 Bilder/s)</div>
+        <div id="fpsInfo" class="fpsinfo hidden">1 Bild ≈ 0,033 s (30 Bilder/s)</div>
 
         <div class="label">Geschwindigkeit</div>
         <div class="grid4" id="speedRow">
@@ -256,12 +313,15 @@
           <button data-rate="0.25" aria-pressed="false">25 %</button>
           <button data-rate="0.1" aria-pressed="false">10 %</button>
         </div>
+        <div id="toolsBox">
         <div class="label">Werkzeuge</div>
         <div class="tools">
-          <button id="skelBtn" aria-pressed="true">🦴 Skelett</button>
-          <button id="stockBtn" aria-pressed="false">🦯 Stock</button>
-          <button id="skiBtn" aria-pressed="false">🎿 Ski</button>
-          <button id="clearBtn" class="hidden" style="grid-column:1 / -1">🗑 Stöcke dieses Bilds löschen</button>
+          <button id="stockLBtn" data-tool="stockL" aria-pressed="false">🦯 Stock L</button>
+          <button id="stockRBtn" data-tool="stockR" aria-pressed="false">🦯 Stock R</button>
+          <button id="skiBtn" data-tool="ski" aria-pressed="false" style="grid-column:1 / -1">⛰️ Bodenlinie (nur am Anstieg nötig)</button>
+          <button id="autoBtn" style="grid-column:1 / -1">🪄 Auto-Vorschlag Stöcke &amp; Bodenlinie</button>
+        </div>
+        <div id="delRow" class="delrow hidden"></div>
         </div>
       </div>
       <div>
@@ -298,8 +358,8 @@
               <button data-side="R">Rechts</button>
             </div>
           </div>
-          <div class="label">Phase – Video auf das passende Bild stellen</div>
-          <div class="chips" id="phaseRow"></div>
+          <div class="label">Phase</div>
+          <div class="phases" id="phaseRow"></div>
           <div id="phaseWhen" class="phasewhen"></div>
           <div id="techCard" class="card techcard"></div>
         </div>
@@ -325,9 +385,8 @@
               <div class="seg" id="armRow"><button data-arm="auto">auto</button><button data-arm="L">links</button><button data-arm="R">rechts</button></div>
             </div>
           </div>
-          <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: mit 🦯 Stock einzeichnen (max. 2, Pfeil = Stockspitze). Am Hang 🎿 Ski einzeichnen (max. 2) – dann beziehen sich Unterschenkel- und Stockwinkel auf den Ski statt auf die Waagerechte. Stöcke gelten nur für das Bild, auf dem sie gezeichnet wurden, der Ski für das ganze Video (bei Geländewechsel verschieben). Mit aktivem Werkzeug lassen sich nur Linien dieser Art verschieben; Antippen + ✕ löscht. Weiß gestrichelt = Bezugslinie (Waagerechte bzw. Senkrechte).</p>
+          <details class="techinfo"><summary>ℹ️ So wird gemessen</summary><p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: 🦯 Stock L bzw. R wählen und auf die Stockspitze tippen (L/R aus Sicht des Läufers). Am Anstieg ⛰️ Bodenlinie entlang des Skis ziehen – dann beziehen sich Unterschenkel- und Stockwinkel auf den Boden statt auf die Waagerechte. Stöcke gelten nur für ihr Bild, die Bodenlinie für das ganze Video. Gespeichert werden Stöcke nur auf 📌 Phasen-Bildern. Löschen mit den 🗑-Knöpfen unter den Werkzeugen. Weiß gestrichelt = Bezugslinie (Waagerechte bzw. Senkrechte).</p></details>
         </div>
-        <button id="snapBtn" class="primary snapbtn">📷 Standbild speichern</button>
 
         <div id="trainer" class="card trainer">
           <h2>🧑‍🏫 Trainer-Hinweis</h2>
@@ -403,7 +462,7 @@ const GRENZ = [
   { k:'MIN_SICHT', l:'Punkt ignorieren unter', h:'Schlechter sichtbare Punkte werden nicht verwendet', d:0.5, s:0.05, min:0.2, max:0.8, u:'%' },
   { k:'VIEW_FRONT', l:'Warnung „frontal“ ab', h:'Breite der Schultern/Hüfte ÷ Rumpflänge', d:0.55, s:0.05, min:0.3, max:1, u:'x' },
   { k:'VIEW_SIDE', l:'Warnung „seitlich“ unter', h:'Breite der Schultern/Hüfte ÷ Rumpflänge', d:0.2, s:0.05, min:0.05, max:0.4, u:'x' },
-  { k:'SCHRAEG', l:'Frontal: „schräg“ ab', h:'Geschätzte Drehung zur Kamera – Lote und Beinachsen bekommen dann ein „?“', d:15, s:1, min:5, max:40, u:'°' }
+  { k:'SCHRAEG', l:'Frontal: „schräg“ ab', h:'Geschätzte Drehung zur Kamera – Lote und Beinachsen bekommen dann ein „?“', d:25, s:1, min:5, max:40, u:'°' }
 ];
 const CFG = {};
 const grenzRound = v => Math.round(v * 1e6) / 1e6;
@@ -442,9 +501,9 @@ let objectUrl = null;
 let rate = 1, emulate = false, emuPlaying = false, emuTime = 0, lastTick = 0;
 let fps = 30, minFrameDelta = Infinity, lastMeta = null;
 let skeletonOn = true;
-let poseLandmarker = null, mpLoading = null, tsLast = 0;
+let poseLandmarker = null, poseImg = null, mkImg = null, mpLoading = null, tsLast = 0;   // poseImg: Einzelbild-Modus für angehaltenes Video
 let lastPose = null, analysis = null;
-let marks = [], tool = null, bookmarks = {};   // Phasen-Lesezeichen: { 'technik|ansicht': { phase: zeit } } – nur für dieses Video
+let marks = [], tool = null, bookmarks = {}, selfChk = {}, ovr = {}, autoView = false;   // Phasen-Lesezeichen: { 'technik|ansicht': { phase: zeit } } – nur für dieses Video
 let lastT = -1, needDetect = true, dirty = true, tipPending = false, scrubbing = false;
 let dpr = 1;
 let axesOn = new Set(['knie','rumpf','schien']), basisLeg = 'GL', basisArm = 'auto';
@@ -520,15 +579,17 @@ function showTips(){
     front ? '<b>Genau von vorne oder hinten</b> filmen – das Kind läuft direkt auf die Kamera zu bzw. von ihr weg.'
           : '<b>Genau von der Seite</b> filmen (rechtwinklig zur Laufrichtung) – das Kind läuft quer durchs Bild.',
     '<b>Ganzer Körper</b> von Kopf bis Ski inkl. Stöcken im Bild, oben und unten etwas Rand lassen.',
-    'Kamera etwa auf <b>Hüfthöhe</b>, Handy <b>ruhig</b> halten oder abstützen, nicht mitschwenken und nicht zoomen.',
+    front ? '<b>Genau in Verlängerung der Spur</b> stehen – z. B. einen Stock als Ziel in den Schnee stecken, auf den das Kind zuläuft. Von hinten geht genauso: in der Spur stehen, das Kind läuft weg.' : '',
+    front ? 'Lieber <b>weiter weg (10–15 m) mit der 2×- oder 3×-Linse</b> filmen – steht man etwas neben der Spur, wird der Winkel so viel kleiner.' : '',
+    'Kamera etwa auf <b>Hüfthöhe</b>, Handy <b>ruhig</b> halten oder abstützen, nicht mitschwenken' + (front ? '.' : ' und nicht zoomen.'),
     front ? 'Abstand so wählen, dass das Kind ein bis zwei Zyklen gut groß im Bild ist.'
           : 'Abstand etwa <b>5–8 m</b>, Handy <b>quer</b> halten, damit mehrere Zyklen ins Bild passen.',
     'Licht von hinten oder von der Seite – <b>nicht gegen die Sonne</b> filmen.',
     'Am iPhone: Einstellungen → Kamera → Video aufnehmen → <b>60 fps</b> wählen und <b>HDR-Video aus</b>.',
     'Mehrere Zyklen filmen – dann findest du jede Phase sicher.'
   ];
-  if (T && !front && ['dsAn','s11an','s21berg'].includes(techMode)) L.push('Am Hang: später den 🎿 Ski einzeichnen, damit Winkel zum Boden stimmen.');
-  $('tipsList').innerHTML = L.map(x => `<li>${x}</li>`).join('');
+  if (T && !front && ['dsAn','s11an','s21berg'].includes(techMode)) L.push('Am Anstieg: später die ⛰️ Bodenlinie einzeichnen, damit Winkel zum Boden stimmen.');
+  $('tipsList').innerHTML = L.filter(Boolean).map(x => `<li>${x}</li>`).join('');
   $('tipsSheet').classList.remove('hidden');
 }
 function hideTips(){ $('tipsSheet').classList.add('hidden'); }
@@ -583,10 +644,13 @@ function loadVideo(file){
   currentFile = file;
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
-  marks = []; selMark = null; bookmarks = {}; lastPose = null; analysis = null; lastT = -1;
+  marks = []; selMark = null; bookmarks = {}; selfChk = {}; ovr = {}; lastPose = null; analysis = null; lastT = -1;
   workKey = 'll-work:' + [file.name, file.size, file.lastModified].join('|');
-  workRestored = loadWork();
-  techMode = 'frei'; techPhase = 0; focusIdx = null; techPickOpen = false; saveTech(); syncTechUI();   // jedes neue Video startet mit der freien Messung
+  workTech = null; workRestored = loadWork();
+  if (workTech){ techMode = workTech.mode; techView = workTech.view === 'front' ? 'front' : 'side'; techSide = workTech.side === 'R' ? 'R' : 'L'; techPhase = +workTech.phase || 0; }
+  else { techMode = 'frei'; techPhase = 0; }   // neues Video startet mit der freien Messung
+  autoView = !workTech;   // neues Video: Ansicht nach dem ersten erkannten Bild vorschlagen
+  focusIdx = null; techPickOpen = false; saveTech(); syncTechUI();
   fps = 30; minFrameDelta = Infinity; fpsSamples = []; lastMeta = null; updateFpsInfo();
   $('loadError').classList.add('hidden');
 
@@ -668,7 +732,7 @@ video.addEventListener('loadedmetadata', () => {
   needDetect = true; dirty = true; tipPending = true;
   if (skeletonOn) loadPose().catch(()=>{});
   pokeZoom();
-  if (workRestored){ workRestored = false; setTimeout(() => flashHint('📂 Lesezeichen und Linien von früher wiederhergestellt'), 300); syncTechUI(); }
+  if (workRestored){ workRestored = false; setTimeout(() => flashHint('📂 Stand von früher wiederhergestellt (Technik, Lesezeichen, Linien)'), 300); syncTechUI(); }
   if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(onVideoFrame);
 });
 video.addEventListener('error', () => {
@@ -718,23 +782,48 @@ function layoutStage(){
 /* Zoom & Verschieben */
 const view = { s: 1, tx: 0, ty: 0 };
 const ZMAX = 6;
+/* Videobereich in der Bühne. Großansicht quer: Video endet über der Zeitleiste.
+   Großansicht mit 📋: Bild geteilt – Video und Checkliste überdecken sich nie (quer: rechts, hochkant: unten). */
+let AREA = null;
+function calcArea(){
+  const W = stage.clientWidth, H = stage.clientHeight;
+  if (!document.body.classList.contains('fs')) return { x:0, y:0, w:W, h:H };
+  const land = W > H, barH = $('fsBar').offsetHeight, sat = $('satProbe').offsetHeight;
+  if (!chkActive()) return { x:0, y:0, w:W, h:H - barH };   // Video endet immer über der Leiste (Füße und Ski frei)
+  const vw = video.videoWidth || 16, vh = video.videoHeight || 9, need = Math.max(60, $('fsChk').scrollHeight);   // Liste nur so hoch wie ihr Inhalt
+  if (land){
+    const cs = getComputedStyle($('fsBar')), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
+    const av = W - pl - pr, ah = H - barH, vidW = ah * vw / vh;
+    const cw = Math.round(Math.min(av * 0.5, Math.max(av * 0.35, av - vidW - 8)));
+    return { x:pl, y:0, w:av - cw - 8, h:ah, chk:{ x:W - pr - cw, y:sat + 8, w:cw, h:Math.min(need, ah - sat - 16) } };
+  }
+  const top = sat + 4, free = H - barH - top;
+  const chH = Math.round(Math.min(need, free * 0.36)), hv = Math.round(Math.min(W * vh / vw, free - chH - 12));
+  return { x:0, y:top, w:W, h:hv, chk:{ x:8, y:top + hv + 8, w:W - 16, h:chH } };
+}
+function area(){ return AREA || calcArea(); }
+function chkActive(){ return fsChkOn && !!currentTech(); }   // freie Messung: keine Checkliste
 function contentRect(){
   const b = baseRect();
   return { x: b.x * view.s + view.tx, y: b.y * view.s + view.ty, w: b.w * view.s, h: b.h * view.s };
 }
 function clampView(){
   view.s = Math.max(1, Math.min(ZMAX, view.s));
-  const b = baseRect(), cw = stage.clientWidth, ch = stage.clientHeight;
-  const fit = (pos, size, box) => size <= box ? (box - size) / 2 : Math.min(0, Math.max(box - size, pos));
-  const x = fit(b.x * view.s + view.tx, b.w * view.s, cw);
-  const y = fit(b.y * view.s + view.ty, b.h * view.s, ch);
+  const b = baseRect(), A = area();
+  const fit = (pos, size, o, box) => size <= box ? o + (box - size) / 2 : Math.min(o, Math.max(o + box - size, pos));
+  const x = fit(b.x * view.s + view.tx, b.w * view.s, A.x, A.w);
+  const y = fit(b.y * view.s + view.ty, b.h * view.s, A.y, A.h);
   view.tx = x - b.x * view.s; view.ty = y - b.y * view.s;
 }
 function applyView(){
   clampView();
-  video.style.transform = view.s === 1 ? '' : `translate(${view.tx}px,${view.ty}px) scale(${view.s})`;
+  const A = area(), Tx = view.tx + (view.s - 1) * A.x, Ty = view.ty + (view.s - 1) * A.y;   // Video liegt im Videobereich: Verschiebung umrechnen
+  video.style.transform = view.s === 1 && !Tx && !Ty ? '' : `translate(${Tx}px,${Ty}px) scale(${view.s})`;
   updateTouch();
   $('zoomLabel').textContent = view.s.toFixed(1).replace('.', ',') + '×';
+  const zb = $('zoomBadge');   // Großansicht: statt Zoomleiste nur ein Knopf zum Zurücksetzen, solange gezoomt ist
+  zb.textContent = '⟲ ' + view.s.toFixed(1).replace('.', ',') + '×';
+  zb.classList.toggle('hidden', !(document.body.classList.contains('fs') && view.s > 1.001));
   dirty = true;
 }
 function zoomAt(px, py, ns){
@@ -745,12 +834,23 @@ function zoomAt(px, py, ns){
   applyView();
 }
 function resetZoom(){ view.s = 1; view.tx = 0; view.ty = 0; applyView(); }
-function zoomCenter(f){ zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, view.s * f); }
+function zoomCenter(f){ const A = area(); zoomAt(A.x + A.w / 2, A.y + A.h / 2, view.s * f); }
 
 function resizeCanvas(){
   dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   canvas.width  = Math.round(stage.clientWidth * dpr);
   canvas.height = Math.round(stage.clientHeight * dpr);
+  AREA = calcArea();
+  const A = AREA, vb = $('vbox').style, fs = document.body.classList.contains('fs');
+  vb.left = A.x + 'px'; vb.top = A.y + 'px'; vb.width = A.w + 'px'; vb.height = A.h + 'px'; vb.right = 'auto'; vb.bottom = 'auto';
+  const ck = $('fsChk').style, C = A.chk;
+  if (C){ ck.left = C.x + 'px'; ck.top = C.y + 'px'; ck.width = C.w + 'px'; ck.maxHeight = Math.max(60, C.h) + 'px'; ck.right = 'auto'; }
+  else { ck.left = ck.top = ck.width = ck.maxHeight = ck.right = ''; }
+  const zb = $('zoomBadge').style, dh = $('drawHint').style, H = stage.clientHeight, W = stage.clientWidth;
+  zb.right = (W - A.x - A.w + 6) + 'px'; zb.top = (A.y + 6) + 'px';
+  const vx = $('viewFix').style; vx.left = (A.x + A.w / 2) + 'px'; vx.top = (A.y + (fs ? 8 : 48)) + 'px';
+  if (fs){ dh.left = (A.x + 8) + 'px'; dh.bottom = (H - A.y - A.h + 8) + 'px'; dh.maxWidth = (A.w - 16) + 'px'; }
+  else { dh.left = dh.bottom = dh.maxWidth = ''; }
   if (typeof view !== 'undefined') applyView();
   dirty = true;
 }
@@ -760,12 +860,12 @@ window.addEventListener('orientationchange', () => setTimeout(layoutStage, 300))
 
 /* Sichtbarer Videobereich bei object-fit: contain */
 function baseRect(){
-  const cw = stage.clientWidth, ch = stage.clientHeight;
+  const A = area();
   const vw = video.videoWidth, vh = video.videoHeight;
-  if (!vw || !vh) return { x:0, y:0, w:cw, h:ch };
-  const s = Math.min(cw / vw, ch / vh);
+  if (!vw || !vh) return { x:A.x, y:A.y, w:A.w, h:A.h };
+  const s = Math.min(A.w / vw, A.h / vh);
   const w = vw * s, h = vh * s;
-  return { x:(cw - w) / 2, y:(ch - h) / 2, w, h };
+  return { x:A.x + (A.w - w) / 2, y:A.y + (A.h - h) / 2, w, h };
 }
 
 /* =========================================================
@@ -806,6 +906,7 @@ function onPlayState(){
   const p = isPlaying();
   playBtn.textContent = p ? '⏸ Pause' : '▶ Abspielen';
   $('fsPlay').textContent = p ? '⏸' : '▶';
+  $('fsWhen').classList.toggle('playing', p);   // läuft: Phasenzeile abgeblendet (zeigt die gewählte, nicht die erkannte Phase)
   if (p) setTrainer('neutral', '▶ Video läuft … Pausiere, um die Hinweise zu sehen.', '');
 }
 
@@ -819,27 +920,60 @@ function setFs(on){
 $('fsBtn').onclick = e => { e.stopPropagation(); setFs(!document.body.classList.contains('fs')); pokeZoom(); };
 /* 📋 Checkliste halbtransparent über dem Video (nur Großansicht) */
 let fsChkOn = false, lastFsChk = '';
-$('fsChkBtn').onclick = () => { fsChkOn = !fsChkOn; $('fsChkBtn').setAttribute('aria-pressed', String(fsChkOn)); lastFsChk = ''; dirty = true; };
+function toggleChk(){ fsChkOn = !fsChkOn; lastFsChk = ''; lastFsWhen = ''; renderFsChk(); resizeCanvas(); }
 function renderFsChk(){
   const el = $('fsChk');
-  const show = fsChkOn && document.body.classList.contains('fs');
+  const show = chkActive() && document.body.classList.contains('fs');
   el.classList.toggle('hidden', !show);
   if (!show) return;
-  const T = currentTech(), tr = T ? techResults() : null, rows = T ? (tr ? tr.res : []) : basisResults();
-  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?', info:'•' };
+  const T = currentTech(), tr = T ? techResults() : null, rows = T ? (tr ? tr.res.concat(tr.self) : []) : basisResults();
+  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?', info:'•', open:'○' };
+  // Reihenfolge: gemessene Punkte, Selbst-Prüfen, zuletzt nicht messbare (abgeblendet) – Nummern bleiben wie am Körper
+  const idx = rows.map((r, i) => i), rk = r => r.self ? 1 : r.st === 'na' ? 2 : 0;
+  idx.sort((a, b) => rk(rows[a]) - rk(rows[b]) || a - b);
   const html = !rows.length ? '<div>Keine Werte – Person nicht erkannt oder nichts gewählt.</div>'
-    : '<div class="chk">' + rows.map((r, i) => {
-        const sel = T && i === focusIdx ? ' sel' : '';
-        return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st] || '•'}</span><span data-i="${i}" class="${sel}">${i + 1}. ${esc(r.label)}</span>` +
-               `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>`;
+    : '<div class="chk">' + idx.map(i => {
+        const r = rows[i];
+        if (r.self){ const j = tr.self.indexOf(r);
+          return `<span data-s="${j}" class="st-${r.st}">${icon[r.st]}</span><span data-s="${j}" class="lbl">${esc(r.label)}</span><span data-s="${j}" class="soll">selbst</span><span data-s="${j}" class="ist st-${r.st}">${esc(r.ist)}</span>`; }
+        const sel = (T && i === focusIdx ? ' sel' : '') + (r.st === 'na' ? ' dim' : '');
+        return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st] || '•'}</span><span data-i="${i}" class="lbl${sel}">${i + 1}. ${esc(r.label.replace(' – 🦯 Stock einzeichnen', ' 🦯?'))}</span>` +
+               `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>` + (T && i === focusIdx ? ovrHtml(r, i) : '');
       }).join('') + '</div>';
-  if (html !== lastFsChk){ el.innerHTML = html; lastFsChk = html; }
+  if (html !== lastFsChk){ el.innerHTML = html; lastFsChk = html; if (el.scrollHeight !== lastChkH){ lastChkH = el.scrollHeight; resizeCanvas(); } }
 }
+let lastChkH = 0;
 $('fsChk').addEventListener('click', e => {
+  const ob = e.target.closest('[data-ovr]'); if (ob){ setOvr(+ob.dataset.oi, ob.dataset.ovr); return; }
+  const s = e.target.closest('[data-s]');
+  if (s){ const tr = techResults(); if (tr) toggleSelf((tr.self[+s.dataset.s] || {}).label); return; }
   const c = e.target.closest('[data-i]'); if (!c || !currentTech()) return;
   const i = +c.dataset.i; focusIdx = focusIdx === i ? null : i; lastTechHtml = ''; lastFsChk = ''; dirty = true;
 });
 $('fsClose').onclick = () => setFs(false);
+$('zoomBadge').onclick = e => { e.stopPropagation(); resetZoom(); };
+$('fsWhenTxt').onclick = toggleChk;   // Phasenzeile antippen = Checkliste ein/aus
+function stepPhase(d){
+  const T = currentTech(); if (!T) return;
+  const cur = bmGet(techPhase);   // erst zum 📌-Bild der aktuellen Phase, danach zur nächsten bzw. vorigen Phase
+  if (cur != null && Math.abs(video.currentTime - cur) > 0.6 / fps){ seekTo(cur); dirty = true; return; }
+  const n = Math.max(0, Math.min(T.phases.length - 1, techPhase + d));
+  if (n === techPhase){ flashHint(cur == null ? `📌 Phase ${phaseLabel(T, techPhase)} noch nicht gemerkt – Bild suchen und 📌 setzen` : `${d < 0 ? 'Erste' : 'Letzte'} Phase erreicht`); return; }
+  techPhase = n; focusIdx = null; saveTech();
+  const t = bmGet(techPhase); if (t != null) seekTo(t);
+  syncTechUI(); tipPending = !isPlaying(); dirty = true;
+}
+$('fsPrev').onclick = () => stepPhase(-1);
+$('fsNext').onclick = () => stepPhase(1);
+$('fsPin').onclick = () => {   // 📌 in der Großansicht: Bild für diese Phase merken, dann zur nächsten Phase
+  const T = currentTech(); if (!T || !video.videoWidth) return;
+  const k = bmKey(), b = bookmarks[k] || (bookmarks[k] = {}), isNew = b[techPhase] == null, n = phaseLabel(T, techPhase);
+  pause(); b[techPhase] = video.currentTime;
+  if (isNew && techPhase < T.phases.length - 1 && b[techPhase + 1] == null){ techPhase++; focusIdx = null; }
+  saveTech(); syncTechUI(); tipPending = true; dirty = true;
+  flashHint(`📌 Phase ${n} gemerkt`);
+};
+$('viewFix').onclick = e => { e.stopPropagation(); const v = $('viewFix').dataset.v; if (v !== 'front' && v !== 'side') return; techView = v; autoView = false; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; };
 $('fsBack').onclick = () => step(-1);
 $('fsFwd').onclick  = () => step(+1);
 $('fsPlay').addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); togglePlay(); });
@@ -865,17 +999,23 @@ function stageToNorm(p){
   return { x: Math.max(0, Math.min(1, (p.x - r.x) / r.w)), y: Math.max(0, Math.min(1, (p.y - r.y) / r.h)) };
 }
 function captureP(e){ try{ stage.setPointerCapture(e.pointerId); }catch(_){} }
+/* Werkzeuge: 'stockL' / 'stockR' (Stock links/rechts aus Sicht des Läufers), 'ski' (Bodenlinie) */
+const toolSide = t => t === 'stockL' ? 'L' : t === 'stockR' ? 'R' : null;
+const matchT = (m, t) => !t || (t === 'ski' ? m.type === 'ski' : m.type === 'stock' && m.side === toolSide(t));
+let drawStart = null;   // Werkzeug aktiv: erst bei Bewegung wird gezeichnet, zweiter Finger = Zoom
 function hitEnd(p, type){
+  if (!skeletonOn || techView === 'front') return null;
   const r = contentRect(); let best = null, bd = 26;
-  for (const m of marksNow().filter(m => !type || m.type === type)) for (const end of ['a', 'b']){
+  for (const m of marksNow().filter(m => matchT(m, type))) for (const end of ['a', 'b']){
     const q = toCanvasNorm(m[end], r), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d < bd){ bd = d; best = { m, end }; }
   }
   return best;
 }
 function hitLine(p, type){
+  if (!skeletonOn) return null;
   const r = contentRect(); let best = null, bd = 16;
-  for (const m of marksNow().filter(m => !type || m.type === type)){
+  for (const m of marksNow().filter(m => matchT(m, type))){
     const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r);
     const vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy || 1;
     const t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2));
@@ -894,41 +1034,41 @@ function startGesture(){
   } else gStart = null;
 }
 stage.addEventListener('pointerdown', e => {
-  if (e.target.closest('.zoomctl') || e.target.closest('.fsbar') || e.target.closest('.fschk')) return;
+  if (e.target.closest('.zoomctl') || e.target.closest('.fsbar') || e.target.closest('.fschk') || e.target.closest('.zbadge') || e.target.closest('.vfix')) return;
   const p = stagePt(e);
   if (!edit && ptrs.size === 0 && video.videoWidth && !isPlaying()){   // läuft das Video: Tippen = Pause, nicht zeichnen
-    if (delBtn && p.x >= delBtn.x && p.x <= delBtn.x + delBtn.w && p.y >= delBtn.y && p.y <= delBtn.y + delBtn.h){
-      marks = marks.filter(m => m !== selMark); selMark = null; delBtn = null; markChanged();
-      edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return;
-    }
     // Mit aktivem Werkzeug lassen sich nur Linien dieses Typs greifen (Ski-Werkzeug bewegt keine Stöcke)
     const h = hitEnd(p, tool);
     if (h){ edit = { id:e.pointerId, m:h.m, end:h.end }; selMark = h.m; captureP(e); e.preventDefault(); dirty = true; return; }
     if (tool){
       const l = hitLine(p, tool);
       if (l){ selMark = selMark === l ? null : l; dirty = true; edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return; }
-      if (marksNow().filter(m => m.type === tool).length >= 2){
-        flashHint(tool === 'stock' ? '⚠️ Max. 2 Stöcke – erst einen antippen und ✕ löschen' : '⚠️ Max. 2 Ski – erst einen antippen und ✕ löschen');
-        edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return;
-      }
-      const n = stageToNorm(p);
-      edit = { id:e.pointerId, draft:{ type:tool, a:n, b:{ ...n }, t:video.currentTime } }; captureP(e); e.preventDefault(); return;
+      drawStart = { id:e.pointerId, p };   // noch nicht zeichnen: erst bei Bewegung (zweiter Finger = Zoom)
+      e.preventDefault();
     }
-    const l = hitLine(p);
-    if (l){ selMark = selMark === l ? null : l; dirty = true; edit = { id:e.pointerId, tapOnly:true }; captureP(e); return; }
+    else {
     if (selMark){ selMark = null; dirty = true; }
+    }
   }
   if (edit) return;
   if (ptrs.size === 0) gMoved = false;
   ptrs.set(e.pointerId, p);
+  if (ptrs.size >= 2) drawStart = null;
   captureP(e);
   startGesture();
 });
 stage.addEventListener('pointermove', e => {
   if (edit && edit.id === e.pointerId){
     if (edit.draft){ edit.draft.b = stageToNorm(stagePt(e)); dirty = true; }
-    else if (edit.m){ edit.m[edit.end] = stageToNorm(stagePt(e)); markChanged(); }
+    else if (edit.m){ edit.m[edit.end] = stageToNorm(stagePt(e)); edit.m.auto = false; markChanged(); }
     e.preventDefault(); return;
+  }
+  if (drawStart && drawStart.id === e.pointerId && ptrs.size === 1 && tool){
+    const q = stagePt(e);
+    if (Math.hypot(q.x - drawStart.p.x, q.y - drawStart.p.y) > 8){   // einzelner Finger bewegt sich: Linie zeichnen
+      edit = { id:e.pointerId, draft:{ type: tool === 'ski' ? 'ski' : 'stock', side: toolSide(tool), a: stageToNorm(drawStart.p), b: stageToNorm(q), t: video.currentTime } };
+      ptrs.delete(e.pointerId); gStart = null; drawStart = null; dirty = true; e.preventDefault(); return;
+    }
   }
   if (!ptrs.has(e.pointerId) || !gStart) return;
   ptrs.set(e.pointerId, stagePt(e));
@@ -953,14 +1093,19 @@ function endPtr(e){
     if (edit.draft && e.type === 'pointerup'){
       const d = edit.draft, r = contentRect();
       if (Math.hypot((d.b.x - d.a.x) * r.w, (d.b.y - d.a.y) * r.h) > 12) addMark(d);
-      else if (!tapShowsOnly) togglePlay();   // nur getippt, nicht gezogen = Abspielen/Pause
     }
     edit = null; dirty = true; return;
   }
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
+  const ds = drawStart && drawStart.id === e.pointerId ? drawStart : null;
+  drawStart = null;
   if (ptrs.size === 0){
-    if (!gMoved && e.type === 'pointerup' && !tapShowsOnly) togglePlay();
+    if (ds && !gMoved && e.type === 'pointerup' && tool){   // Werkzeug aktiv und nur getippt
+      if (tool === 'ski') flashHint('⛰️ Entlang des Skis ziehen, nicht tippen');
+      else tapPole(stageToNorm(ds.p), toolSide(tool));
+    }
+    else if (!gMoved && e.type === 'pointerup' && !tapShowsOnly && !tool) togglePlay();
     gStart = null;
   } else startGesture();
 }
@@ -984,7 +1129,7 @@ function pokeZoom(){
   clearTimeout(zoomTimer); zoomTimer = setTimeout(() => z.classList.add('zhide'), 3000);
 }
 let tapShowsOnly = false;   // pausiert + Leiste ausgeblendet: erstes Antippen zeigt nur die Leiste
-stage.addEventListener('pointerdown', e => { if (e.target.closest('.zoomctl')) return; tapShowsOnly = $('zoomCtl').classList.contains('zhide') && !isPlaying(); pokeZoom(); }, true);
+stage.addEventListener('pointerdown', e => { if (e.target.closest('.zoomctl')) return; tapShowsOnly = !document.body.classList.contains('fs') && $('zoomCtl').classList.contains('zhide') && !isPlaying(); pokeZoom(); }, true);
 
 /* Einzelbild-Schritte */
 function step(n){
@@ -1047,7 +1192,7 @@ function fmt(t){
   const m = Math.floor(t / 60), s = t - m * 60;
   return `${m}:${s.toFixed(2).padStart(5, '0')}`;
 }
-function updateTimeLabel(t){ timeLabel.textContent = `${fmt(t)} / ${fmt(video.duration)}`; $('fsTimeLabel').textContent = fmt(t); }
+function updateTimeLabel(t){ timeLabel.textContent = `${fmt(t)} / ${fmt(video.duration)} · ${fps} B/s`; $('fsTimeLabel').textContent = fmt(t); }
 
 /* Tastatur (Desktop) */
 window.addEventListener('keydown', e => {
@@ -1061,10 +1206,13 @@ window.addEventListener('keydown', e => {
 /* =========================================================
    MediaPipe Pose (nur das KI-Modell wird geladen, das Video bleibt lokal)
    ========================================================= */
+let aiTimer = null;
 function setAiStatus(kind, text){
   aiChip.className = 'chip ' + kind;
   aiChip.textContent = text;
   aiChip.classList.toggle('hidden', !skeletonOn);
+  clearTimeout(aiTimer);
+  if (kind === 'ok') aiTimer = setTimeout(() => aiChip.classList.add('hidden'), 2000);   // „bereit“ nur kurz zeigen
 }
 function loadPose(){
   if (poseLandmarker) return Promise.resolve(poseLandmarker);
@@ -1083,12 +1231,15 @@ function loadPose(){
         });
         try{ poseLandmarker = await PoseLandmarker.createFromOptions(fileset, opts('GPU')); }
         catch(e){ console.warn('GPU nicht verfügbar, nutze CPU', e); poseLandmarker = await PoseLandmarker.createFromOptions(fileset, opts('CPU')); }
+        mkImg = () => PoseLandmarker.createFromOptions(fileset, { ...opts('GPU'), runningMode:'IMAGE' })
+          .catch(() => PoseLandmarker.createFromOptions(fileset, { ...opts('CPU'), runningMode:'IMAGE' }));
         break;
       }catch(e){ console.warn('KI-Quelle fehlgeschlagen', src.bundle, e); lastErr = e; }
     }
     if (!poseLandmarker) throw lastErr;
     setAiStatus('ok', '✅ KI bereit');
     needDetect = true; dirty = true;
+    if (mkImg) mkImg().then(p => { poseImg = p; needDetect = true; }).catch(e => console.warn('Einzelbild-Modus nicht verfügbar', e));
     return poseLandmarker;
   })().catch(e => {
     console.error(e);
@@ -1105,10 +1256,16 @@ function detect(){
   const ts = Math.max(tsLast + 1, Math.round(performance.now()));
   tsLast = ts;
   try{
-    const r = poseLandmarker.detectForVideo(video, ts);
+    // Angehalten: jedes Bild einzeln auswerten (keine Verfolgung, die nach Springen „wegdriften“ kann)
+    const r = !isPlaying() && poseImg ? poseImg.detect(video) : poseLandmarker.detectForVideo(video, ts);
     lastPose = (r && r.landmarks && r.landmarks[0]) ? r.landmarks[0] : null;
   }catch(e){ console.warn(e); lastPose = null; }
   analysis = lastPose ? analyze(lastPose) : null;
+  if (autoView && analysis && !isPlaying()){
+    const vg = viewGuess();
+    if (vg){ autoView = false; if (vg !== techView){ techView = vg; saveTech(); syncTechUI(); }
+      flashHint(`👁 Ansicht erkannt: ${vg === 'front' ? 'Vorne (frontal)' : 'Seite'} – bei Bedarf unter „Ansicht“ umstellen`, 3500); }
+  }
 }
 
 /* =========================================================
@@ -1176,11 +1333,13 @@ function render(){
   const cw = stage.clientWidth, ch = stage.clientHeight;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cw, ch);
-  const r = contentRect();
+  const r = contentRect(), A = area();
+  ctx.save(); ctx.beginPath(); ctx.rect(A.x, A.y, A.w, A.h); ctx.clip();   // nie über die Checkliste zeichnen
   if (skeletonOn && lastPose) drawSkeleton(r);
-  drawMarks(r);
+  if (skeletonOn && techView !== 'front') drawMarks(r);   // Skelett aus = sauberes Video, auch ohne Stöcke/Bodenlinie
+  ctx.restore();
   updateTouch();
-  $('clearBtn').classList.toggle('hidden', !marksNow().some(m => m.type === 'stock'));
+  renderDelRow();
   updateInfobox();
   if (currentTech() && !isPlaying()) renderTechCard();   // während der Wiedergabe Checkliste einfrieren: kein Springen der Seite
   renderFsChk();
@@ -1193,7 +1352,7 @@ function toCanvasPx(p, r){ return { x: r.x + p.x / video.videoWidth * r.w, y: r.
 function glowLine(a, b, color, width){
   ctx.lineCap = 'round';
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = width + 4;
+  ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = width + 3;
   ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   ctx.shadowColor = color; ctx.shadowBlur = 10;
   ctx.strokeStyle = color; ctx.lineWidth = width;
@@ -1201,20 +1360,20 @@ function glowLine(a, b, color, width){
   ctx.shadowBlur = 0;
 }
 function dot(p, rad, fill){
-  ctx.beginPath(); ctx.arc(p.x, p.y, rad + 2.5, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
+  ctx.beginPath(); ctx.arc(p.x, p.y, rad + 2, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
   ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
 }
 function pill(text, x, y, color, size, alignLeft = true, placed = null){
   ctx.font = `800 ${size}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
   const w = ctx.measureText(text).width + size * 0.9, h = size * 1.5;
-  const cw = stage.clientWidth, ch = stage.clientHeight;
+  const A = area(), x0 = A.x + 4, y0a = A.y + 4, x1 = A.x + A.w - w - 4, y1 = A.y + A.h - h - 4;
   let bx = alignLeft ? x : x - w;
-  bx = Math.max(4, Math.min(cw - w - 4, bx));
-  let by = Math.max(4, Math.min(ch - h - 4, y - h / 2));
+  bx = Math.max(x0, Math.min(x1, bx));
+  let by = Math.max(y0a, Math.min(y1, y - h / 2));
   if (placed){
     const hit = (yy) => placed.some(p => bx < p.x + p.w && bx + w > p.x && yy < p.y + p.h + 2 && yy + h + 2 > p.y);
-    const y0 = by, clampY = v => Math.max(4, Math.min(ch - h - 4, v));
+    const y0 = by, clampY = v => Math.max(y0a, Math.min(y1, v));
     for (let k = 1; k <= 8 && hit(by); k++) by = clampY(y0 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * (h + 3));
     placed.push({ x:bx, y:by, w, h });
   }
@@ -1229,19 +1388,19 @@ function pill(text, x, y, color, size, alignLeft = true, placed = null){
 
 function drawSkeleton(r){
   const lm = lastPose, a = analysis;
-  const lw = Math.max(3, Math.min(7, SZ() / 140));
+  const lw = Math.max(2, Math.min(5, SZ() / 190));
   const pts = lm.map(p => toCanvasNorm(p, r));
   const hasVis = lm.some(p => (p.visibility || 0) > 0);
   const vis = i => !hasVis || lm[i].visibility >= CFG.MIN_SICHT;
 
   // Skelett-Linien (im Technik-Modus dezent weiß, damit die Prüfwinkel herausstechen)
   const skCol = (currentTech() || basisResults().length) ? 'rgba(255,255,255,.8)' : NEON;
-  const skW = (currentTech() || basisResults().length) ? Math.max(2, lw - 1.5) : lw;
+  const skW = (currentTech() || basisResults().length) ? Math.max(1.5, lw - 1) : lw;
   for (const [i, j] of CONN){
     if (vis(i) && vis(j)) glowLine(pts[i], pts[j], skCol, skW);
   }
   // Gelenkpunkte
-  for (const i of KEYPTS) if (vis(i)) dot(pts[i], skW + 2, skCol);
+  for (const i of KEYPTS) if (vis(i)) dot(pts[i], skW + 1, skCol);
 
   // Technik-Modus: Winkel der gewählten Phase · Basis: gewählte Winkel & Lote
   drawTechOverlay(r, lw);
@@ -1260,7 +1419,7 @@ function drawTechOverlay(r, lw){
   }
   const focus = currentTech() && focusIdx != null && tr.res[focusIdx] ? focusIdx : null;
   if (focus != null) tr = { res: tr.res.map((x, i) => i === focus ? x : { ...x, val: null }) };
-  const compact = focus == null && tr.res.filter(x => x.val != null).length > 4;   // viele Werte: nur Nummern am Körper
+  const compact = focus == null;   // am Körper nur Nummern (Werte oben in der Box bzw. Checkliste) – angetippter Wert mit Text
   const side = analysis.dir > 0 ? 1 : -1;
   // erst Linien, dann Beschriftungen
   tr.res.forEach(res => {
@@ -1271,8 +1430,8 @@ function drawTechOverlay(r, lw){
       ctx.save(); ctx.setLineDash([6, 6]); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,.9)';
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
     });
-    (res.geo.segs || []).forEach(([p, q]) => glowLine(toCanvasPx(p, r), toCanvasPx(q, r), col, lw + 1));
-    if (res.geo.at) dot(toCanvasPx(res.geo.at, r), lw + 2.5, col);
+    (res.geo.segs || []).forEach(([p, q]) => glowLine(toCanvasPx(p, r), toCanvasPx(q, r), col, lw + 0.5));
+    if (res.geo.at) dot(toCanvasPx(res.geo.at, r), lw + 1.5, col);
   });
   tr.res.forEach((res, i) => {
     if (res.val == null || !res.geo || !res.geo.at) return;
@@ -1280,7 +1439,7 @@ function drawTechOverlay(r, lw){
     const at = toCanvasPx(res.geo.at, r);
     const right = (res.geo.side || side) > 0;
     const txt = compact ? `${i + 1}` : `${i + 1} ${res.short} ${res.ist}`;
-    pill(txt, at.x + (right ? 1 : -1) * (fs * 0.9 + lw), at.y, col, compact ? fs * 1.05 : fs, right, placed);
+    pill(txt, at.x + (right ? 1 : -1) * (fs * 0.7 + lw), at.y, col, compact ? fs * 0.9 : fs, right, placed);
     if (i === focus) drawGhost(res, r, lw, fs, placed, right);
   });
 }
@@ -1339,7 +1498,7 @@ function drawGhost(res, r, lw, fs, placed, right){
 }
 
 /* Eingezeichnete Stöcke & Ski (gelten nur für das Standbild, auf dem sie gezeichnet wurden) */
-const SKI_COL = '#4da3ff';
+const SKI_COL = '#4da3ff', POLE_R = '#b07cff';
 const lineAng = (p, q) => { const v = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI; return ((v % 180) + 180) % 180; };
 const lineDiff = (a, b) => { const d = Math.abs(a - b) % 180; return Math.min(d, 180 - d); };
 function drawMarks(r){
@@ -1359,44 +1518,43 @@ function drawMarks(r){
     }
     ga = lineAng({ x:0, y:0 }, { x:gx, y:gy });
   }
-  const lw = Math.max(3, SZ() / 160), placedM = [];
+  const lw = Math.max(2, SZ() / 220), placedM = [];
   for (const m of list){
-    const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r), col = m.type === 'ski' ? SKI_COL : MAGENTA;
+    const a = toCanvasNorm(m.a, r), b = toCanvasNorm(m.b, r), col = m.type === 'ski' ? SKI_COL : m.side === 'R' ? POLE_R : MAGENTA;
     ctx.save();
-    if (tool && m.type !== tool) ctx.globalAlpha = 0.45;   // anderes Werkzeug aktiv: Linie nur abgeblendet, nicht greifbar
+    if (tool && !matchT(m, tool)) ctx.globalAlpha = 0.45;   // anderes Werkzeug aktiv: Linie nur abgeblendet, nicht greifbar
     glowLine(a, b, col, lw + (m === selMark ? 3 : 0));
     if (m.type === 'stock'){
       const [tip, grip] = a.y >= b.y ? [a, b] : [b, a];   // Spitze = unteres Ende
-      const ang = Math.atan2(tip.y - grip.y, tip.x - grip.x), al = Math.max(22, lw * 7);
+      const ang = Math.atan2(tip.y - grip.y, tip.x - grip.x), al = Math.max(16, lw * 6);
       ctx.beginPath();
       ctx.moveTo(tip.x, tip.y);
       ctx.lineTo(tip.x - al * Math.cos(ang - 0.42), tip.y - al * Math.sin(ang - 0.42));
       ctx.lineTo(tip.x - al * Math.cos(ang + 0.42), tip.y - al * Math.sin(ang + 0.42));
       ctx.closePath();
       ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke();
-      dot(grip, 8, col);
-    } else { dot(a, 8, col); dot(b, 8, col); }
+      dot(grip, 6, col);
+    } else { dot(a, 6, col); dot(b, 6, col); }
     ctx.restore();
     const dx = (m.b.x - m.a.x) * W, dy = (m.b.y - m.a.y) * H;
     if (Math.hypot(dx, dy) < 5) continue;
     const pa = lineAng({ x:0, y:0 }, { x:dx, y:dy });
-    const txt = m.type === 'ski' ? `Ski ${Math.round(lineDiff(pa, 0))}° geneigt`
-                                 : `Stock ${Math.round(lineDiff(pa, ga))}° zum ${skis.length ? 'Ski' : 'Boden'}`;
+    const txt = m.type === 'ski' ? `Boden ${Math.round(lineDiff(pa, 0))}° geneigt`
+                                 : `Stock ${m.side || ''} ${Math.round(lineDiff(pa, ga))}° zum Boden`;
+    const txtA = m.auto ? txt + ' · 🪄 prüfen' : txt;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    if (!(tool && m.type !== tool)) pill(txt, mx + 14, my, col, fs, true, placedM);
-    if (m === selMark){
-      const rad = Math.max(16, fs), cx = mx - rad - 10, cy = my;
-      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fillStyle = '#d0021b'; ctx.fill();
-      ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = `900 ${rad * 1.1}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('✕', cx, cy + 1); ctx.textAlign = 'start';
-      delBtn = { x: cx - rad, y: cy - rad, w: rad * 2, h: rad * 2 };
-    }
+    if (!(tool && !matchT(m, tool))) pill(txtA, mx + 14, my, col, fs, true, placedM);
   }
 }
 
 /* Infobox */
+let lastFsWhen = '';
 function updateInfobox(){
+  const T0 = currentTech(), bm0 = T0 ? bmGet(techPhase) : null;
+  $('fsPin').classList.toggle('on', bm0 != null && Math.abs(video.currentTime - bm0) < 0.6 / fps);
+  const vg = T0 && skeletonOn && poseLandmarker && !isPlaying() ? viewGuess() : null, vf = $('viewFix');   // falsche Ansicht: Warnung direkt im Video
+  if (vg && vg !== techView){ vf.dataset.v = vg; vf.textContent = vg === 'front' ? '⚠️ Von vorne gefilmt? → Vorne' : '⚠️ Von der Seite gefilmt? → Seite'; vf.classList.remove('hidden'); }
+  else vf.classList.add('hidden');
   infobox.classList.toggle('hidden', !skeletonOn || !poseLandmarker);
   if (!skeletonOn || !poseLandmarker) return;
   const a = analysis;
@@ -1408,8 +1566,12 @@ function updateInfobox(){
     `<div>${label}: <span class="v" style="color:${col}">${val == null ? '–' : Math.round(val) + '°'}</span></div>`;
   if (currentTech()){
     const tr = techResults(), T = currentTech();
-    const m = tr ? tr.res.filter(x => x.st !== 'na' && x.st !== 'unc') : [];
-    const ok = m.filter(x => x.st === 'ok').length;
+    const m = tr ? tr.res.filter(x => x.st !== 'na' && x.st !== 'unc').concat(tr.self.filter(x => x.st !== 'open')) : [];
+    const ok = m.filter(x => x.st === 'ok').length, P = T.phases[techPhase];
+    const fw = `<span class="w1">🎯 ${phaseLabel(T, techPhase)} ${esc(P.name)}${m.length ? ` · <b style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</b>` : ''} ${fsChkOn ? '▴' : '▾'}</span>` +
+               (P.when ? `<span class="w2">Anhalten bei: ${esc(P.when)}</span>` : '');
+    if (fw !== lastFsWhen){ $('fsWhenTxt').innerHTML = fw; lastFsWhen = fw; }
+    if (document.body.classList.contains('fs')){ infobox.classList.add('hidden'); return; }   // Großansicht: steht in der Phasenzeile
     infobox.innerHTML = `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${phaseLabel(T, techPhase)}: ${esc(T.phases[techPhase].name)}${m.length ? ` · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span>` : ''}</div>`;
     return;
   }
@@ -1425,12 +1587,24 @@ function marksNow(){ return marks.filter(m => m.type === 'ski' || Math.abs(m.t -
 function updateTouch(){ stage.style.touchAction = (view.s > 1.001 || tool || (video.videoWidth && marksNow().length)) ? 'none' : 'pan-y'; }
 function markChanged(){ dirty = true; lastTechHtml = ''; if (!isPlaying()) tipPending = true; saveWork(); }
 /* Arbeit merken: Lesezeichen und Linien je Video auf dem Gerät speichern (localStorage, max. 30 Videos) */
-let workKey = null, workRestored = false;
+let workKey = null, workRestored = false, workTech = null;
+/* Gespeichert werden nur Stöcke auf 📌 Phasen-Bildern und die Bodenlinie, wenn es Lesezeichen gibt */
+function bmTimes(){ return Object.values(bookmarks).flatMap(b => Object.values(b)); }
+function onBookmark(t){ return bmTimes().some(x => Math.abs(x - t) < 0.6 / fps); }
 function saveWork(){
   if (!workKey) return;
   try{
-    const data = { marks: marks.map(m => ({ type:m.type, a:m.a, b:m.b, t:m.t })), bookmarks, at: Date.now() };
-    const empty = !data.marks.length && !Object.values(bookmarks).some(b => Object.keys(b).length);
+    const hasBm = bmTimes().length > 0;
+    const keep = marks.filter(m => m.type === 'ski' ? hasBm : onBookmark(m.t));
+    const sc = {};   // Abhaken nur für Phasen mit 📌
+    for (const k in selfChk) for (const ph in selfChk[k])
+      if (bookmarks[k] && bookmarks[k][ph] != null && Object.keys(selfChk[k][ph]).length) (sc[k] || (sc[k] = {}))[ph] = selfChk[k][ph];
+    const ov = {};   // eigenes Urteil ✋ ebenfalls nur für Phasen mit 📌
+    for (const k in ovr) for (const ph in ovr[k])
+      if (bookmarks[k] && bookmarks[k][ph] != null && Object.keys(ovr[k][ph]).length) (ov[k] || (ov[k] = {}))[ph] = ovr[k][ph];
+    const data = { marks: keep.map(m => ({ type:m.type, side:m.side, a:m.a, b:m.b, t:m.t })), bookmarks, selfChk: sc, ovr: ov, at: Date.now(),
+                   tech: { mode: techMode, view: techView, side: techSide, phase: techPhase } };   // Technik je Video merken
+    const empty = !data.marks.length && !Object.values(bookmarks).some(b => Object.keys(b).length) && techMode === 'frei';
     let idx = JSON.parse(localStorage.getItem('ll-work-idx') || '[]').filter(k => k !== workKey);
     if (empty){ localStorage.removeItem(workKey); }
     else { localStorage.setItem(workKey, JSON.stringify(data)); idx.push(workKey); }
@@ -1443,34 +1617,262 @@ function loadWork(){
     const d = JSON.parse(localStorage.getItem(workKey) || 'null');
     if (!d) return false;
     marks = Array.isArray(d.marks) ? d.marks : [];
+    for (const m of marks) if (m.type === 'stock' && !m.side){   // ältere Daten ohne Seite: im selben Bild erst L, dann R
+      m.side = marks.some(o => o !== m && o.type === 'stock' && o.side === 'L' && Math.abs(o.t - m.t) < 0.02) ? 'R' : 'L';
+    }
     bookmarks = d.bookmarks && typeof d.bookmarks === 'object' ? d.bookmarks : {};
-    return marks.length > 0 || Object.values(bookmarks).some(b => Object.keys(b).length);
+    selfChk = d.selfChk && typeof d.selfChk === 'object' ? d.selfChk : {};
+    ovr = d.ovr && typeof d.ovr === 'object' ? d.ovr : {};
+    workTech = d.tech && (TECH[d.tech.mode] || d.tech.mode === 'frei') ? d.tech : null;
+    return !!workTech && workTech.mode !== 'frei' || marks.length > 0 || Object.values(bookmarks).some(b => Object.keys(b).length);
   }catch(e){ return false; }
 }
 function addMark(d){
-  if (marksNow().filter(m => m.type === d.type).length >= 2) return;   // max. 2 Stöcke bzw. 2 Ski – nichts überschreiben
+  if (d.type === 'stock') marks = marks.filter(m => !(m.type === 'stock' && m.side === d.side && Math.abs(m.t - video.currentTime) < 0.6 / fps));   // pro Seite ein Stock
+  else if (marksNow().filter(m => m.type === 'ski').length >= 2){ flashHint('⚠️ Max. 2 Bodenlinien – erst eine mit 🗑 löschen'); return; }
   marks.push(d); selMark = null; markChanged();
+  if (d.type === 'stock') saveNote(d.side);
 }
+function saveNote(side){
+  flashHint(onBookmark(video.currentTime) ? `🦯 Stock ${side} gespeichert` : `🦯 Stock ${side} eingezeichnet – nicht gespeichert, nur auf 📌 Phasen-Bildern`, 3500);
+}
+/* 🗑-Knöpfe unter den Werkzeugen */
+let lastDelRow = '';
+function renderDelRow(){
+  const now = skeletonOn && techView !== 'front' ? marksNow() : [], b = [];
+  if (now.some(m => m.type === 'stock' && m.side === 'L')) b.push('<button data-del="L">🗑 Stock L</button>');
+  if (now.some(m => m.type === 'stock' && m.side === 'R')) b.push('<button data-del="R">🗑 Stock R</button>');
+  if (skeletonOn && techView !== 'front' && marks.some(m => m.type === 'ski')) b.push('<button data-del="ski">🗑 Bodenlinie</button>');
+  const html = b.join('');
+  if (html !== lastDelRow){ $('delRow').innerHTML = html; $('delRow').classList.toggle('hidden', !html); lastDelRow = html; }
+}
+$('delRow').addEventListener('click', e => {
+  const k = e.target.closest('[data-del]'); if (!k) return;
+  const d = k.dataset.del, t = video.currentTime;
+  marks = marks.filter(m => d === 'ski' ? m.type !== 'ski' : !(m.type === 'stock' && m.side === d && Math.abs(m.t - t) < 0.6 / fps));
+  selMark = null; markChanged();
+});
 let hintTimer = null;
-function toolHint(){ return tool === 'stock' ? '🦯 Vom Griff zur Stockspitze ziehen' : '🎿 Entlang des Skis ziehen – gilt für das ganze Video'; }
-function flashHint(msg){
+function toolHint(){ return tool === 'ski' ? '⛰️ Entlang des Skis ziehen – Bodenlinie am Anstieg, gilt für das ganze Video'
+  : `🦯 Auf die Spitze von Stock ${toolSide(tool) === 'L' ? 'links' : 'rechts'} (aus Sicht des Läufers) tippen`; }
+/* Stockspitze antippen: Griff = Hand der gewählten Seite (Mitte Handgelenk–Zeigefinger).
+   Ein vorhandener Stock dieser Seite im selben Bild wird ersetzt (z. B. ein falscher Auto-Vorschlag). */
+function tapPole(tipN, side){
+  const a = analysis, W = video.videoWidth, H = video.videoHeight;
+  if (!a){ flashHint('🦯 Keine Person erkannt – Stock vom Griff zur Spitze ziehen'); return; }
+  const tip = { x: tipN.x * W, y: tipN.y * H };
+  const [wi, ii] = side === 'L' ? [15, 19] : [16, 20], wr = a.all[wi], ix = a.all[ii];
+  if (!wr.ok){ flashHint(`🦯 Hand ${side} nicht erkannt – Stock vom Griff zur Spitze ziehen`); return; }
+  const g = ix.ok ? { x: (wr.x + ix.x) / 2, y: (wr.y + ix.y) / 2 } : { x: wr.x, y: wr.y };
+  if (Math.hypot(tip.x - g.x, tip.y - g.y) < 0.05 * H){ flashHint('🦯 Zu nah an der Hand – bitte auf die Stockspitze tippen'); return; }
+  addMark({ type:'stock', side, a: { x: g.x / W, y: g.y / H }, b: { x: tipN.x, y: tipN.y }, t: video.currentTime });
+}
+function flashHint(msg, ms = 2500){
   const h = $('drawHint'); h.textContent = msg; h.classList.remove('hidden');
   clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => { h.textContent = toolHint(); h.classList.toggle('hidden', !tool); }, 2500);
+  hintTimer = setTimeout(() => { h.textContent = toolHint(); h.classList.toggle('hidden', !tool); }, ms);
 }
 function setTool(t){
   tool = tool === t ? null : t;
   if (tool) pause();
-  $('stockBtn').setAttribute('aria-pressed', String(tool === 'stock'));
-  $('skiBtn').setAttribute('aria-pressed', String(tool === 'ski'));
+  if (tool && !skeletonOn) $('skelBtn').click();   // Linien sind nur mit Skelett sichtbar
+  document.querySelectorAll('.tools [data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
   selMark = null; clearTimeout(hintTimer);
   $('drawHint').textContent = toolHint();
   $('drawHint').classList.toggle('hidden', !tool);
   dirty = true;
 }
-$('stockBtn').onclick = () => setTool('stock');
-$('skiBtn').onclick = () => setTool('ski');
-$('clearBtn').onclick = () => { const now = marksNow().filter(m => m.type === 'stock'); marks = marks.filter(m => !now.includes(m)); selMark = null; markChanged(); };
+document.querySelectorAll('.tools [data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+
+/* =========================================================
+   BETA: Auto-Vorschlag für Stöcke & Ski
+   Sucht im aktuellen Standbild ausgehend von Handgelenk bzw. Fuß nach dünnen geraden Linien.
+   Ergebnis = normale Linien (verschieben/löschen wie gewohnt), markiert mit „🪄 prüfen“.
+   ========================================================= */
+/* ===== Auto-Vorschlag Stock & Ski (reine Bildanalyse, läuft komplett auf dem Gerät) =====
+   G: Graustufen (Float32Array, w*h), Punkte in denselben Pixeln.
+   P = { Hb, dir, grips:[{x,y,side}], feet:[{heel,toe}], footY, wantPoles, wantSki, limbs:[[p,q]] } */
+function autoCore(G, w, h, P){
+  const Hb = P.Hb;
+  const I = (x, y) => { x = Math.round(x); y = Math.round(y); return (x < 0 || y < 0 || x >= w || y >= h) ? NaN : G[y * w + x]; };
+  const ds = [...new Set([Math.round(Hb * 0.005), Math.round(Hb * 0.01), Math.round(Hb * 0.018)].map(d => Math.max(2, d)))];
+  // Dünne Linie (Stock): heller oder dunkler als BEIDE Seiten
+  const ridge = (x, y, nx, ny) => {
+    const c = I(x, y); if (c !== c) return 0;
+    let best = 0;
+    for (const d of ds){
+      const a = I(x + nx * d, y + ny * d), b = I(x - nx * d, y - ny * d);
+      if (a !== a || b !== b) continue;
+      const r = Math.max(Math.min(a, b) - c, c - Math.max(a, b));
+      if (r > best) best = r;
+    }
+    return Math.min(best, 50);
+  };
+  // Ski: dünne Linie oder deutliche Kante (Skiunterseite / Spur)
+  const skiResp = (x, y, nx, ny) => {
+    let r = ridge(x, y, nx, ny);
+    const d = ds[0] + 1, a = I(x + nx * d, y + ny * d), b = I(x - nx * d, y - ny * d);
+    if (a === a && b === b) r = Math.max(r, Math.min(50, Math.abs(a - b) * 0.35));
+    return r;
+  };
+  const lineScore = (p, u, s0, s1, f) => {
+    const nx = -u.y, ny = u.x; let sum = 0, n = 0;
+    for (let s = s0; s <= s1; s += 1){ const x = p.x + u.x * s, y = p.y + u.y * s; if (x < 0 || y < 0 || x >= w || y >= h) break; sum += f(x, y, nx, ny); n++; }
+    return n > (s1 - s0) * 0.5 ? sum / n : 0;
+  };
+  // Ausdehnung entlang der Linie: solange die Antwort hält (Lücken bis gap erlaubt, z. B. Bein davor)
+  const extent = (p, u, s0, sMax, f, ref, gap) => {
+    const nx = -u.y, ny = u.x, win = Math.max(3, Math.round(Hb * 0.02)), buf = [];
+    let last = s0, acc = 0;
+    for (let s = s0; s <= sMax; s++){
+      const x = p.x + u.x * s, y = p.y + u.y * s;
+      if (x < 0 || y < 0 || x >= w || y >= h) break;
+      const v = f(x, y, nx, ny); buf.push(v); acc += v; if (buf.length > win) acc -= buf.shift();
+      if (acc / buf.length >= ref * 0.45) last = s;
+      else if (s - last > gap) break;
+    }
+    return last;
+  };
+  const median = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1] || 0; };
+  // Beine ausblenden: entlang Ober- und Unterschenkel liegen gerade Hosenkanten, die wie Stöcke aussehen
+  const limbs = P.limbs || [], lr = Hb * 0.045;
+  const nearLimb = (x, y) => limbs.some(([p, q]) => {
+    const vx = q.x - p.x, vy = q.y - p.y, l2 = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((x - p.x) * vx + (y - p.y) * vy) / l2));
+    return Math.hypot(p.x + t * vx - x, p.y + t * vy - y) < lr;
+  });
+  const poleResp = (x, y, nx, ny) => nearLimb(x, y) ? 0 : ridge(x, y, nx, ny);
+  const out = { poles: [], ski: null, notes: [] };
+
+  if (P.wantPoles) for (const g of P.grips){
+    const s0 = Hb * 0.07, s1 = Hb * 0.42, scores = [];
+    let best = -1, bt = 0;
+    for (let t = -105; t <= 105; t += 1){
+      const r = t * Math.PI / 180, v = lineScore(g, { x: Math.sin(r), y: Math.cos(r) }, s0, s1, poleResp);
+      scores.push(v); if (v > best){ best = v; bt = t; }
+    }
+    for (let t = bt - 1; t <= bt + 1; t += 0.25){
+      const r = t * Math.PI / 180, v = lineScore(g, { x: Math.sin(r), y: Math.cos(r) }, s0, s1, poleResp);
+      if (v > best){ best = v; bt = t; }
+    }
+    const base = median(scores);
+    if (best < 5 || best < base * 1.8 + 2){ out.notes.push(g.side); continue; }
+    const r = bt * Math.PI / 180, u = { x: Math.sin(r), y: Math.cos(r) };
+    let len = extent(g, u, s0, Hb * 1.1, poleResp, best, Hb * 0.08);
+    if (u.y > 0.05) len = Math.min(len, (P.footY + Hb * 0.06 - g.y) / u.y);   // nicht unter den Schnee
+    if (len < Hb * 0.3){ out.notes.push(g.side); continue; }
+    if (nearLimb(g.x + u.x * len, g.y + u.y * len)){ out.notes.push(g.side); continue; }   // Spitze im Bein = vermutlich Hosenkante
+    out.poles.push({ grip: { x: g.x, y: g.y }, tip: { x: g.x + u.x * len, y: g.y + u.y * len }, side: g.side, q: best / (base + 1) });
+  }
+
+  if (P.wantSki){
+    const feet = P.feet.filter(f => f.heel && f.toe);
+    feet.sort((a, b) => Math.max(b.heel.y, b.toe.y) - Math.max(a.heel.y, a.toe.y));   // Fuß am Boden = tiefster
+    const f = feet[0];
+    let u0, S;
+    if (f){
+      const fx = f.toe.x - f.heel.x, fy = f.toe.y - f.heel.y, fl = Math.hypot(fx, fy);
+      u0 = fl > Hb * 0.04 ? { x: fx / fl, y: fy / fl } : { x: P.dir, y: 0 };
+      if (u0.x * P.dir < 0){ u0 = { x: -u0.x, y: -u0.y }; }
+      S = { x: (f.heel.x + f.toe.x) / 2, y: Math.max(f.heel.y, f.toe.y) };
+    }
+    if (S){
+      const a0 = Math.atan2(u0.y, u0.x);
+      let best = -1, bu = u0, bo = 0;
+      const step = Math.max(1, Hb * 0.004);
+      for (let da = -20; da <= 20; da += 0.5){
+        const a = a0 + da * Math.PI / 180, u = { x: Math.cos(a), y: Math.sin(a) };
+        if (Math.abs(Math.atan2(u.y, Math.abs(u.x))) > 40 * Math.PI / 180) continue;
+        let n = { x: -u.y, y: u.x }; if (n.y < 0) n = { x: -n.x, y: -n.y };
+        for (let o = -Hb * 0.02; o <= Hb * 0.06; o += step){
+          const C = { x: S.x + n.x * o, y: S.y + n.y * o };
+          const v = (lineScore(C, u, Hb * 0.12, Hb * 0.5, skiResp) + lineScore(C, { x: -u.x, y: -u.y }, Hb * 0.12, Hb * 0.42, skiResp)) / 2;
+          if (v > best){ best = v; bu = u; bo = o; }
+        }
+      }
+      let n = { x: -bu.y, y: bu.x }; if (n.y < 0) n = { x: -n.x, y: -n.y };
+      const C = { x: S.x + n.x * bo, y: S.y + n.y * bo };
+      const fw = extent(C, bu, Hb * 0.1, Hb * 0.9, skiResp, best, Hb * 0.06);
+      const bw = extent(C, { x: -bu.x, y: -bu.y }, Hb * 0.1, Hb * 0.8, skiResp, best, Hb * 0.06);
+      if (best >= 4 && fw + bw >= Hb * 0.5){
+        out.ski = { a: { x: C.x - bu.x * bw, y: C.y - bu.y * bw }, b: { x: C.x + bu.x * fw, y: C.y + bu.y * fw }, est: false };
+      } else {   // Ersatz: Richtung aus dem Fuß (Ferse → Fußspitze)
+        out.ski = { a: { x: S.x - u0.x * Hb * 0.45, y: S.y - u0.y * Hb * 0.45 }, b: { x: S.x + u0.x * Hb * 0.55, y: S.y + u0.y * Hb * 0.55 }, est: true };
+      }
+    } else out.notes.push('ski');
+  }
+  return out;
+}
+
+let autoBusy = false;
+async function autoSuggest(){
+  if (autoBusy || !video.videoWidth) return;
+  autoBusy = true;
+  const btn = $('autoBtn'), old = btn.textContent;
+  btn.textContent = '⏳ Suche …'; btn.disabled = true;
+  try{
+    pause();
+    if (!skeletonOn) $('skelBtn').click();
+    await loadPose();
+    detect(); needDetect = false;
+    const a = analysis;
+    if (!a){ flashHint('🪄 Keine Person erkannt – anderes Bild wählen'); return; }
+    const W = video.videoWidth, H = video.videoHeight;
+    const pts = a.all.filter(p => p.ok);
+    if (pts.length < 8){ flashHint('🪄 Person zu schlecht sichtbar'); return; }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of pts){ x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+    const Hb = Math.max(40, (y1 - y0) * 1.08);
+    const rx = Math.max(0, Math.floor(x0 - Hb * 0.95)), ry = Math.max(0, Math.floor(y0 - Hb * 0.15));
+    const rw = Math.min(W, Math.ceil(x1 + Hb * 0.95)) - rx, rh = Math.min(H, Math.ceil(y1 + Hb * 0.22)) - ry;
+    const sc = Math.min(1, Math.sqrt(1.6e6 / (rw * rh)));
+    const cw = Math.max(1, Math.round(rw * sc)), ch = Math.max(1, Math.round(rh * sc));
+    const oc = document.createElement('canvas'); oc.width = cw; oc.height = ch;
+    const c2 = oc.getContext('2d', { willReadFrequently: true });
+    c2.drawImage(video, rx, ry, rw, rh, 0, 0, cw, ch);
+    let px;
+    try{ px = c2.getImageData(0, 0, cw, ch).data; }
+    catch(e){ flashHint('🪄 Bild konnte nicht gelesen werden'); return; }
+    const G = new Float32Array(cw * ch);
+    for (let i = 0, j = 0; i < G.length; i++, j += 4) G[i] = 0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2];
+    const to = p => ({ x: (p.x - rx) * sc, y: (p.y - ry) * sc });
+    const back = p => ({ x: Math.max(0, Math.min(1, (p.x / sc + rx) / W)), y: Math.max(0, Math.min(1, (p.y / sc + ry) / H)) });
+    // Griff = zwischen Handgelenk und Zeigefinger
+    const grips = [];
+    for (const [wi, ii, side] of [[15, 19, 'L'], [16, 20, 'R']]){
+      const wr = a.all[wi], ix = a.all[ii];
+      if (!wr.ok) continue;
+      const g = ix.ok ? { x: (wr.x + ix.x) / 2, y: (wr.y + ix.y) / 2 } : wr;
+      grips.push({ ...to(g), side });
+    }
+    const feet = [a.L, a.R].filter(s => s.heel.ok && s.toe.ok).map(s => ({ heel: to(s.heel), toe: to(s.toe) }));
+    const fy = [a.L.heel, a.L.toe, a.R.heel, a.R.toe, a.L.ank, a.R.ank].filter(p => p.ok).map(p => to(p).y);
+    const now = marksNow();
+    const haveSide = sd => now.some(m => m.type === 'stock' && m.side === sd), haveSki = now.some(m => m.type === 'ski');
+    const wantGrips = grips.filter(g => !haveSide(g.side)), havePoles = grips.length - wantGrips.length;
+    const wantSki = !haveSki && techView !== 'front';
+    if (!wantGrips.length && !wantSki){ flashHint('🪄 Stöcke' + (techView === 'front' ? '' : ' und Bodenlinie') + ' sind schon eingezeichnet'); return; }
+    const limbs = [];
+    for (const s of [a.L, a.R]){ if (s.hip.ok && s.knee.ok) limbs.push([to(s.hip), to(s.knee)]); if (s.knee.ok && s.ank.ok) limbs.push([to(s.knee), to(s.ank)]); }
+    const res = autoCore(G, cw, ch, { Hb: Hb * sc, dir: a.dir, grips: wantGrips, feet, limbs,
+      footY: fy.length ? Math.max(...fy) : ch, wantPoles: wantGrips.length > 0, wantSki });
+    const t = video.currentTime, added = [];
+    for (const p of res.poles.slice(0, 2)) { marks.push({ type:'stock', side: p.side, a: back(p.grip), b: back(p.tip), t, auto:true }); added.push('Stock ' + p.side); }
+    if (res.ski){ marks.push({ type:'ski', a: back(res.ski.a), b: back(res.ski.b), t, auto:true }); added.push(res.ski.est ? 'Bodenlinie (aus Fußstellung geschätzt)' : 'Bodenlinie'); }
+    selMark = null; markChanged();
+    const miss = res.notes.filter(n => n !== 'ski').map(n => 'Stock ' + n);
+    let msg = added.length ? `🪄 Vorgeschlagen: ${added.join(', ')} – bitte prüfen. Falsch? 🦯 Stock L/R wählen und auf die Spitze tippen` : '🪄 Nichts sicher erkannt – 🦯 Stock L/R wählen und auf die Spitze tippen';
+    if (havePoles) msg += ' (vorhandene Stöcke bleiben)';
+    if (added.length && !onBookmark(t)) msg += ' · nur auf 📌 Phasen-Bildern gespeichert';
+    if (miss.length && added.length) msg += ` · nicht sicher: ${miss.join(', ')}`;
+    flashHint(msg, 6000);
+  }catch(e){
+    console.error(e); flashHint('🪄 Auto-Vorschlag fehlgeschlagen');
+  }finally{
+    autoBusy = false; btn.textContent = old; btn.disabled = false; dirty = true;
+  }
+}
+$('autoBtn').onclick = autoSuggest;
 
 /* =========================================================
    Standbild speichern: sichtbarer Bildausschnitt + Skelett/Winkel/Linien + Checkliste als JPG.
@@ -1489,8 +1891,8 @@ function saveSnapshot(){
   if (!video.videoWidth || video.readyState < 2) return;
   pause();
   selMark = null; delBtn = null;
-  const cw = stage.clientWidth, ch = stage.clientHeight, r = contentRect();
-  const x0 = Math.max(0, r.x), y0 = Math.max(0, r.y), x1 = Math.min(cw, r.x + r.w), y1 = Math.min(ch, r.y + r.h);
+  const cw = stage.clientWidth, ch = stage.clientHeight, r = contentRect(), A = area();
+  const x0 = Math.max(A.x, r.x), y0 = Math.max(A.y, r.y), x1 = Math.min(A.x + A.w, r.x + r.w), y1 = Math.min(A.y + A.h, r.y + r.h);
   if (x1 - x0 < 10 || y1 - y0 < 10) return;
   const srcW = (x1 - x0) / r.w * video.videoWidth;
   const S = Math.max(2, Math.min(4, srcW / (x1 - x0)));          // Auflösung: möglichst nah an der Videoauflösung
@@ -1507,22 +1909,24 @@ function saveSnapshot(){
   const sub = `Zeit ${fmt(video.currentTime)} · ${new Date().toLocaleDateString('de-DE')}`;
 
   // Inhalt der Tafel unter dem Bild
-  const tr = T ? techResults() : null, rows = T ? (tr ? tr.res : []) : basisResults();
-  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?', info:'•' };
-  const col = { ok:'#39ff14', near:'#ffe600', bad:'#ff9f1a', na:'#b8c2cc', unc:'#b8c2cc', info:AXIS };
+  const tr = T ? techResults() : null, rows = T ? (tr ? tr.res.concat(tr.self) : []) : basisResults();
+  const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?', info:'•', open:'○' };
+  const col = { ok:'#39ff14', near:'#ffe600', bad:'#ff9f1a', na:'#b8c2cc', unc:'#b8c2cc', info:AXIS, open:'#b8c2cc' };
   if (T && skeletonOn && poseLandmarker) updateTrainer();
   const tip = T ? $('tip').textContent : '';
   c.font = font(700);   // etwas breiter messen als gezeichnet: iOS-Schrift läuft sonst über den Rand
   const titleLines = wrapText(c, title, (W - 2 * pad) * 0.92);
-  const rowLines = rows.map((x, i) => wrapText(c, `${i + 1}. ${x.label}`, (W * 0.6 - pad - fs * 1.4) * 0.92));
+  const rowLines = rows.map((x, i) => wrapText(c, x.self ? x.label : `${i + 1}. ${x.label}`, (W * 0.6 - pad - fs * 1.4) * 0.92));
   const tipLines = tip ? wrapText(c, '🧑‍🏫 ' + tip, (W - 2 * pad) * 0.9) : [];
   const lh = fs * 1.35, headH = pad * 2 + lh * (titleLines.length + 1);
   const panelH = rows.length || tipLines.length
     ? pad * 2 + rowLines.reduce((s, l) => s + l.length * lh, 0) + (tipLines.length ? pad + tipLines.length * lh : 0) + lh
     : pad + lh;
-  out.width = W; out.height = Math.round(headH + H + panelH);
+  const OH = Math.round(headH + H + panelH), OW = Math.max(W, Math.ceil(OH / 1.9)), ox = Math.round((OW - W) / 2);   // nicht höher als ca. 1 : 1,9 – sonst schneiden Fotos/Teilen oben und unten ab
+  out.width = OW; out.height = OH;
 
   c.fillStyle = '#0a0e13'; c.fillRect(0, 0, out.width, out.height);
+  c.translate(ox, 0);
   c.textBaseline = 'top';
   c.fillStyle = '#ffffff'; c.font = font(800); titleLines.forEach((l, k) => c.fillText(l, pad, pad + k * lh, W - 2 * pad));
   c.fillStyle = '#c3ccd6'; c.font = font(600); c.fillText(sub, pad, pad + titleLines.length * lh, W - 2 * pad);
@@ -1570,7 +1974,6 @@ function saveSnapshot(){
   }
   flashHint('📷 Standbild erstellt – „Bild sichern“ legt es in Fotos ab');
 }
-$('snapBtn').onclick = saveSnapshot;
 $('fsSnap').onclick = saveSnapshot;
 $('snapTop').onclick = saveSnapshot;
 
@@ -1597,8 +2000,10 @@ syncAxisButtons();
 /* Skelett an/aus */
 $('skelBtn').onclick = () => {
   skeletonOn = !skeletonOn;
+  if (!skeletonOn && tool) setTool(tool);   // Werkzeug aus
   $('skelBtn').setAttribute('aria-pressed', skeletonOn);
-  aiChip.classList.toggle('hidden', !skeletonOn);
+  lastTechHtml = ''; lastFsChk = '';
+  aiChip.classList.toggle('hidden', !skeletonOn || aiChip.classList.contains('ok'));
   if (skeletonOn){ loadPose().catch(()=>{}); needDetect = true; }
   dirty = true;
   if (!isPlaying()) tipPending = true;
@@ -1963,7 +2368,7 @@ function polesNow(){
   const W = video.videoWidth, H = video.videoHeight;
   return marksNow().filter(m => m.type === 'stock').map(m => {
     const p = { x:m.a.x * W, y:m.a.y * H }, q = { x:m.b.x * W, y:m.b.y * H };
-    return p.y > q.y ? { tip:p, grip:q } : { tip:q, grip:p };
+    return p.y > q.y ? { tip:p, grip:q, side:m.side } : { tip:q, grip:p, side:m.side };
   });
 }
 
@@ -1996,7 +2401,7 @@ function measure(a, spec){
   else if (type === 'us'){
     const leg = legOf(a, role);
     const u = groundU(a);
-    label = `Unterschenkelwinkel ${ROLE_NAME[role]}`; short = 'Untersch.'; refTxt = u.ski ? ' (zum Ski)' : ' (zur Waagerechten)';
+    label = `Unterschenkelwinkel ${ROLE_NAME[role]}`; short = 'Untersch.'; refTxt = u.ski ? ' (zur Bodenlinie)' : ' (zur Waagerechten)';
     if (leg && okAll(leg.ank, leg.knee) && leg.ank.y > leg.knee.y){
       const vx = leg.knee.x - leg.ank.x, vy = leg.knee.y - leg.ank.y, len = Math.hypot(vx, vy) || 1;
       val = deg(Math.acos(Math.max(-1, Math.min(1, (vx * u.x + vy * u.y) / len))));
@@ -2174,11 +2579,13 @@ function measure(a, spec){
     }
   }
   else if (type === 'stw' || type === 'stpar'){
-    const poles = polesNow(), u = groundU(a);
+    let poles = polesNow(); const u = groundU(a);
+    const TT = currentTech();
+    if (TT && TT.twoSided){ const own = poles.filter(q => q.side === sideNow()); if (own.length) poles = own; }   // Diagonal: Stock des Abdruckarms
     short = 'Stock';
     if (type === 'stw'){
       label = 'Stockwinkel';
-      refTxt = poles.length ? (u.ski ? ' (zum Ski)' : ' (zum Boden)') : ' – 🦯 Stock einzeichnen';
+      refTxt = poles.length ? (u.ski ? ' (zur Bodenlinie)' : ' (zum Boden)') : ' – 🦯 Stock einzeichnen';
       if (poles.length){
         const ga = lineAng({ x:0, y:0 }, u);
         val = poles.reduce((s, q) => s + lineDiff(lineAng(q.tip, q.grip), ga), 0) / poles.length;
@@ -2228,7 +2635,7 @@ function measure(a, spec){
 function evaluate(a, spec){
   USED = [];
   const r = measure(a, spec);
-  const obl = techView === 'front' && a.yaw != null && a.yaw > CFG.SCHRAEG && /^f(kopf|ksp|bein|seit|ell)$/.test(spec[0].split(':')[0]);
+  const obl = techView === 'front' && a.yaw != null && a.yaw > CFG.SCHRAEG && /^f(kopf|ksp|bein)$/.test(spec[0].split(':')[0]);
   const unc = obl || USED.some(p => p && p.v != null && p.v < CFG.UNSICHER);
   USED = null;
   if (spec[2]) r.label = spec[2];
@@ -2281,12 +2688,53 @@ function techResults(){
   const T = currentTech();
   if (!T || !analysis) return null;
   const P = T.phases[Math.min(techPhase, T.phases.length - 1)];
-  const checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks.concat(P.stock || []);
-  return { T, P, checks, res: checks.map(c => evaluate(analysis, c)) };
+  const checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks;
+  const ov = (ovr[bmKey()] || {})[techPhase] || {};
+  const res = checks.map(c => {
+    const r = evaluate(analysis, c), o = ov[ovrKey(c)];
+    if (o === 'ok' || o === 'bad'){ r.st = o; r.man = true; r.ist = '✋ ' + r.ist.replace(' ?', ''); }   // eigenes Urteil, Messwert bleibt
+    return r;
+  });
+  return { T, P, checks, res, self: selfRows(P) };
+}
+const ovrKey = c => c[0] + '|' + (c[1] || '');
+function setOvr(i, v){
+  const T = currentTech(); if (!T) return;
+  const P = T.phases[Math.min(techPhase, T.phases.length - 1)], checks = techView === 'front' && P.fchecks ? P.fchecks : P.checks;
+  if (!checks[i]) return;
+  const k = bmKey(), b = ovr[k] || (ovr[k] = {}), o = b[techPhase] || (b[techPhase] = {}), key = ovrKey(checks[i]);
+  if (v === 'auto') delete o[key]; else o[key] = v;
+  lastTechHtml = ''; lastFsChk = ''; tipPending = !isPlaying(); dirty = true; saveWork();
+  if (v !== 'auto' && bmGet(techPhase) == null) flashHint('✋ Urteil gesetzt – gespeichert wird es erst mit 📌 Phase merken', 3500);
+}
+function ovrHtml(r, i){
+  const cur = r.man ? r.st : 'auto';
+  return `<div class="ovr">${[['ok', '✓ gut'], ['bad', '✗ nicht gut'], ['auto', '↺ automatisch']].map(([v, t]) =>
+    `<button data-ovr="${v}" data-oi="${i}" aria-pressed="${cur === v}">${t}</button>`).join('')}</div>`;
+}
+/* „Selbst im Video prüfen“: antippen = ✓ / ✗ / leer; gespeichert je Phase, wenn die Phase ein 📌 hat */
+function selfList(P){ return techView === 'front' && P.fself ? P.fself : P.self; }
+function selfObj(create){
+  const k = bmKey();
+  if (!selfChk[k]){ if (!create) return {}; selfChk[k] = {}; }
+  const b = selfChk[k];
+  if (!b[techPhase]){ if (!create) return {}; b[techPhase] = {}; }
+  return b[techPhase];
+}
+function selfRows(P){
+  const sc = selfObj(false);
+  return selfList(P).map(x => ({ label:x, self:true, target:{ txt:'selbst' },
+    st: sc[x] === 'ok' ? 'ok' : sc[x] === 'bad' ? 'bad' : 'open', ist: sc[x] === 'ok' ? 'ja' : sc[x] === 'bad' ? 'nein' : '–' }));
+}
+function toggleSelf(x){
+  if (x == null) return;
+  const o = selfObj(true);
+  if (o[x] === 'ok') o[x] = 'bad'; else if (o[x] === 'bad') delete o[x]; else o[x] = 'ok';
+  lastTechHtml = ''; lastFsChk = ''; tipPending = !isPlaying(); dirty = true; saveWork();
 }
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let lastTechHtml = '';
+let lastTechHtml = '', infoOpen = false;
 /* Ansicht schätzen: von vorne sind Schultern/Hüften breit, von der Seite fast übereinander (Breite relativ zur Rumpflänge) */
 function viewGuess(){
   const a = analysis; if (!a) return null;
@@ -2309,28 +2757,30 @@ function renderTechCard(){
   else rows = '<div class="chk">' + tr.res.map((r, i) => {
       const sel = i === focusIdx ? ' sel' : '';
       return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st]}</span><span data-i="${i}" class="${sel}">${i + 1}. ${esc(r.label)}</span>` +
-             `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>`;
+             `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>` + (sel ? ovrHtml(r, i) : '');
     }).join('') + '</div>';
-  const selfL = techView === 'front' && P.fself ? P.fself : P.self;
-  const self = selfL.length ? `<div class="label" style="margin-top:12px">Selbst im Video prüfen</div><ul class="selfchk">${selfL.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const selfL = selfList(P), sc = selfObj(false), SI = { ok:'✓', bad:'✗' };
+  const self = selfL.length ? `<div class="label" style="margin-top:12px">Selbst prüfen – antippen ✓ / ✗</div><div class="selfl">${selfL.map((x, i) =>
+      `<div class="selfrow" data-self="${i}"><span class="st-${sc[x] || 'open'}">${SI[sc[x]] || '○'}</span><span>${esc(x)}</span></div>`).join('')}</div>` +
+    (Object.keys(sc).length && bmGet(techPhase) == null ? '<p class="technote" style="color:var(--warn)">Abgehakt, aber nicht gespeichert – erst 📌 Phase merken.</p>' : '') : '';
   const slope = techView === 'side' && ['dsAn','s11an','s21berg'].includes(techMode) && !marksNow().some(m => m.type === 'ski')
-    ? '<p class="technote" style="color:var(--warn);font-weight:800">⚠️ Kein Ski eingezeichnet – Winkel zum Boden beziehen sich auf die Waagerechte. Für genaue Werte am Hang 🎿 Ski einzeichnen.</p>' : '';
+    ? '<p class="technote" style="color:var(--warn);font-weight:800">⚠️ Keine Bodenlinie – Winkel zum Boden beziehen sich auf die Waagerechte. Für genaue Werte am Anstieg ⛰️ Bodenlinie einzeichnen.</p>' : '';
   const bm = bmGet(techPhase), n = phaseLabel(T, techPhase);
   const bmHtml = !video.videoWidth ? '' : bm == null
     ? `<div class="bmrow"><button class="small" data-bm="set">📌 Dieses Bild als Phase ${n} merken</button></div>`
-    : `<div class="bmrow"><button class="small" data-bm="set">📌 Phase ${n} neu auf dieses Bild setzen</button><button class="small" data-bm="del" aria-label="Lesezeichen löschen">✕</button></div>` +
+    : `<div class="bmrow"><button class="small" data-bm="set" aria-label="Phase ${n} neu auf dieses Bild setzen">📌 Neu setzen</button><button class="small" data-bm="del" aria-label="Lesezeichen löschen">✕</button></div>` +
       (Math.abs(video.currentTime - bm) > 0.6 / fps ? `<button class="small bmgo" data-bm="go">⚠️ Bild ≠ Lesezeichen Phase ${n} – zurückspringen ↩</button>` : '');
   const vg = viewGuess();
   const viewWarn = vg && vg !== techView
     ? `<div class="viewwarn">⚠️ Sieht nach ${vg === 'front' ? 'Frontalaufnahme (von vorne/hinten)' : 'Seitenaufnahme'} aus – die Werte passen dann nicht.<button class="small" data-view-fix="${vg}">Auf „${vg === 'front' ? 'Vorne (frontal)' : 'Seite'}“ umstellen</button></div>` : '';
-  const obliq = techView === 'front' && analysis && analysis.yaw != null && analysis.yaw > CFG.SCHRAEG
-    ? `<div class="viewwarn">⚠️ Aufnahme etwas schräg (ca. ${Math.round(analysis.yaw)}°) – Lote und Beinachsen sind unsicher (?). Besser ein Bild wählen, auf dem das Kind mittig auf die Kamera zuläuft.</div>` : '';
+  const obliq = techView === 'front' && skeletonOn && poseLandmarker && analysis && analysis.yaw != null && analysis.yaw > CFG.SCHRAEG
+    ? `<p class="technote">↗️ Aufnahme etwas schräg (ca. ${Math.round(analysis.yaw)}°) – Lote und Beinachsen nur mit Vorsicht (?).</p>` : '';
   const grenzNote = grenzChanged() ? '<p class="technote" style="color:var(--warn);font-weight:800">⚙️ Angepasste Grenzwerte aktiv – Bewertung weicht vom Standard ab.</p>' : '';
   const uncNote = tr && tr.res.some(r => r.unc) ? '<p class="technote">? = Punkt schlecht sichtbar (z. B. vom Stock verdeckt) oder Aufnahme schräg – Wert nur mit Vorsicht verwenden, zählt nicht als Fehler.</p>' : '';
-  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Vorne (frontal)' : 'Seite'} · Phase ${phaseLabel(T, techPhase)}: ${esc(P.name)}</h3>${viewWarn}${obliq}${bmHtml}${rows}${uncNote}${grenzNote}${self}${slope}
-    <p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
+  const html = `${viewWarn}${bmHtml}${rows}${obliq}${uncNote}${grenzNote}${self}${slope}
+    <details class="techinfo"${infoOpen ? ' open' : ''}><summary>ℹ️ So wird gemessen</summary><p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
       ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < ' + CFG.F_ACHSE + '°, Seitneigung < ' + CFG.F_SEIT + '°, Beinachse < ' + CFG.F_BEIN + '°, Lot max. ' + Math.round(CFG.F_LOT * 100) + ' % Schulterbreite, Hände ' + Math.round(CFG.F_HAND_MIN * 100) + '–' + Math.round(CFG.F_HAND_MAX * 100) + ' % Schulterbreite) sind Richtwerte.'
-      : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p>`;
+      : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p></details>`;
   if (html !== lastTechHtml){ $('techCard').innerHTML = html; lastTechHtml = html; }
 }
 
@@ -2344,6 +2794,9 @@ function syncTechUI(){
   $('techPick').classList.toggle('hidden', !techPickOpen);
   document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
   $('axisBox').classList.toggle('hidden', techMode !== 'frei');
+  $('toolsBox').classList.toggle('hidden', techView === 'front');   // Stöcke & Bodenlinie nur in der Seitenansicht
+  if (techView === 'front' && tool) setTool(tool);
+  if (document.body.classList.contains('fs')) setTimeout(resizeCanvas, 0);   // Zeile „Anhalten bei“ ändert die Höhe der Zeitleiste
   dirty = true;
   if (!T){ $('fsWhen').classList.add('hidden'); return; }
   if (techPhase >= T.phases.length) techPhase = 0;
@@ -2351,18 +2804,19 @@ function syncTechUI(){
   if (T.side) $('sideLabel').textContent = T.side;
   document.querySelectorAll('#sideRow [data-side]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.side === techSide)));
   document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
-  const GRP = { L:'Linker Arm vorne', R:'Rechter Arm vorne' };
-  $('phaseRow').innerHTML = T.phases.map((p, i) =>
-    (p.sd && (i === 0 || T.phases[i - 1].sd !== p.sd) ? `<div class="label" style="grid-column:1 / -1;margin-top:${i ? 8 : 0}px">${GRP[p.sd]}</div>` : '') +
-    `<button data-phase="${i}" aria-pressed="${i === techPhase}">${bmGet(i) != null ? '📌 ' : ''}${phaseLabel(T, i)} · ${esc(p.name)}</button>`).join('');
+  const GRP = { L:'Linker Arm', R:'Rechter Arm' }, groups = [];   // kompakte Knopfzeilen: je Arm eine Zeile (Diagonal), sonst eine Zeile
+  T.phases.forEach((p, i) => { const g = p.sd || ''; if (!groups.length || groups[groups.length - 1].g !== g) groups.push({ g, items:[] }); groups[groups.length - 1].items.push(i); });
+  $('phaseRow').innerHTML = groups.map(gr => `<div class="prow">${gr.g ? `<span class="plab">${GRP[gr.g]}</span>` : ''}` +
+    gr.items.map(i => `<button data-phase="${i}" aria-pressed="${i === techPhase}" aria-label="Phase ${phaseLabel(T, i)} ${esc(T.phases[i].name)}">${phaseLabel(T, i)}${bmGet(i) != null ? '<span class="pin">📌</span>' : ''}</button>`).join('') + '</div>').join('');
   const Pw = T.phases[techPhase];
-  $('phaseWhen').innerHTML = Pw && Pw.when ? `🎯 Anhalten bei: <b>${esc(Pw.when)}</b><span>Kurz davor pausieren, dann mit ⏮ −1 / +1 ⏭ Bild für Bild genau zu diesem Moment.</span>` : '';
-  $('fsWhen').textContent = Pw && Pw.when ? `🎯 ${phaseLabel(T, techPhase)} ${Pw.name}: ${Pw.when}` : '';
-  $('fsWhen').classList.toggle('hidden', !(Pw && Pw.when));
+  $('phaseWhen').innerHTML = `🎯 <b>${phaseLabel(T, techPhase)} ${esc(Pw.name)}</b>${Pw.when ? ` – Anhalten bei: <b>${esc(Pw.when)}</b>` : ''}<span>Kurz davor pausieren, dann mit ⏮ −1 / +1 ⏭ Bild für Bild genau zu diesem Moment.</span>`;
+  $('fsWhen').classList.remove('hidden');
+  lastFsWhen = '';
   lastTechHtml = '';
   renderTechCard();
 }
 function saveTech(){
+  saveWork();
   try{ localStorage.setItem('ll-tech', techMode); localStorage.setItem('ll-side', techSide); localStorage.setItem('ll-phase', String(techPhase)); localStorage.setItem('ll-view', techView); }catch(e){}
 }
 document.querySelectorAll('.techrow [data-tech]').forEach(b => b.addEventListener('click', () => {
@@ -2372,15 +2826,18 @@ document.querySelectorAll('#sideRow [data-side]').forEach(b => b.addEventListene
   techSide = b.dataset.side; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
 document.querySelectorAll('#viewRow [data-view]').forEach(b => b.addEventListener('click', () => {
+  autoView = false;
   techView = b.dataset.view; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
 $('techToggle').onclick = () => { techPickOpen = !techPickOpen; syncTechUI(); };
 function bmKey(){ return techMode + '|' + techView; }
 function bmGet(i){ const b = bookmarks[bmKey()]; return b && b[i] != null ? b[i] : null; }
 function seekTo(t){ pause(); video.currentTime = t; emuTime = t; }
+$('techCard').addEventListener('toggle', e => { if (e.target.classList.contains('techinfo')){ infoOpen = e.target.open; lastTechHtml = ''; } }, true);
 $('techCard').addEventListener('click', e => {
   const vf = e.target.closest('[data-view-fix]');
   if (vf){ techView = vf.dataset.viewFix; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; return; }
+  const ob = e.target.closest('[data-ovr]'); if (ob){ setOvr(+ob.dataset.oi, ob.dataset.ovr); return; }
   const bb = e.target.closest('[data-bm]');
   if (bb){
     const T = currentTech(); if (!T || !video.videoWidth) return;
@@ -2394,6 +2851,8 @@ $('techCard').addEventListener('click', e => {
     saveWork(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
     return;
   }
+  const sr = e.target.closest('[data-self]');
+  if (sr){ const T = currentTech(); if (T) toggleSelf(selfList(T.phases[Math.min(techPhase, T.phases.length - 1)])[+sr.dataset.self]); return; }
   const c = e.target.closest('[data-i]'); if (!c) return;
   const i = +c.dataset.i;
   focusIdx = focusIdx === i ? null : i;
@@ -2508,10 +2967,16 @@ function updateTrainer(){
       setTrainer('warn', `Person nicht gut erkannt – ${techView === 'front' ? 'genau von vorne oder hinten' : 'von der Seite'} filmen, ganzer Körper von Kopf bis Ski im Bild.`, '', all, src);
       return;
     }
-    const measured = tr.res.filter(r => r.st !== 'na' && r.st !== 'unc');
+    const sdone = tr.self.filter(x => x.st !== 'open');
+    const measured = tr.res.filter(r => r.st !== 'na' && r.st !== 'unc').concat(sdone);
     const good = measured.filter(r => r.st === 'ok').length;
     const bad = tr.res.find(r => r.st === 'bad') || tr.res.find(r => r.st === 'near');
-    const info = `Phase ${phaseLabel(tr.T, techPhase)} (${tr.P.name}): ${good} von ${measured.length} Messpunkten im Soll`;
+    const info = `Phase ${phaseLabel(tr.T, techPhase)} (${tr.P.name}): ${good} von ${measured.length} Punkten im Soll`;
+    const sbad = sdone.find(x => x.st === 'bad');
+    if (!bad && sbad){
+      setTrainer('warn', ph && ph.list.length ? ph.list[0][0] : sbad.label, `Selbst geprüft ✗: ${sbad.label} · ${info}`, all.slice(1), src);
+      return;
+    }
     if (!bad){
       setTrainer('good', ph && ph.list.length ? ph.list[0][0] : 'Alle messbaren Punkte im Soll.', info + ' ✓', all.slice(1), src);
       return;
