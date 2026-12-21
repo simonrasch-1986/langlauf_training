@@ -358,7 +358,7 @@
               <button data-side="R">Rechts</button>
             </div>
           </div>
-          <div class="label">Phase – Video auf das passende Bild stellen</div>
+          <div class="label">Phase</div>
           <div class="phases" id="phaseRow"></div>
           <div id="phaseWhen" class="phasewhen"></div>
           <div id="techCard" class="card techcard"></div>
@@ -387,7 +387,6 @@
           </div>
           <details class="techinfo"><summary>ℹ️ So wird gemessen</summary><p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: 🦯 Stock L bzw. R wählen und auf die Stockspitze tippen (L/R aus Sicht des Läufers). Am Anstieg ⛰️ Bodenlinie entlang des Skis ziehen – dann beziehen sich Unterschenkel- und Stockwinkel auf den Boden statt auf die Waagerechte. Stöcke gelten nur für ihr Bild, die Bodenlinie für das ganze Video. Gespeichert werden Stöcke nur auf 📌 Phasen-Bildern. Löschen mit den 🗑-Knöpfen unter den Werkzeugen. Weiß gestrichelt = Bezugslinie (Waagerechte bzw. Senkrechte).</p></details>
         </div>
-        <button id="snapBtn" class="primary snapbtn">📷 Standbild speichern</button>
 
         <div id="trainer" class="card trainer">
           <h2>🧑‍🏫 Trainer-Hinweis</h2>
@@ -1975,7 +1974,6 @@ function saveSnapshot(){
   }
   flashHint('📷 Standbild erstellt – „Bild sichern“ legt es in Fotos ab');
 }
-$('snapBtn').onclick = saveSnapshot;
 $('fsSnap').onclick = saveSnapshot;
 $('snapTop').onclick = saveSnapshot;
 
@@ -2770,7 +2768,7 @@ function renderTechCard(){
   const bm = bmGet(techPhase), n = phaseLabel(T, techPhase);
   const bmHtml = !video.videoWidth ? '' : bm == null
     ? `<div class="bmrow"><button class="small" data-bm="set">📌 Dieses Bild als Phase ${n} merken</button></div>`
-    : `<div class="bmrow"><button class="small" data-bm="set">📌 Phase ${n} neu auf dieses Bild setzen</button><button class="small" data-bm="del" aria-label="Lesezeichen löschen">✕</button></div>` +
+    : `<div class="bmrow"><button class="small" data-bm="set" aria-label="Phase ${n} neu auf dieses Bild setzen">📌 Neu setzen</button><button class="small" data-bm="del" aria-label="Lesezeichen löschen">✕</button></div>` +
       (Math.abs(video.currentTime - bm) > 0.6 / fps ? `<button class="small bmgo" data-bm="go">⚠️ Bild ≠ Lesezeichen Phase ${n} – zurückspringen ↩</button>` : '');
   const vg = viewGuess();
   const viewWarn = vg && vg !== techView
@@ -2779,7 +2777,7 @@ function renderTechCard(){
     ? `<p class="technote">↗️ Aufnahme etwas schräg (ca. ${Math.round(analysis.yaw)}°) – Lote und Beinachsen nur mit Vorsicht (?).</p>` : '';
   const grenzNote = grenzChanged() ? '<p class="technote" style="color:var(--warn);font-weight:800">⚙️ Angepasste Grenzwerte aktiv – Bewertung weicht vom Standard ab.</p>' : '';
   const uncNote = tr && tr.res.some(r => r.unc) ? '<p class="technote">? = Punkt schlecht sichtbar (z. B. vom Stock verdeckt) oder Aufnahme schräg – Wert nur mit Vorsicht verwenden, zählt nicht als Fehler.</p>' : '';
-  const html = `<h3>${phaseLabel(T, techPhase)} ${esc(P.name)} · ${techView === 'front' ? 'Vorne' : 'Seite'}</h3>${viewWarn}${bmHtml}${rows}${obliq}${uncNote}${grenzNote}${self}${slope}
+  const html = `${viewWarn}${bmHtml}${rows}${obliq}${uncNote}${grenzNote}${self}${slope}
     <details class="techinfo"${infoOpen ? ' open' : ''}><summary>ℹ️ So wird gemessen</summary><p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
       ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < ' + CFG.F_ACHSE + '°, Seitneigung < ' + CFG.F_SEIT + '°, Beinachse < ' + CFG.F_BEIN + '°, Lot max. ' + Math.round(CFG.F_LOT * 100) + ' % Schulterbreite, Hände ' + Math.round(CFG.F_HAND_MIN * 100) + '–' + Math.round(CFG.F_HAND_MAX * 100) + ' % Schulterbreite) sind Richtwerte.'
       : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p></details>`;
