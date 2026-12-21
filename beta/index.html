@@ -69,7 +69,8 @@
     font-weight:800;padding:6px 12px;border-radius:14px;font-size:.88rem;pointer-events:none;max-width:calc(100% - 16px)}
 
   .timerow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
-  .time{font-weight:800;font-variant-numeric:tabular-nums;min-width:118px;text-align:right;font-size:.95rem}
+  .time{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;font-size:.9rem;white-space:nowrap}
+  #speedRow button{min-height:44px}
   input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:44px;background:transparent;margin:0;touch-action:none}
   input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:8px;background:var(--panel2);border:2px solid var(--line)}
   input[type=range]::-moz-range-track{height:12px;border-radius:8px;background:var(--panel2);border:2px solid var(--line)}
@@ -80,7 +81,7 @@
   .grid3{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px;margin-bottom:10px}
   .grid3 button{white-space:nowrap;padding:8px 6px;font-size:1rem}
   .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-  .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
   .tools button{white-space:nowrap;font-size:.95rem;padding:8px 6px}
   .iconbtn{min-width:52px;font-size:1.25rem;padding:6px 10px}
   .snapbtn{width:100%;margin:0 0 12px}
@@ -108,9 +109,9 @@
   .bmrow{display:flex;gap:8px;margin:0 0 8px}
   .bmrow button:first-child{flex:1}
   .bmgo{width:100%;margin:0 0 8px;border-color:var(--warn);color:var(--warn)}
-  .chk{display:grid;grid-template-columns:1.8rem 1fr auto auto;gap:4px 0;align-items:baseline;font-weight:700;font-size:.95rem}
+  .chk{display:grid;grid-template-columns:1.6rem 1fr auto auto;gap:4px 0;align-items:baseline;font-weight:700;font-size:.88rem}
   .chk span{padding-right:10px}
-  .chk .soll{color:var(--muted);font-size:.85rem;text-align:right}
+  .chk .soll{color:var(--muted);font-size:.76rem;text-align:right;padding-right:8px}
   .chk .ist{font-variant-numeric:tabular-nums;text-align:right;min-width:3.2em}
   .chk span[data-i]{cursor:pointer;padding:5px 10px 5px 0}
   .chk span.sel{background:rgba(0,229,255,.16)}
@@ -150,8 +151,19 @@
   .phasewhen b{color:var(--accent)}
   .phasewhen span{display:block;color:var(--muted);font-weight:600;font-size:.82rem;margin-top:3px}
   .fswhen{color:#fff;font-weight:700;font-size:.82rem;margin:0 0 2px;display:flex;align-items:center;gap:6px}
-  .fswhen span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-  .fswhen button{min-height:34px;min-width:40px;padding:0 6px;font-size:.95rem;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+  #fsWhenTxt{flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer;line-height:1.25}
+  #fsWhenTxt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #fsWhenTxt .w2{font-size:.66rem;font-weight:600;color:#c3ccd6}
+  .fswhen{font-size:.74rem}
+  .fswhen button{min-height:30px;min-width:34px;padding:0 4px;font-size:.8rem;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+  .phases{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  .prow{display:flex;gap:6px;align-items:center}
+  .prow .plab{flex:none;width:3.6rem;font-size:.75rem;font-weight:800;color:var(--muted)}
+  .prow button{flex:1;min-width:0;min-height:46px;padding:0;font-size:.95rem;position:relative}
+  .prow button .pin{position:absolute;top:1px;right:3px;font-size:.6rem}
+  .techinfo{margin:10px 0 0}
+  .techinfo summary{font-size:.82rem;font-weight:800;color:var(--muted);cursor:pointer;padding:6px 0}
+  .fschk .dim{opacity:.45}
   .zbadge{position:absolute;z-index:3;min-height:36px;padding:4px 10px;font-size:.85rem;border-radius:12px;background:rgba(0,0,0,.65);color:#fff;border-color:rgba(255,255,255,.4)}
   body.fs .zoomctl{display:none!important}
   .fstrow{display:flex;align-items:center;gap:10px}
@@ -178,20 +190,15 @@
   .fschk .chk span.sel{white-space:normal}
   .fsL,.fsR{display:contents}
   @media (orientation:landscape){   /* Großansicht quer: Knöpfe in die schwarzen Seitenränder, unten nur die Zeitleiste */
-    body.fs .fsbar{padding-left:calc(76px + env(safe-area-inset-left));padding-right:calc(76px + env(safe-area-inset-right));background:rgba(0,0,0,.6)}
-    body.fs .fsbtns{display:block}
-    body.fs .fsL,body.fs .fsR{position:fixed;top:0;bottom:0;width:64px;z-index:4;display:flex;flex-direction:column;justify-content:center;gap:10px}
-    body.fs .fsL{left:calc(4px + env(safe-area-inset-left))}
-    body.fs .fsR{right:calc(4px + env(safe-area-inset-right))}
-    body.fs .fsbtns button{width:64px;min-height:56px;background:rgba(0,0,0,.55)}
-    body.fs .fsbtns #fsPlay{min-height:76px}
-    body.fs .zoomctl{bottom:calc(64px + env(safe-area-inset-bottom));right:calc(76px + env(safe-area-inset-right))}
-    body.fs .drawhint{bottom:calc(64px + env(safe-area-inset-bottom));left:calc(76px + env(safe-area-inset-left))}
-    body.fs .infobox{left:calc(76px + env(safe-area-inset-left))}
+    body.fs .fsbar{padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(76px + env(safe-area-inset-right));background:rgba(0,0,0,.6)}
+    body.fs .fsbtns{position:fixed;top:0;bottom:0;right:calc(4px + env(safe-area-inset-right));width:64px;z-index:4;display:flex;flex-direction:column;justify-content:center;gap:8px}
+    body.fs .fsbtns button{flex:none!important;width:64px;min-height:48px;background:rgba(0,0,0,.55)}
+    body.fs .fsbtns #fsPlay{min-height:64px}
+    body.fs .fsbtns #fsSnap{margin-top:10px}
     body.fs .chip{right:calc(76px + env(safe-area-inset-right))}
-    body.fs .fswhen{font-size:.72rem}
-    body.fs .fschk .chk{grid-template-columns:1.4rem 1fr auto}
+    body.fs .fschk .chk{grid-template-columns:1.3rem 1fr auto;font-size:.7rem}
     body.fs .fschk .soll{display:none}   /* schmale Liste: Soll steht beim Antippen grün im Video */
+    body.fs .fschk .chk .lbl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   }
   .fschk .soll{color:#c3ccd6}
   body.fs .fsbtns button[aria-pressed="true"]{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
@@ -218,6 +225,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="small wsonly" data-pick="gallery">📁 Video</button>
       <button id="snapTop" class="small iconbtn wsonly" aria-label="Standbild speichern">📷</button>
+      <button id="skelBtn" class="small iconbtn wsonly" aria-pressed="true" aria-label="Skelett ein/aus">🦴</button>
       <button id="grenzBtn" class="small iconbtn" aria-label="Grenzwerte">⚙️</button>
       <button id="sunBtn" class="small iconbtn" aria-pressed="false" aria-label="Sonnenmodus">☀️</button>
     </div>
@@ -256,7 +264,7 @@
       <button id="zoomBadge" class="zbadge hidden" aria-label="Zoom zurücksetzen">⟲ 1,0×</button>
       <div id="fsChk" class="fschk hidden"></div>
       <div id="fsBar" class="fsbar">
-        <div id="fsWhen" class="fswhen hidden"><button id="fsPrev" aria-label="Vorherige Phase">◀</button><span id="fsWhenTxt"></span><button id="fsNext" aria-label="Nächste Phase">▶</button></div>
+        <div id="fsWhen" class="fswhen hidden"><button id="fsPrev" aria-label="Vorherige Phase">◀</button><div id="fsWhenTxt" role="button" aria-label="Checkliste ein- oder ausblenden"><span class="w1"></span><span class="w2"></span></div><button id="fsNext" aria-label="Nächste Phase">▶</button></div>
         <div class="fstrow"><input id="fsTime" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste"><span id="fsTimeLabel" class="fstime">0:00.00</span></div>
         <div class="fsbtns">
           <div class="fsL">
@@ -264,7 +272,6 @@
           <button id="fsPlay" class="primary" aria-label="Abspielen">▶</button>
           <button id="fsFwd" aria-label="Ein Bild vor">⏭</button>
           </div><div class="fsR">
-          <button id="fsChkBtn" aria-label="Checkliste einblenden" aria-pressed="false">📋</button>
           <button id="fsSnap" aria-label="Standbild speichern">📷</button>
           <button id="fsClose" aria-label="Großansicht schließen">✕</button>
           </div>
@@ -285,7 +292,7 @@
           <button id="playBtn" class="primary playbtn">▶ Abspielen</button>
           <button id="fwdBtn" aria-label="Ein Bild vor">+1 ⏭</button>
         </div>
-        <div id="fpsInfo" class="fpsinfo">1 Bild ≈ 0,033 s (30 Bilder/s)</div>
+        <div id="fpsInfo" class="fpsinfo hidden">1 Bild ≈ 0,033 s (30 Bilder/s)</div>
 
         <div class="label">Geschwindigkeit</div>
         <div class="grid4" id="speedRow">
@@ -294,15 +301,16 @@
           <button data-rate="0.25" aria-pressed="false">25 %</button>
           <button data-rate="0.1" aria-pressed="false">10 %</button>
         </div>
+        <div id="toolsBox">
         <div class="label">Werkzeuge</div>
         <div class="tools">
-          <button id="skelBtn" aria-pressed="true">🦴 Skelett</button>
           <button id="stockLBtn" data-tool="stockL" aria-pressed="false">🦯 Stock L</button>
           <button id="stockRBtn" data-tool="stockR" aria-pressed="false">🦯 Stock R</button>
           <button id="skiBtn" data-tool="ski" aria-pressed="false" style="grid-column:1 / -1">⛰️ Bodenlinie (nur am Anstieg nötig)</button>
           <button id="autoBtn" style="grid-column:1 / -1">🪄 Auto-Vorschlag Stöcke &amp; Bodenlinie</button>
         </div>
         <div id="delRow" class="delrow hidden"></div>
+        </div>
       </div>
       <div>
         <div class="label">Ansicht – wie wurde gefilmt?</div>
@@ -339,7 +347,7 @@
             </div>
           </div>
           <div class="label">Phase – Video auf das passende Bild stellen</div>
-          <div class="chips" id="phaseRow"></div>
+          <div class="phases" id="phaseRow"></div>
           <div id="phaseWhen" class="phasewhen"></div>
           <div id="techCard" class="card techcard"></div>
         </div>
@@ -365,7 +373,7 @@
               <div class="seg" id="armRow"><button data-arm="auto">auto</button><button data-arm="L">links</button><button data-arm="R">rechts</button></div>
             </div>
           </div>
-          <p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: 🦯 Stock L bzw. R wählen und auf die Stockspitze tippen (L/R aus Sicht des Läufers). Am Anstieg ⛰️ Bodenlinie entlang des Skis ziehen – dann beziehen sich Unterschenkel- und Stockwinkel auf den Boden statt auf die Waagerechte. Stöcke gelten nur für ihr Bild, die Bodenlinie für das ganze Video. Gespeichert werden Stöcke nur auf 📌 Phasen-Bildern. Löschen mit den 🗑-Knöpfen unter den Werkzeugen. Weiß gestrichelt = Bezugslinie (Waagerechte bzw. Senkrechte).</p>
+          <details class="techinfo"><summary>ℹ️ So wird gemessen</summary><p class="axisnote">Begriffe wie im DSV-Technikmanual: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne), Lote = Abstand der Senkrechten von Hüfte bzw. Kopf zur Ferse bzw. zum Fuß (in % der Beinlänge). „auto“ = der besser sichtbare Arm. Stockwinkel: 🦯 Stock L bzw. R wählen und auf die Stockspitze tippen (L/R aus Sicht des Läufers). Am Anstieg ⛰️ Bodenlinie entlang des Skis ziehen – dann beziehen sich Unterschenkel- und Stockwinkel auf den Boden statt auf die Waagerechte. Stöcke gelten nur für ihr Bild, die Bodenlinie für das ganze Video. Gespeichert werden Stöcke nur auf 📌 Phasen-Bildern. Löschen mit den 🗑-Knöpfen unter den Werkzeugen. Weiß gestrichelt = Bezugslinie (Waagerechte bzw. Senkrechte).</p></details>
         </div>
         <button id="snapBtn" class="primary snapbtn">📷 Standbild speichern</button>
 
@@ -627,8 +635,10 @@ function loadVideo(file){
   objectUrl = URL.createObjectURL(file);
   marks = []; selMark = null; bookmarks = {}; selfChk = {}; lastPose = null; analysis = null; lastT = -1;
   workKey = 'll-work:' + [file.name, file.size, file.lastModified].join('|');
-  workRestored = loadWork();
-  techMode = 'frei'; techPhase = 0; focusIdx = null; techPickOpen = false; saveTech(); syncTechUI();   // jedes neue Video startet mit der freien Messung
+  workTech = null; workRestored = loadWork();
+  if (workTech){ techMode = workTech.mode; techView = workTech.view === 'front' ? 'front' : 'side'; techSide = workTech.side === 'R' ? 'R' : 'L'; techPhase = +workTech.phase || 0; }
+  else { techMode = 'frei'; techPhase = 0; }   // neues Video startet mit der freien Messung
+  focusIdx = null; techPickOpen = false; saveTech(); syncTechUI();
   fps = 30; minFrameDelta = Infinity; fpsSamples = []; lastMeta = null; updateFpsInfo();
   $('loadError').classList.add('hidden');
 
@@ -710,7 +720,7 @@ video.addEventListener('loadedmetadata', () => {
   needDetect = true; dirty = true; tipPending = true;
   if (skeletonOn) loadPose().catch(()=>{});
   pokeZoom();
-  if (workRestored){ workRestored = false; setTimeout(() => flashHint('📂 Lesezeichen und Linien von früher wiederhergestellt'), 300); syncTechUI(); }
+  if (workRestored){ workRestored = false; setTimeout(() => flashHint('📂 Stand von früher wiederhergestellt (Technik, Lesezeichen, Linien)'), 300); syncTechUI(); }
   if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(onVideoFrame);
 });
 video.addEventListener('error', () => {
@@ -772,7 +782,7 @@ function calcArea(){
   if (land){
     const cs = getComputedStyle($('fsBar')), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
     const av = W - pl - pr, ah = H - barH, vidW = ah * vw / vh;
-    const cw = Math.round(Math.min(av * 0.45, Math.max(av * 0.3, av - vidW - 8)));
+    const cw = Math.round(Math.min(av * 0.5, Math.max(av * 0.35, av - vidW - 8)));
     return { x:pl, y:0, w:av - cw - 8, h:ah, chk:{ x:W - pr - cw, y:sat + 8, w:cw, h:Math.min(need, ah - sat - 16) } };
   }
   const top = sat + 4, free = H - barH - top;
@@ -896,7 +906,7 @@ function setFs(on){
 $('fsBtn').onclick = e => { e.stopPropagation(); setFs(!document.body.classList.contains('fs')); pokeZoom(); };
 /* 📋 Checkliste halbtransparent über dem Video (nur Großansicht) */
 let fsChkOn = false, lastFsChk = '';
-$('fsChkBtn').onclick = () => { fsChkOn = !fsChkOn; $('fsChkBtn').setAttribute('aria-pressed', String(fsChkOn)); lastFsChk = ''; renderFsChk(); resizeCanvas(); };
+function toggleChk(){ fsChkOn = !fsChkOn; lastFsChk = ''; lastFsWhen = ''; renderFsChk(); resizeCanvas(); }
 function renderFsChk(){
   const el = $('fsChk');
   const show = chkActive() && document.body.classList.contains('fs');
@@ -904,12 +914,16 @@ function renderFsChk(){
   if (!show) return;
   const T = currentTech(), tr = T ? techResults() : null, rows = T ? (tr ? tr.res.concat(tr.self) : []) : basisResults();
   const icon = { ok:'✓', near:'≈', bad:'✗', na:'–', unc:'?', info:'•', open:'○' };
+  // Reihenfolge: gemessene Punkte, Selbst-Prüfen, zuletzt nicht messbare (abgeblendet) – Nummern bleiben wie am Körper
+  const idx = rows.map((r, i) => i), rk = r => r.self ? 1 : r.st === 'na' ? 2 : 0;
+  idx.sort((a, b) => rk(rows[a]) - rk(rows[b]) || a - b);
   const html = !rows.length ? '<div>Keine Werte – Person nicht erkannt oder nichts gewählt.</div>'
-    : '<div class="chk">' + rows.map((r, i) => {
+    : '<div class="chk">' + idx.map(i => {
+        const r = rows[i];
         if (r.self){ const j = tr.self.indexOf(r);
-          return `<span data-s="${j}" class="st-${r.st}">${icon[r.st]}</span><span data-s="${j}">${esc(r.label)}</span><span data-s="${j}" class="soll">selbst</span><span data-s="${j}" class="ist st-${r.st}">${esc(r.ist)}</span>`; }
-        const sel = T && i === focusIdx ? ' sel' : '';
-        return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st] || '•'}</span><span data-i="${i}" class="${sel}">${i + 1}. ${esc(r.label.replace(' – 🦯 Stock einzeichnen', ' 🦯?'))}</span>` +
+          return `<span data-s="${j}" class="st-${r.st}">${icon[r.st]}</span><span data-s="${j}" class="lbl">${esc(r.label)}</span><span data-s="${j}" class="soll">selbst</span><span data-s="${j}" class="ist st-${r.st}">${esc(r.ist)}</span>`; }
+        const sel = (T && i === focusIdx ? ' sel' : '') + (r.st === 'na' ? ' dim' : '');
+        return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st] || '•'}</span><span data-i="${i}" class="lbl${sel}">${i + 1}. ${esc(r.label.replace(' – 🦯 Stock einzeichnen', ' 🦯?'))}</span>` +
                `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>`;
       }).join('') + '</div>';
   if (html !== lastFsChk){ el.innerHTML = html; lastFsChk = html; if (el.scrollHeight !== lastChkH){ lastChkH = el.scrollHeight; resizeCanvas(); } }
@@ -923,7 +937,7 @@ $('fsChk').addEventListener('click', e => {
 });
 $('fsClose').onclick = () => setFs(false);
 $('zoomBadge').onclick = e => { e.stopPropagation(); resetZoom(); };
-$('fsWhenTxt').onclick = () => $('fsChkBtn').click();   // Phasenzeile antippen = Checkliste
+$('fsWhenTxt').onclick = toggleChk;   // Phasenzeile antippen = Checkliste ein/aus
 function stepPhase(d){
   const T = currentTech(); if (!T) return;
   const n = Math.max(0, Math.min(T.phases.length - 1, techPhase + d)); if (n === techPhase) return;
@@ -1151,7 +1165,7 @@ function fmt(t){
   const m = Math.floor(t / 60), s = t - m * 60;
   return `${m}:${s.toFixed(2).padStart(5, '0')}`;
 }
-function updateTimeLabel(t){ timeLabel.textContent = `${fmt(t)} / ${fmt(video.duration)}`; $('fsTimeLabel').textContent = fmt(t); }
+function updateTimeLabel(t){ timeLabel.textContent = `${fmt(t)} / ${fmt(video.duration)} · ${fps} B/s`; $('fsTimeLabel').textContent = fmt(t); }
 
 /* Tastatur (Desktop) */
 window.addEventListener('keydown', e => {
@@ -1517,7 +1531,8 @@ function updateInfobox(){
     const tr = techResults(), T = currentTech();
     const m = tr ? tr.res.filter(x => x.st !== 'na' && x.st !== 'unc').concat(tr.self.filter(x => x.st !== 'open')) : [];
     const ok = m.filter(x => x.st === 'ok').length, P = T.phases[techPhase];
-    const fw = `🎯 ${phaseLabel(T, techPhase)} ${esc(P.name)}${m.length ? ` · <b style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</b>` : ''}${P.when ? ' · ' + esc(P.when) : ''}`;
+    const fw = `<span class="w1">🎯 ${phaseLabel(T, techPhase)} ${esc(P.name)}${m.length ? ` · <b style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</b>` : ''} ${fsChkOn ? '▴' : '▾'}</span>` +
+               (P.when ? `<span class="w2">Anhalten bei: ${esc(P.when)}</span>` : '');
     if (fw !== lastFsWhen){ $('fsWhenTxt').innerHTML = fw; lastFsWhen = fw; }
     if (document.body.classList.contains('fs')){ infobox.classList.add('hidden'); return; }   // Großansicht: steht in der Phasenzeile
     infobox.innerHTML = `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${phaseLabel(T, techPhase)}: ${esc(T.phases[techPhase].name)}${m.length ? ` · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span>` : ''}</div>`;
@@ -1535,7 +1550,7 @@ function marksNow(){ return marks.filter(m => m.type === 'ski' || Math.abs(m.t -
 function updateTouch(){ stage.style.touchAction = (view.s > 1.001 || tool || (video.videoWidth && marksNow().length)) ? 'none' : 'pan-y'; }
 function markChanged(){ dirty = true; lastTechHtml = ''; if (!isPlaying()) tipPending = true; saveWork(); }
 /* Arbeit merken: Lesezeichen und Linien je Video auf dem Gerät speichern (localStorage, max. 30 Videos) */
-let workKey = null, workRestored = false;
+let workKey = null, workRestored = false, workTech = null;
 /* Gespeichert werden nur Stöcke auf 📌 Phasen-Bildern und die Bodenlinie, wenn es Lesezeichen gibt */
 function bmTimes(){ return Object.values(bookmarks).flatMap(b => Object.values(b)); }
 function onBookmark(t){ return bmTimes().some(x => Math.abs(x - t) < 0.6 / fps); }
@@ -1547,8 +1562,9 @@ function saveWork(){
     const sc = {};   // Abhaken nur für Phasen mit 📌
     for (const k in selfChk) for (const ph in selfChk[k])
       if (bookmarks[k] && bookmarks[k][ph] != null && Object.keys(selfChk[k][ph]).length) (sc[k] || (sc[k] = {}))[ph] = selfChk[k][ph];
-    const data = { marks: keep.map(m => ({ type:m.type, side:m.side, a:m.a, b:m.b, t:m.t })), bookmarks, selfChk: sc, at: Date.now() };
-    const empty = !data.marks.length && !Object.values(bookmarks).some(b => Object.keys(b).length);
+    const data = { marks: keep.map(m => ({ type:m.type, side:m.side, a:m.a, b:m.b, t:m.t })), bookmarks, selfChk: sc, at: Date.now(),
+                   tech: { mode: techMode, view: techView, side: techSide, phase: techPhase } };   // Technik je Video merken
+    const empty = !data.marks.length && !Object.values(bookmarks).some(b => Object.keys(b).length) && techMode === 'frei';
     let idx = JSON.parse(localStorage.getItem('ll-work-idx') || '[]').filter(k => k !== workKey);
     if (empty){ localStorage.removeItem(workKey); }
     else { localStorage.setItem(workKey, JSON.stringify(data)); idx.push(workKey); }
@@ -1566,7 +1582,8 @@ function loadWork(){
     }
     bookmarks = d.bookmarks && typeof d.bookmarks === 'object' ? d.bookmarks : {};
     selfChk = d.selfChk && typeof d.selfChk === 'object' ? d.selfChk : {};
-    return marks.length > 0 || Object.values(bookmarks).some(b => Object.keys(b).length);
+    workTech = d.tech && (TECH[d.tech.mode] || d.tech.mode === 'frei') ? d.tech : null;
+    return !!workTech && workTech.mode !== 'frei' || marks.length > 0 || Object.values(bookmarks).some(b => Object.keys(b).length);
   }catch(e){ return false; }
 }
 function addMark(d){
@@ -2656,7 +2673,7 @@ function toggleSelf(x){
 }
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let lastTechHtml = '';
+let lastTechHtml = '', infoOpen = false;
 /* Ansicht schätzen: von vorne sind Schultern/Hüften breit, von der Seite fast übereinander (Breite relativ zur Rumpflänge) */
 function viewGuess(){
   const a = analysis; if (!a) return null;
@@ -2699,10 +2716,10 @@ function renderTechCard(){
     ? `<p class="technote">↗️ Aufnahme etwas schräg (ca. ${Math.round(analysis.yaw)}°) – Lote und Beinachsen nur mit Vorsicht (?).</p>` : '';
   const grenzNote = grenzChanged() ? '<p class="technote" style="color:var(--warn);font-weight:800">⚙️ Angepasste Grenzwerte aktiv – Bewertung weicht vom Standard ab.</p>' : '';
   const uncNote = tr && tr.res.some(r => r.unc) ? '<p class="technote">? = Punkt schlecht sichtbar (z. B. vom Stock verdeckt) oder Aufnahme schräg – Wert nur mit Vorsicht verwenden, zählt nicht als Fehler.</p>' : '';
-  const html = `<h3>${esc(T.name)} · ${techView === 'front' ? 'Vorne (frontal)' : 'Seite'} · Phase ${phaseLabel(T, techPhase)}: ${esc(P.name)}</h3>${viewWarn}${bmHtml}${rows}${obliq}${uncNote}${grenzNote}${self}${slope}
-    <p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
+  const html = `<h3>${phaseLabel(T, techPhase)} ${esc(P.name)} · ${techView === 'front' ? 'Vorne' : 'Seite'}</h3>${viewWarn}${bmHtml}${rows}${obliq}${uncNote}${grenzNote}${self}${slope}
+    <details class="techinfo"${infoOpen ? ' open' : ''}><summary>ℹ️ So wird gemessen</summary><p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
       ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < ' + CFG.F_ACHSE + '°, Seitneigung < ' + CFG.F_SEIT + '°, Beinachse < ' + CFG.F_BEIN + '°, Lot max. ' + Math.round(CFG.F_LOT * 100) + ' % Schulterbreite, Hände ' + Math.round(CFG.F_HAND_MIN * 100) + '–' + Math.round(CFG.F_HAND_MAX * 100) + ' % Schulterbreite) sind Richtwerte.'
-      : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p>`;
+      : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p></details>`;
   if (html !== lastTechHtml){ $('techCard').innerHTML = html; lastTechHtml = html; }
 }
 
@@ -2716,30 +2733,30 @@ function syncTechUI(){
   $('techPick').classList.toggle('hidden', !techPickOpen);
   document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
   $('axisBox').classList.toggle('hidden', techMode !== 'frei');
-  for (const id of ['skiBtn', 'stockLBtn', 'stockRBtn', 'autoBtn']) $(id).classList.toggle('hidden', techView === 'front');   // Stöcke & Bodenlinie nur in der Seitenansicht
+  $('toolsBox').classList.toggle('hidden', techView === 'front');   // Stöcke & Bodenlinie nur in der Seitenansicht
   if (techView === 'front' && tool) setTool(tool);
   if (document.body.classList.contains('fs')) setTimeout(resizeCanvas, 0);   // Zeile „Anhalten bei“ ändert die Höhe der Zeitleiste
   dirty = true;
-  $('fsChkBtn').classList.toggle('hidden', !T);
   if (!T){ $('fsWhen').classList.add('hidden'); return; }
   if (techPhase >= T.phases.length) techPhase = 0;
   $('sideBox').classList.toggle('hidden', !T.side);
   if (T.side) $('sideLabel').textContent = T.side;
   document.querySelectorAll('#sideRow [data-side]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.side === techSide)));
   document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
-  const GRP = { L:'Linker Arm vorne', R:'Rechter Arm vorne' };
-  $('phaseRow').innerHTML = T.phases.map((p, i) =>
-    (p.sd && (i === 0 || T.phases[i - 1].sd !== p.sd) ? `<div class="label" style="grid-column:1 / -1;margin-top:${i ? 8 : 0}px">${GRP[p.sd]}</div>` : '') +
-    `<button data-phase="${i}" aria-pressed="${i === techPhase}">${bmGet(i) != null ? '📌 ' : ''}${phaseLabel(T, i)} · ${esc(p.name)}</button>`).join('');
+  const GRP = { L:'Linker Arm', R:'Rechter Arm' }, groups = [];   // kompakte Knopfzeilen: je Arm eine Zeile (Diagonal), sonst eine Zeile
+  T.phases.forEach((p, i) => { const g = p.sd || ''; if (!groups.length || groups[groups.length - 1].g !== g) groups.push({ g, items:[] }); groups[groups.length - 1].items.push(i); });
+  $('phaseRow').innerHTML = groups.map(gr => `<div class="prow">${gr.g ? `<span class="plab">${GRP[gr.g]}</span>` : ''}` +
+    gr.items.map(i => `<button data-phase="${i}" aria-pressed="${i === techPhase}" aria-label="Phase ${phaseLabel(T, i)} ${esc(T.phases[i].name)}">${phaseLabel(T, i)}${bmGet(i) != null ? '<span class="pin">📌</span>' : ''}</button>`).join('') + '</div>').join('');
   const Pw = T.phases[techPhase];
-  $('phaseWhen').innerHTML = Pw && Pw.when ? `🎯 Anhalten bei: <b>${esc(Pw.when)}</b><span>Kurz davor pausieren, dann mit ⏮ −1 / +1 ⏭ Bild für Bild genau zu diesem Moment.</span>` : '';
+  $('phaseWhen').innerHTML = `🎯 <b>${phaseLabel(T, techPhase)} ${esc(Pw.name)}</b>${Pw.when ? ` – Anhalten bei: <b>${esc(Pw.when)}</b>` : ''}<span>Kurz davor pausieren, dann mit ⏮ −1 / +1 ⏭ Bild für Bild genau zu diesem Moment.</span>`;
   $('fsWhen').classList.remove('hidden');
   $('fsPrev').disabled = techPhase === 0; $('fsNext').disabled = techPhase === T.phases.length - 1;
-  lastFsWhen = ''; if (!$('fsWhenTxt').innerHTML) $('fsWhenTxt').textContent = `🎯 ${phaseLabel(T, techPhase)} ${Pw.name}`;
+  lastFsWhen = '';
   lastTechHtml = '';
   renderTechCard();
 }
 function saveTech(){
+  saveWork();
   try{ localStorage.setItem('ll-tech', techMode); localStorage.setItem('ll-side', techSide); localStorage.setItem('ll-phase', String(techPhase)); localStorage.setItem('ll-view', techView); }catch(e){}
 }
 document.querySelectorAll('.techrow [data-tech]').forEach(b => b.addEventListener('click', () => {
@@ -2755,6 +2772,7 @@ $('techToggle').onclick = () => { techPickOpen = !techPickOpen; syncTechUI(); };
 function bmKey(){ return techMode + '|' + techView; }
 function bmGet(i){ const b = bookmarks[bmKey()]; return b && b[i] != null ? b[i] : null; }
 function seekTo(t){ pause(); video.currentTime = t; emuTime = t; }
+$('techCard').addEventListener('toggle', e => { if (e.target.classList.contains('techinfo')){ infoOpen = e.target.open; lastTechHtml = ''; } }, true);
 $('techCard').addEventListener('click', e => {
   const vf = e.target.closest('[data-view-fix]');
   if (vf){ techView = vf.dataset.viewFix; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; return; }
