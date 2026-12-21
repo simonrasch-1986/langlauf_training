@@ -149,14 +149,21 @@
   .phasewhen{border:2px solid var(--accent);border-radius:12px;padding:8px 10px;margin:4px 0 10px;font-weight:700;font-size:.92rem}
   .phasewhen b{color:var(--accent)}
   .phasewhen span{display:block;color:var(--muted);font-weight:600;font-size:.82rem;margin-top:3px}
-  .fswhen{color:#fff;font-weight:700;font-size:.82rem;margin:0 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fswhen{color:#fff;font-weight:700;font-size:.82rem;margin:0 0 2px;display:flex;align-items:center;gap:6px}
+  .fswhen span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+  .fswhen button{min-height:34px;min-width:40px;padding:0 6px;font-size:.95rem;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+  .zbadge{position:absolute;z-index:3;min-height:36px;padding:4px 10px;font-size:.85rem;border-radius:12px;background:rgba(0,0,0,.65);color:#fff;border-color:rgba(255,255,255,.4)}
+  body.fs .zoomctl{display:none!important}
   .fstrow{display:flex;align-items:center;gap:10px}
   .fstime{color:#fff;font-weight:800;font-size:.9rem;font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
   body.fs{overflow:hidden}
   body.fs .stage{position:fixed;inset:0;z-index:40;width:100vw;height:100vh!important;height:100dvh!important;margin:0;border:0;border-radius:0}
   body.fs .fsbar{display:block;position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(0,0,0,.72);
     padding:6px calc(10px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
-  body.fs .fsbtns{display:grid;grid-template-columns:1fr 1.3fr 1fr .8fr .8fr .8fr;gap:6px}
+  body.fs .fsbtns{display:flex;gap:6px}
+  body.fs .fsbtns button{flex:.8;min-width:0}
+  body.fs .fsbtns #fsBack,body.fs .fsbtns #fsFwd{flex:1}
+  body.fs .fsbtns #fsPlay{flex:1.3}
   body.fs .fsbtns button{min-height:48px;padding:4px;font-size:1.3rem;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
   body.fs .fsbtns button.primary{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
   body.fs .zoomctl{bottom:calc(112px + env(safe-area-inset-bottom));right:calc(8px + env(safe-area-inset-right))}
@@ -246,9 +253,10 @@
         <button id="fsBtn" aria-label="Großansicht">⛶</button>
       </div>
       <div id="drawHint" class="drawhint hidden"></div>
+      <button id="zoomBadge" class="zbadge hidden" aria-label="Zoom zurücksetzen">⟲ 1,0×</button>
       <div id="fsChk" class="fschk hidden"></div>
       <div id="fsBar" class="fsbar">
-        <div id="fsWhen" class="fswhen hidden"></div>
+        <div id="fsWhen" class="fswhen hidden"><button id="fsPrev" aria-label="Vorherige Phase">◀</button><span id="fsWhenTxt"></span><button id="fsNext" aria-label="Nächste Phase">▶</button></div>
         <div class="fstrow"><input id="fsTime" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste"><span id="fsTimeLabel" class="fstime">0:00.00</span></div>
         <div class="fsbtns">
           <div class="fsL">
@@ -759,17 +767,20 @@ function calcArea(){
   const W = stage.clientWidth, H = stage.clientHeight;
   if (!document.body.classList.contains('fs')) return { x:0, y:0, w:W, h:H };
   const land = W > H, barH = $('fsBar').offsetHeight, sat = $('satProbe').offsetHeight;
-  if (!fsChkOn) return land ? { x:0, y:0, w:W, h:H - barH } : { x:0, y:0, w:W, h:H };
+  if (!chkActive()) return { x:0, y:0, w:W, h:H - barH };   // Video endet immer über der Leiste (Füße und Ski frei)
+  const vw = video.videoWidth || 16, vh = video.videoHeight || 9, need = Math.max(60, $('fsChk').scrollHeight);   // Liste nur so hoch wie ihr Inhalt
   if (land){
     const cs = getComputedStyle($('fsBar')), pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0;
-    const cw = Math.round((W - pl - pr) * 0.4);
-    return { x:pl, y:0, w:W - pl - pr - cw - 8, h:H - barH, chk:{ x:W - pr - cw, y:sat + 8, w:cw, h:H - barH - sat - 16 } };
+    const av = W - pl - pr, ah = H - barH, vidW = ah * vw / vh;
+    const cw = Math.round(Math.min(av * 0.45, Math.max(av * 0.3, av - vidW - 8)));
+    return { x:pl, y:0, w:av - cw - 8, h:ah, chk:{ x:W - pr - cw, y:sat + 8, w:cw, h:Math.min(need, ah - sat - 16) } };
   }
-  const top = sat + 4, vw = video.videoWidth || 16, vh = video.videoHeight || 9;
-  const hv = Math.round(Math.min(W * vh / vw, (H - barH - top) * 0.6));
-  return { x:0, y:top, w:W, h:hv, chk:{ x:8, y:top + hv + 8, w:W - 16, h:H - barH - top - hv - 16 } };
+  const top = sat + 4, free = H - barH - top;
+  const chH = Math.round(Math.min(need, free * 0.36)), hv = Math.round(Math.min(W * vh / vw, free - chH - 12));
+  return { x:0, y:top, w:W, h:hv, chk:{ x:8, y:top + hv + 8, w:W - 16, h:chH } };
 }
 function area(){ return AREA || calcArea(); }
+function chkActive(){ return fsChkOn && !!currentTech(); }   // freie Messung: keine Checkliste
 function contentRect(){
   const b = baseRect();
   return { x: b.x * view.s + view.tx, y: b.y * view.s + view.ty, w: b.w * view.s, h: b.h * view.s };
@@ -788,6 +799,9 @@ function applyView(){
   video.style.transform = view.s === 1 && !Tx && !Ty ? '' : `translate(${Tx}px,${Ty}px) scale(${view.s})`;
   updateTouch();
   $('zoomLabel').textContent = view.s.toFixed(1).replace('.', ',') + '×';
+  const zb = $('zoomBadge');   // Großansicht: statt Zoomleiste nur ein Knopf zum Zurücksetzen, solange gezoomt ist
+  zb.textContent = '⟲ ' + view.s.toFixed(1).replace('.', ',') + '×';
+  zb.classList.toggle('hidden', !(document.body.classList.contains('fs') && view.s > 1.001));
   dirty = true;
 }
 function zoomAt(px, py, ns){
@@ -810,9 +824,10 @@ function resizeCanvas(){
   const ck = $('fsChk').style, C = A.chk;
   if (C){ ck.left = C.x + 'px'; ck.top = C.y + 'px'; ck.width = C.w + 'px'; ck.maxHeight = Math.max(60, C.h) + 'px'; ck.right = 'auto'; }
   else { ck.left = ck.top = ck.width = ck.maxHeight = ck.right = ''; }
-  const zc = $('zoomCtl').style, dh = $('drawHint').style, H = stage.clientHeight, W = stage.clientWidth;
-  if (fs){ zc.right = (W - A.x - A.w + 6) + 'px'; zc.bottom = (H - A.y - A.h + 6) + 'px'; dh.left = (A.x + 8) + 'px'; dh.bottom = (H - A.y - A.h + 8) + 'px'; dh.maxWidth = (A.w - 16) + 'px'; }
-  else { zc.right = zc.bottom = dh.left = dh.bottom = dh.maxWidth = ''; }
+  const zb = $('zoomBadge').style, dh = $('drawHint').style, H = stage.clientHeight, W = stage.clientWidth;
+  zb.right = (W - A.x - A.w + 6) + 'px'; zb.top = (A.y + 6) + 'px';
+  if (fs){ dh.left = (A.x + 8) + 'px'; dh.bottom = (H - A.y - A.h + 8) + 'px'; dh.maxWidth = (A.w - 16) + 'px'; }
+  else { dh.left = dh.bottom = dh.maxWidth = ''; }
   if (typeof view !== 'undefined') applyView();
   dirty = true;
 }
@@ -884,7 +899,7 @@ let fsChkOn = false, lastFsChk = '';
 $('fsChkBtn').onclick = () => { fsChkOn = !fsChkOn; $('fsChkBtn').setAttribute('aria-pressed', String(fsChkOn)); lastFsChk = ''; renderFsChk(); resizeCanvas(); };
 function renderFsChk(){
   const el = $('fsChk');
-  const show = fsChkOn && document.body.classList.contains('fs');
+  const show = chkActive() && document.body.classList.contains('fs');
   el.classList.toggle('hidden', !show);
   if (!show) return;
   const T = currentTech(), tr = T ? techResults() : null, rows = T ? (tr ? tr.res.concat(tr.self) : []) : basisResults();
@@ -897,8 +912,9 @@ function renderFsChk(){
         return `<span data-i="${i}" class="st-${r.st}${sel}">${icon[r.st] || '•'}</span><span data-i="${i}" class="${sel}">${i + 1}. ${esc(r.label.replace(' – 🦯 Stock einzeichnen', ' 🦯?'))}</span>` +
                `<span data-i="${i}" class="soll${sel}">${esc(r.target ? r.target.txt : '')}</span><span data-i="${i}" class="ist st-${r.st}${sel} last">${esc(r.ist)}</span>`;
       }).join('') + '</div>';
-  if (html !== lastFsChk){ el.innerHTML = html; lastFsChk = html; }
+  if (html !== lastFsChk){ el.innerHTML = html; lastFsChk = html; if (el.scrollHeight !== lastChkH){ lastChkH = el.scrollHeight; resizeCanvas(); } }
 }
+let lastChkH = 0;
 $('fsChk').addEventListener('click', e => {
   const s = e.target.closest('[data-s]');
   if (s){ const tr = techResults(); if (tr) toggleSelf((tr.self[+s.dataset.s] || {}).label); return; }
@@ -906,6 +922,17 @@ $('fsChk').addEventListener('click', e => {
   const i = +c.dataset.i; focusIdx = focusIdx === i ? null : i; lastTechHtml = ''; lastFsChk = ''; dirty = true;
 });
 $('fsClose').onclick = () => setFs(false);
+$('zoomBadge').onclick = e => { e.stopPropagation(); resetZoom(); };
+$('fsWhenTxt').onclick = () => $('fsChkBtn').click();   // Phasenzeile antippen = Checkliste
+function stepPhase(d){
+  const T = currentTech(); if (!T) return;
+  const n = Math.max(0, Math.min(T.phases.length - 1, techPhase + d)); if (n === techPhase) return;
+  techPhase = n; focusIdx = null; saveTech();
+  const t = bmGet(techPhase); if (t != null) seekTo(t);
+  syncTechUI(); tipPending = !isPlaying(); dirty = true;
+}
+$('fsPrev').onclick = () => stepPhase(-1);
+$('fsNext').onclick = () => stepPhase(1);
 $('fsBack').onclick = () => step(-1);
 $('fsFwd').onclick  = () => step(+1);
 $('fsPlay').addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); togglePlay(); });
@@ -966,7 +993,7 @@ function startGesture(){
   } else gStart = null;
 }
 stage.addEventListener('pointerdown', e => {
-  if (e.target.closest('.zoomctl') || e.target.closest('.fsbar') || e.target.closest('.fschk')) return;
+  if (e.target.closest('.zoomctl') || e.target.closest('.fsbar') || e.target.closest('.fschk') || e.target.closest('.zbadge')) return;
   const p = stagePt(e);
   if (!edit && ptrs.size === 0 && video.videoWidth && !isPlaying()){   // läuft das Video: Tippen = Pause, nicht zeichnen
     // Mit aktivem Werkzeug lassen sich nur Linien dieses Typs greifen (Ski-Werkzeug bewegt keine Stöcke)
@@ -1061,7 +1088,7 @@ function pokeZoom(){
   clearTimeout(zoomTimer); zoomTimer = setTimeout(() => z.classList.add('zhide'), 3000);
 }
 let tapShowsOnly = false;   // pausiert + Leiste ausgeblendet: erstes Antippen zeigt nur die Leiste
-stage.addEventListener('pointerdown', e => { if (e.target.closest('.zoomctl')) return; tapShowsOnly = $('zoomCtl').classList.contains('zhide') && !isPlaying(); pokeZoom(); }, true);
+stage.addEventListener('pointerdown', e => { if (e.target.closest('.zoomctl')) return; tapShowsOnly = !document.body.classList.contains('fs') && $('zoomCtl').classList.contains('zhide') && !isPlaying(); pokeZoom(); }, true);
 
 /* Einzelbild-Schritte */
 function step(n){
@@ -1475,6 +1502,7 @@ function drawMarks(r){
 }
 
 /* Infobox */
+let lastFsWhen = '';
 function updateInfobox(){
   infobox.classList.toggle('hidden', !skeletonOn || !poseLandmarker);
   if (!skeletonOn || !poseLandmarker) return;
@@ -1488,7 +1516,10 @@ function updateInfobox(){
   if (currentTech()){
     const tr = techResults(), T = currentTech();
     const m = tr ? tr.res.filter(x => x.st !== 'na' && x.st !== 'unc').concat(tr.self.filter(x => x.st !== 'open')) : [];
-    const ok = m.filter(x => x.st === 'ok').length;
+    const ok = m.filter(x => x.st === 'ok').length, P = T.phases[techPhase];
+    const fw = `🎯 ${phaseLabel(T, techPhase)} ${esc(P.name)}${m.length ? ` · <b style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</b>` : ''}${P.when ? ' · ' + esc(P.when) : ''}`;
+    if (fw !== lastFsWhen){ $('fsWhenTxt').innerHTML = fw; lastFsWhen = fw; }
+    if (document.body.classList.contains('fs')){ infobox.classList.add('hidden'); return; }   // Großansicht: steht in der Phasenzeile
     infobox.innerHTML = `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${phaseLabel(T, techPhase)}: ${esc(T.phases[techPhase].name)}${m.length ? ` · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span>` : ''}</div>`;
     return;
   }
@@ -2689,6 +2720,7 @@ function syncTechUI(){
   if (techView === 'front' && tool) setTool(tool);
   if (document.body.classList.contains('fs')) setTimeout(resizeCanvas, 0);   // Zeile „Anhalten bei“ ändert die Höhe der Zeitleiste
   dirty = true;
+  $('fsChkBtn').classList.toggle('hidden', !T);
   if (!T){ $('fsWhen').classList.add('hidden'); return; }
   if (techPhase >= T.phases.length) techPhase = 0;
   $('sideBox').classList.toggle('hidden', !T.side);
@@ -2701,8 +2733,9 @@ function syncTechUI(){
     `<button data-phase="${i}" aria-pressed="${i === techPhase}">${bmGet(i) != null ? '📌 ' : ''}${phaseLabel(T, i)} · ${esc(p.name)}</button>`).join('');
   const Pw = T.phases[techPhase];
   $('phaseWhen').innerHTML = Pw && Pw.when ? `🎯 Anhalten bei: <b>${esc(Pw.when)}</b><span>Kurz davor pausieren, dann mit ⏮ −1 / +1 ⏭ Bild für Bild genau zu diesem Moment.</span>` : '';
-  $('fsWhen').textContent = Pw && Pw.when ? `🎯 ${phaseLabel(T, techPhase)} ${Pw.name}: ${Pw.when}` : '';
-  $('fsWhen').classList.toggle('hidden', !(Pw && Pw.when));
+  $('fsWhen').classList.remove('hidden');
+  $('fsPrev').disabled = techPhase === 0; $('fsNext').disabled = techPhase === T.phases.length - 1;
+  lastFsWhen = ''; if (!$('fsWhenTxt').innerHTML) $('fsWhenTxt').textContent = `🎯 ${phaseLabel(T, techPhase)} ${Pw.name}`;
   lastTechHtml = '';
   renderTechCard();
 }
