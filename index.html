@@ -319,7 +319,6 @@
           <button id="stockLBtn" data-tool="stockL" aria-pressed="false">🦯 Stock L</button>
           <button id="stockRBtn" data-tool="stockR" aria-pressed="false">🦯 Stock R</button>
           <button id="skiBtn" data-tool="ski" aria-pressed="false" style="grid-column:1 / -1">⛰️ Bodenlinie (nur am Anstieg nötig)</button>
-          <button id="autoBtn" style="grid-column:1 / -1">🪄 Auto-Vorschlag Stöcke &amp; Bodenlinie</button>
         </div>
         <div id="delRow" class="delrow hidden"></div>
         </div>
@@ -1872,7 +1871,7 @@ async function autoSuggest(){
     autoBusy = false; btn.textContent = old; btn.disabled = false; dirty = true;
   }
 }
-$('autoBtn').onclick = autoSuggest;
+if ($('autoBtn')) $('autoBtn').onclick = autoSuggest;   // Hauptversion: Auto-Vorschlag ausgeblendet (nur in der Beta, experimentell)
 
 /* =========================================================
    Standbild speichern: sichtbarer Bildausschnitt + Skelett/Winkel/Linien + Checkliste als JPG.
@@ -3030,7 +3029,7 @@ function loop(now){
     detect();
     needDetect = false; lastT = t; dirty = true;
   }
-  if (dirty){ render(); dirty = false; }
+  if (dirty){ dirty = false; render(); }   // erst zurücksetzen: render() kann die Fläche neu anpassen und dirty wieder setzen
   if (!scrubbing){ timeline.value = t; fsTime.value = t; updateTimeLabel(t); }
   handleTip();
 }
