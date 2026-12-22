@@ -67,7 +67,13 @@
     padding:6px 10px;border-radius:999px;pointer-events:none;border:1px solid rgba(255,255,255,.25)}
   .chip.ok{color:#39ff14}.chip.err{color:#ff6b78}.chip.loading{color:#ffe600}
   .drawhint{position:absolute;left:8px;bottom:14px;background:rgba(255,43,214,.92);color:#fff;
-    font-weight:800;padding:6px 12px;border-radius:14px;font-size:.88rem;pointer-events:none;max-width:calc(100% - 16px)}
+    font-weight:800;padding:6px 12px;border-radius:14px;font-size:.88rem;pointer-events:none;max-width:calc(100% - 16px);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:not(.fs) .drawhint{display:none!important}
+  .hintbar{min-height:30px;margin:6px 0 0;padding:5px 10px;border-radius:10px;font-weight:800;font-size:.88rem;line-height:1.25;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;background:rgba(255,43,214,.92)}
+  .hintbar.off{background:transparent;color:transparent}
+  body.fs .hintbar{display:none}
 
   .timerow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
   .time{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;font-size:.9rem;white-space:nowrap}
@@ -82,7 +88,8 @@
   .grid3{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px;margin-bottom:10px}
   .grid3 button{white-space:nowrap;padding:8px 6px;font-size:1rem}
   .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-  .tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+  .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .autobtn{width:100%;margin:-4px 0 12px}
   .tools button{white-space:nowrap;font-size:.95rem;padding:8px 6px}
   .iconbtn{min-width:52px;font-size:1.25rem;padding:6px 10px}
   .snapbtn{width:100%;margin:0 0 12px}
@@ -146,7 +153,7 @@
   .ggroup{margin:14px 0 0;font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
   .techtoggle{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;margin-bottom:10px;border-color:var(--accent)}
   .fsbar{display:none}
-  .delrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:-4px 0 12px}
+  .delrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:-4px 0 12px}
   .delrow button{min-height:44px;font-size:.88rem;padding:6px;border-color:var(--danger);color:var(--danger)}
   .phasewhen{border:2px solid var(--accent);border-radius:12px;padding:8px 10px;margin:4px 0 10px;font-weight:700;font-size:.92rem}
   .phasewhen b{color:var(--accent)}
@@ -230,7 +237,7 @@
   <header>
     <div>
       <h1>⛷️ Langlauf-Videoanalyse</h1>
-      <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät · <span style="color:var(--warn)">Testversion mit Offline-Modus · 🪄 Auto-Vorschlag Stöcke</span></div>
+      <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät · <span style="color:var(--warn)">Testversion mit Offline-Modus</span></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="small wsonly" data-pick="gallery">📁 Video</button>
@@ -291,6 +298,7 @@
       </div>
     </div>
 
+    <div id="hintBar" class="hintbar off" aria-live="polite"></div>
     <div class="timerow">
       <input id="timeline" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste">
       <div id="timeLabel" class="time">0:00.00 / 0:00.00</div>
@@ -318,9 +326,9 @@
         <div class="tools">
           <button id="stockLBtn" data-tool="stockL" aria-pressed="false">🦯 Stock L</button>
           <button id="stockRBtn" data-tool="stockR" aria-pressed="false">🦯 Stock R</button>
-          <button id="skiBtn" data-tool="ski" aria-pressed="false" style="grid-column:1 / -1">⛰️ Bodenlinie (nur am Anstieg nötig)</button>
-          <button id="autoBtn" style="grid-column:1 / -1">🪄 Auto-Vorschlag Stöcke &amp; Bodenlinie</button>
+          <button id="skiBtn" data-tool="ski" aria-pressed="false">⛰️ Boden</button>
         </div>
+        <button id="autoBtn" class="autobtn hidden">🪄 Auto-Vorschlag Stöcke</button>
         <div id="delRow" class="delrow hidden"></div>
         </div>
       </div>
@@ -415,6 +423,8 @@
     <h2 id="grenzTitle">⚙️ Grenzwerte</h2>
     <p class="hint" style="margin:0">Allgemeine Toleranzen für alle Techniken. Die Sollwerte aus dem DSV-Manual (z. B. Rumpf 40–50°) bleiben unverändert. Gespeichert nur auf diesem Gerät. Geänderte Werte sind gelb.</p>
     <div id="grenzList"></div>
+    <h3 style="margin:16px 0 4px;font-size:1rem">🧪 Experimentell</h3>
+    <label class="chkline"><input type="checkbox" id="autoExp"> 🪄 Auto-Vorschlag Stöcke anzeigen (nur Seitenansicht, noch unzuverlässig)</label>
     <div class="grid2" style="margin-top:14px">
       <button id="grenzReset">↺ Auf Standard zurücksetzen</button>
       <button id="grenzClose" class="primary">Fertig</button>
@@ -732,7 +742,7 @@ video.addEventListener('loadedmetadata', () => {
   needDetect = true; dirty = true; tipPending = true;
   if (skeletonOn) loadPose().catch(()=>{});
   pokeZoom();
-  if (workRestored){ workRestored = false; setTimeout(() => flashHint('📂 Stand von früher wiederhergestellt (Technik, Lesezeichen, Linien)'), 300); syncTechUI(); }
+  if (workRestored){ workRestored = false; setTimeout(() => flashHint('📂 Früherer Stand wiederhergestellt'), 300); syncTechUI(); }
   if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(onVideoFrame);
 });
 video.addEventListener('error', () => {
@@ -958,7 +968,7 @@ function stepPhase(d){
   const cur = bmGet(techPhase);   // erst zum 📌-Bild der aktuellen Phase, danach zur nächsten bzw. vorigen Phase
   if (cur != null && Math.abs(video.currentTime - cur) > 0.6 / fps){ seekTo(cur); dirty = true; return; }
   const n = Math.max(0, Math.min(T.phases.length - 1, techPhase + d));
-  if (n === techPhase){ flashHint(cur == null ? `📌 Phase ${phaseLabel(T, techPhase)} noch nicht gemerkt – Bild suchen und 📌 setzen` : `${d < 0 ? 'Erste' : 'Letzte'} Phase erreicht`); return; }
+  if (n === techPhase){ flashHint(cur == null ? `📌 Phase ${phaseLabel(T, techPhase)} noch nicht gemerkt` : `${d < 0 ? 'Erste' : 'Letzte'} Phase erreicht`); return; }
   techPhase = n; focusIdx = null; saveTech();
   const t = bmGet(techPhase); if (t != null) seekTo(t);
   syncTechUI(); tipPending = !isPlaying(); dirty = true;
@@ -1264,7 +1274,7 @@ function detect(){
   if (autoView && analysis && !isPlaying()){
     const vg = viewGuess();
     if (vg){ autoView = false; if (vg !== techView){ techView = vg; saveTech(); syncTechUI(); }
-      flashHint(`👁 Ansicht erkannt: ${vg === 'front' ? 'Vorne (frontal)' : 'Seite'} – bei Bedarf unter „Ansicht“ umstellen`, 3500); }
+      flashHint(`👁 Ansicht erkannt: ${vg === 'front' ? 'Vorne (frontal)' : 'Seite'}`, 3500); }
   }
 }
 
@@ -1419,6 +1429,20 @@ function drawTechOverlay(r, lw){
   }
   const focus = currentTech() && focusIdx != null && tr.res[focusIdx] ? focusIdx : null;
   if (focus != null) tr = { res: tr.res.map((x, i) => i === focus ? x : { ...x, val: null }) };
+  if (currentTech() && focus == null){
+    // Übersicht: nur die Gelenkpunkte in Statusfarbe (mehrere Prüfpunkte am selben Gelenk → schlechteste Farbe).
+    // Nummer, farbige Linien und Soll-Lage erst, wenn eine Zeile der Checkliste angetippt ist.
+    const RANK = { bad:4, near:3, unc:2, ok:1, info:0 }, pts = [], near = Math.max(6, lw * 2.5);
+    tr.res.forEach(res => {
+      if (res.val == null || !res.geo || !res.geo.at) return;
+      const p = toCanvasPx(res.geo.at, r), rk = RANK[res.st] ?? 0;
+      const q = pts.find(o => Math.hypot(o.x - p.x, o.y - p.y) < near);
+      if (!q) pts.push({ ...p, rk, st: res.st });
+      else if (rk > q.rk){ q.rk = rk; q.st = res.st; }
+    });
+    pts.sort((p, q) => p.rk - q.rk).forEach(p => dot(p, lw + 1.5, ST_COL[p.st] || WHITE));
+    return;
+  }
   const compact = focus == null;   // am Körper nur Nummern (Werte oben in der Box bzw. Checkliste) – angetippter Wert mit Text
   const side = analysis.dir > 0 ? 1 : -1;
   // erst Linien, dann Beschriftungen
@@ -1629,20 +1653,28 @@ function loadWork(){
 }
 function addMark(d){
   if (d.type === 'stock') marks = marks.filter(m => !(m.type === 'stock' && m.side === d.side && Math.abs(m.t - video.currentTime) < 0.6 / fps));   // pro Seite ein Stock
-  else if (marksNow().filter(m => m.type === 'ski').length >= 2){ flashHint('⚠️ Max. 2 Bodenlinien – erst eine mit 🗑 löschen'); return; }
+  else if (marksNow().filter(m => m.type === 'ski').length >= 2){ flashHint('⚠️ Max. 2 Bodenlinien – erst eine löschen'); return; }
   marks.push(d); selMark = null; markChanged();
+  if (tool) setTool(tool);   // Werkzeug nach dem Einzeichnen abschalten: kein versehentliches Neusetzen
   if (d.type === 'stock') saveNote(d.side);
 }
 function saveNote(side){
-  flashHint(onBookmark(video.currentTime) ? `🦯 Stock ${side} gespeichert` : `🦯 Stock ${side} eingezeichnet – nicht gespeichert, nur auf 📌 Phasen-Bildern`, 3500);
+  const other = side === 'L' ? 'R' : 'L', hasOther = marksNow().some(m => m.type === 'stock' && m.side === other);
+  flashHint(onBookmark(video.currentTime) ? `🦯 Stock ${side} gespeichert${hasOther ? '' : ` · weiter: Stock ${other}`}`
+                                          : `🦯 Stock ${side} gesetzt (gespeichert nur auf 📌)`, 3500);
 }
 /* 🗑-Knöpfe unter den Werkzeugen */
 let lastDelRow = '';
 function renderDelRow(){
   const now = skeletonOn && techView !== 'front' ? marksNow() : [], b = [];
-  if (now.some(m => m.type === 'stock' && m.side === 'L')) b.push('<button data-del="L">🗑 Stock L</button>');
-  if (now.some(m => m.type === 'stock' && m.side === 'R')) b.push('<button data-del="R">🗑 Stock R</button>');
-  if (skeletonOn && techView !== 'front' && marks.some(m => m.type === 'ski')) b.push('<button data-del="ski">🗑 Bodenlinie</button>');
+  // feste Spalten wie die Werkzeuge darüber: Stock L | Stock R | Boden (leere Plätze bleiben frei)
+  const hasL = now.some(m => m.type === 'stock' && m.side === 'L'), hasR = now.some(m => m.type === 'stock' && m.side === 'R');
+  const hasB = skeletonOn && techView !== 'front' && marks.some(m => m.type === 'ski');
+  if (hasL || hasR || hasB){
+    b.push(hasL ? '<button data-del="L">🗑 Stock L</button>' : '<span></span>');
+    b.push(hasR ? '<button data-del="R">🗑 Stock R</button>' : '<span></span>');
+    b.push(hasB ? '<button data-del="ski">🗑 Boden</button>' : '<span></span>');
+  }
   const html = b.join('');
   if (html !== lastDelRow){ $('delRow').innerHTML = html; $('delRow').classList.toggle('hidden', !html); lastDelRow = html; }
 }
@@ -1653,24 +1685,81 @@ $('delRow').addEventListener('click', e => {
   selMark = null; markChanged();
 });
 let hintTimer = null;
-function toolHint(){ return tool === 'ski' ? '⛰️ Entlang des Skis ziehen – Bodenlinie am Anstieg, gilt für das ganze Video'
-  : `🦯 Auf die Spitze von Stock ${toolSide(tool) === 'L' ? 'links' : 'rechts'} (aus Sicht des Läufers) tippen`; }
+function toolHint(){ return tool === 'ski' ? '⛰️ Entlang des Skis ziehen (nur am Anstieg nötig)'
+  : `🦯 Spitze von Stock ${toolSide(tool) === 'L' ? 'links' : 'rechts'} antippen`; }
 /* Stockspitze antippen: Griff = Hand der gewählten Seite (Mitte Handgelenk–Zeigefinger).
    Ein vorhandener Stock dieser Seite im selben Bild wird ersetzt (z. B. ein falscher Auto-Vorschlag). */
 function tapPole(tipN, side){
   const a = analysis, W = video.videoWidth, H = video.videoHeight;
-  if (!a){ flashHint('🦯 Keine Person erkannt – Stock vom Griff zur Spitze ziehen'); return; }
+  if (!a){ flashHint('🦯 Keine Person erkannt – Stock ziehen'); return; }
   const tip = { x: tipN.x * W, y: tipN.y * H };
   const [wi, ii] = side === 'L' ? [15, 19] : [16, 20], wr = a.all[wi], ix = a.all[ii];
-  if (!wr.ok){ flashHint(`🦯 Hand ${side} nicht erkannt – Stock vom Griff zur Spitze ziehen`); return; }
-  const g = ix.ok ? { x: (wr.x + ix.x) / 2, y: (wr.y + ix.y) / 2 } : { x: wr.x, y: wr.y };
-  if (Math.hypot(tip.x - g.x, tip.y - g.y) < 0.05 * H){ flashHint('🦯 Zu nah an der Hand – bitte auf die Stockspitze tippen'); return; }
+  if (!wr.ok){ flashHint(`🦯 Hand ${side} nicht erkannt – Stock ziehen`); return; }
+  let g = ix.ok ? { x: (wr.x + ix.x) / 2, y: (wr.y + ix.y) / 2 } : { x: wr.x, y: wr.y };
+  if (Math.hypot(tip.x - g.x, tip.y - g.y) < 0.05 * H){ flashHint('🦯 Zu nah an der Hand – Spitze antippen'); return; }
+  try{ const s = snapGrip(tip, g); if (s) g = s; }catch(e){ console.warn(e); }   // Griff auf den sichtbaren Schaft statt auf den Handrücken
   addMark({ type:'stock', side, a: { x: g.x / W, y: g.y / H }, b: { x: tipN.x, y: tipN.y }, t: video.currentTime });
 }
+/* Graustufen-Ausschnitt des aktuellen Videobilds (bleibt auf dem Gerät) */
+function grabGray(rx, ry, rw, rh, maxPx){
+  const W = video.videoWidth, H = video.videoHeight;
+  rx = Math.max(0, Math.floor(rx)); ry = Math.max(0, Math.floor(ry));
+  rw = Math.min(W - rx, Math.ceil(rw)); rh = Math.min(H - ry, Math.ceil(rh));
+  if (rw < 8 || rh < 8) return null;
+  const sc = Math.min(1, Math.sqrt(maxPx / (rw * rh)));
+  const cw = Math.max(1, Math.round(rw * sc)), ch = Math.max(1, Math.round(rh * sc));
+  const oc = document.createElement('canvas'); oc.width = cw; oc.height = ch;
+  const c2 = oc.getContext('2d', { willReadFrequently: true });
+  c2.drawImage(video, rx, ry, rw, rh, 0, 0, cw, ch);
+  const px = c2.getImageData(0, 0, cw, ch).data, G = new Float32Array(cw * ch);
+  for (let i = 0, j = 0; i < G.length; i++, j += 4) G[i] = 0.299 * px[j] + 0.587 * px[j + 1] + 0.114 * px[j + 2];
+  return { G, w: cw, h: ch, sc, rx, ry };
+}
+/* Von der angetippten Spitze aus den Stockschaft Richtung Hand suchen (dünne gerade Linie).
+   Ergebnis: Punkt auf dem Schaft in Höhe der Hand – oder null (dann bleibt der Handpunkt). */
+function snapGrip(tip, g){
+  const L = Math.hypot(g.x - tip.x, g.y - tip.y), pad = L * 0.3;
+  const img = grabGray(Math.min(tip.x, g.x) - pad, Math.min(tip.y, g.y) - pad, Math.abs(g.x - tip.x) + 2 * pad, Math.abs(g.y - tip.y) + 2 * pad, 1.2e6);
+  if (!img) return null;
+  const { G, w, h, sc, rx, ry } = img;
+  const toI = p => ({ x: (p.x - rx) * sc, y: (p.y - ry) * sc }), fromI = p => ({ x: p.x / sc + rx, y: p.y / sc + ry });
+  const T = toI(tip), P = toI(g), Li = L * sc;
+  const I = (x, y) => { x = Math.round(x); y = Math.round(y); return (x < 0 || y < 0 || x >= w || y >= h) ? NaN : G[y * w + x]; };
+  const ds = [...new Set([Math.round(Li * 0.006), Math.round(Li * 0.012), Math.round(Li * 0.02)].map(d => Math.max(2, d)))];
+  const ridge = (x, y, nx, ny) => {   // dünne Linie: heller oder dunkler als BEIDE Seiten
+    const c = I(x, y); if (c !== c) return 0;
+    let b = 0;
+    for (const d of ds){
+      const p = I(x + nx * d, y + ny * d), q = I(x - nx * d, y - ny * d);
+      if (p !== p || q !== q) continue;
+      b = Math.max(b, Math.min(p, q) - c, c - Math.max(p, q));
+    }
+    return Math.min(b, 50);
+  };
+  const score = u => { let s = 0, n = 0; for (let t = Li * 0.06; t <= Li * 0.8; t++){ s += ridge(T.x + u.x * t, T.y + u.y * t, -u.y, u.x); n++; } return n ? s / n : 0; };
+  const a0 = Math.atan2(P.y - T.y, P.x - T.x), all = [];
+  let best = -1, bu = null;
+  for (let da = -20; da <= 20; da += 0.5){
+    const a = a0 + da * Math.PI / 180, u = { x: Math.cos(a), y: Math.sin(a) }, v = score(u);
+    all.push(v); if (v > best){ best = v; bu = u; }
+  }
+  const base = all.slice().sort((x, y) => x - y)[all.length >> 1] || 0;
+  if (!bu || best < 5 || best < base * 1.5 + 2) return null;   // kein klarer Schaft sichtbar
+  const s = Math.max(Li * 0.5, Math.min(Li * 1.3, (P.x - T.x) * bu.x + (P.y - T.y) * bu.y));
+  const Q = { x: T.x + bu.x * s, y: T.y + bu.y * s };
+  if (Math.hypot(Q.x - P.x, Q.y - P.y) > Li * 0.15) return null;   // Schaft zu weit weg von der Hand: lieber nicht verschieben
+  return fromI(Q);
+}
+/* Hinweis: eine Zeile unter dem Video (Großansicht: über der Leiste), verschwindet von selbst */
+function setHint(text, show){
+  const d = $('drawHint'), b = $('hintBar');
+  d.textContent = b.textContent = text; d.title = b.title = text;
+  d.classList.toggle('hidden', !show); b.classList.toggle('off', !show);
+}
 function flashHint(msg, ms = 2500){
-  const h = $('drawHint'); h.textContent = msg; h.classList.remove('hidden');
+  setHint(msg, true);
   clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => { h.textContent = toolHint(); h.classList.toggle('hidden', !tool); }, ms);
+  hintTimer = setTimeout(() => setHint(tool ? toolHint() : '', !!tool), ms);
 }
 function setTool(t){
   tool = tool === t ? null : t;
@@ -1678,8 +1767,7 @@ function setTool(t){
   if (tool && !skeletonOn) $('skelBtn').click();   // Linien sind nur mit Skelett sichtbar
   document.querySelectorAll('.tools [data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
   selMark = null; clearTimeout(hintTimer);
-  $('drawHint').textContent = toolHint();
-  $('drawHint').classList.toggle('hidden', !tool);
+  setHint(tool ? toolHint() : '', !!tool);
   dirty = true;
 }
 document.querySelectorAll('.tools [data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
@@ -1817,6 +1905,7 @@ async function autoSuggest(){
     detect(); needDetect = false;
     const a = analysis;
     if (!a){ flashHint('🪄 Keine Person erkannt – anderes Bild wählen'); return; }
+    if (techView === 'front'){ flashHint('🪄 Stöcke nur in der Seitenansicht automatisch'); return; }
     const W = video.videoWidth, H = video.videoHeight;
     const pts = a.all.filter(p => p.ok);
     if (pts.length < 8){ flashHint('🪄 Person zu schlecht sichtbar'); return; }
@@ -1850,8 +1939,8 @@ async function autoSuggest(){
     const now = marksNow();
     const haveSide = sd => now.some(m => m.type === 'stock' && m.side === sd), haveSki = now.some(m => m.type === 'ski');
     const wantGrips = grips.filter(g => !haveSide(g.side)), havePoles = grips.length - wantGrips.length;
-    const wantSki = !haveSki && techView !== 'front';
-    if (!wantGrips.length && !wantSki){ flashHint('🪄 Stöcke' + (techView === 'front' ? '' : ' und Bodenlinie') + ' sind schon eingezeichnet'); return; }
+    const wantSki = false;   // Bodenlinie: für das erste Release nicht automatisch (zu unsicher)
+    if (!wantGrips.length){ flashHint('🪄 Stöcke sind schon eingezeichnet'); return; }
     const limbs = [];
     for (const s of [a.L, a.R]){ if (s.hip.ok && s.knee.ok) limbs.push([to(s.hip), to(s.knee)]); if (s.knee.ok && s.ank.ok) limbs.push([to(s.knee), to(s.ank)]); }
     const res = autoCore(G, cw, ch, { Hb: Hb * sc, dir: a.dir, grips: wantGrips, feet, limbs,
@@ -1861,11 +1950,9 @@ async function autoSuggest(){
     if (res.ski){ marks.push({ type:'ski', a: back(res.ski.a), b: back(res.ski.b), t, auto:true }); added.push(res.ski.est ? 'Bodenlinie (aus Fußstellung geschätzt)' : 'Bodenlinie'); }
     selMark = null; markChanged();
     const miss = res.notes.filter(n => n !== 'ski').map(n => 'Stock ' + n);
-    let msg = added.length ? `🪄 Vorgeschlagen: ${added.join(', ')} – bitte prüfen. Falsch? 🦯 Stock L/R wählen und auf die Spitze tippen` : '🪄 Nichts sicher erkannt – 🦯 Stock L/R wählen und auf die Spitze tippen';
-    if (havePoles) msg += ' (vorhandene Stöcke bleiben)';
-    if (added.length && !onBookmark(t)) msg += ' · nur auf 📌 Phasen-Bildern gespeichert';
-    if (miss.length && added.length) msg += ` · nicht sicher: ${miss.join(', ')}`;
-    flashHint(msg, 6000);
+    let msg = added.length ? `🪄 ${added.join(' + ')} vorgeschlagen – bitte prüfen` : '🪄 Kein Stock sicher erkannt – Spitze antippen';
+    if (miss.length && added.length) msg = `🪄 ${added.join(' + ')} vorgeschlagen · ${miss.join(', ')} nicht erkannt`;
+    flashHint(msg, 5000);
   }catch(e){
     console.error(e); flashHint('🪄 Auto-Vorschlag fehlgeschlagen');
   }finally{
@@ -1873,6 +1960,12 @@ async function autoSuggest(){
   }
 }
 $('autoBtn').onclick = autoSuggest;
+/* Experimentell: Auto-Vorschlag nur sichtbar, wenn in ⚙️ eingeschaltet (Standard: aus) */
+let autoExp = false;
+try{ autoExp = localStorage.getItem('ll-autoexp') === '1'; }catch(e){}
+function syncAutoExp(){ $('autoBtn').classList.toggle('hidden', !autoExp); $('autoExp').checked = autoExp; }
+$('autoExp').addEventListener('change', e => { autoExp = e.target.checked; try{ localStorage.setItem('ll-autoexp', autoExp ? '1' : '0'); }catch(_){} syncAutoExp(); });
+syncAutoExp();
 
 /* =========================================================
    Standbild speichern: sichtbarer Bildausschnitt + Skelett/Winkel/Linien + Checkliste als JPG.
@@ -1972,7 +2065,7 @@ function saveSnapshot(){
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
-  flashHint('📷 Standbild erstellt – „Bild sichern“ legt es in Fotos ab');
+  flashHint('📷 Standbild erstellt – „Bild sichern“ tippen');
 }
 $('fsSnap').onclick = saveSnapshot;
 $('snapTop').onclick = saveSnapshot;
@@ -2705,7 +2798,7 @@ function setOvr(i, v){
   const k = bmKey(), b = ovr[k] || (ovr[k] = {}), o = b[techPhase] || (b[techPhase] = {}), key = ovrKey(checks[i]);
   if (v === 'auto') delete o[key]; else o[key] = v;
   lastTechHtml = ''; lastFsChk = ''; tipPending = !isPlaying(); dirty = true; saveWork();
-  if (v !== 'auto' && bmGet(techPhase) == null) flashHint('✋ Urteil gesetzt – gespeichert wird es erst mit 📌 Phase merken', 3500);
+  if (v !== 'auto' && bmGet(techPhase) == null) flashHint('✋ Urteil gesetzt – gespeichert erst mit 📌', 3500);
 }
 function ovrHtml(r, i){
   const cur = r.man ? r.st : 'auto';
@@ -3030,7 +3123,7 @@ function loop(now){
     detect();
     needDetect = false; lastT = t; dirty = true;
   }
-  if (dirty){ render(); dirty = false; }
+  if (dirty){ dirty = false; render(); }   // erst zurücksetzen: render() kann die Fläche neu anpassen und dirty wieder setzen
   if (!scrubbing){ timeline.value = t; fsTime.value = t; updateTimeLabel(t); }
   handleTip();
 }
