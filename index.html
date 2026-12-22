@@ -85,15 +85,16 @@
     border:3px solid #fff;margin-top:-13px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
   input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--accent);border:3px solid #fff}
 
-  .grid3{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px;margin-bottom:10px}
-  .grid3 button{white-space:nowrap;padding:8px 6px;font-size:1rem}
+  .grid3{display:flex;gap:8px;margin-bottom:10px}
+  .grid3 button{flex:1;min-width:0;white-space:nowrap;padding:8px 6px;font-size:1.3rem}
   .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
   .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
   .autobtn{width:100%;margin:-4px 0 12px}
   .tools button{white-space:nowrap;font-size:.95rem;padding:8px 6px}
   .iconbtn{min-width:52px;font-size:1.25rem;padding:6px 10px}
   .snapbtn{width:100%;margin:0 0 12px}
-  .grid3 .playbtn{font-size:1.1rem}
+  .grid3 .playbtn{flex:1.6}
+  .grid3 #psBtn{font-size:1rem}
   .label{font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:2px 2px 6px}
   .fpsinfo{font-size:.82rem;color:var(--muted);font-weight:700;text-align:center;margin:-4px 0 10px}
 
@@ -169,7 +170,6 @@
   .prow .plab{flex:none;width:3.6rem;font-size:.75rem;font-weight:800;color:var(--muted)}
   .prow button{flex:1;min-width:0;min-height:46px;padding:0;font-size:.95rem;position:relative}
   .prow button .pin{position:absolute;top:1px;right:3px;font-size:.6rem}
-  .pstop{width:100%;margin:0 0 8px}
   .techinfo{margin:10px 0 0}
   .techinfo summary{font-size:.82rem;font-weight:800;color:var(--muted);cursor:pointer;padding:6px 0}
   .fschk .dim{opacity:.45}
@@ -317,9 +317,10 @@
       <div>
         <div class="label">Wiedergabe</div>
         <div class="grid3">
-          <button id="backBtn" aria-label="Ein Bild zurück">⏮ −1</button>
-          <button id="playBtn" class="primary playbtn">▶ Abspielen</button>
-          <button id="fwdBtn" aria-label="Ein Bild vor">+1 ⏭</button>
+          <button id="backBtn" aria-label="Ein Bild zurück">⏮</button>
+          <button id="playBtn" class="primary playbtn" aria-label="Abspielen / Pause">▶</button>
+          <button id="fwdBtn" aria-label="Ein Bild vor">⏭</button>
+          <button id="psBtn" class="hidden" aria-pressed="false" aria-label="Phasen-Stopp: an jedem 📌-Bild anhalten">📌⏸</button>
         </div>
         <div id="fpsInfo" class="fpsinfo hidden">1 Bild ≈ 0,033 s (30 Bilder/s)</div>
 
@@ -377,7 +378,6 @@
           </div>
           <div class="label">Phase</div>
           <div class="phases" id="phaseRow"></div>
-          <button id="psBtn" class="small pstop" aria-pressed="false">📌⏸ Phasen-Stopp – hält an jedem 📌-Bild</button>
           <div id="phaseWhen" class="phasewhen"></div>
           <div id="techCard" class="card techcard"></div>
         </div>
@@ -529,7 +529,7 @@ let lastPose = null, analysis = null;
 let marks = [], tool = null, bookmarks = {}, selfChk = {}, ovr = {}, autoView = false;   // Phasen-Lesezeichen: { 'technik|ansicht': { phase: zeit } } – nur für dieses Video
 let lastT = -1, needDetect = true, dirty = true, tipPending = false, scrubbing = false;
 let dpr = 1;
-let axesOn = new Set(['knie','rumpf','schien']), basisLeg = 'GL', basisArm = 'auto';
+let axesOn = new Set(), basisLeg = 'GL', basisArm = 'auto';
 try{
   const sa = JSON.parse(localStorage.getItem('ll-axes') || 'null');
   if (Array.isArray(sa)) axesOn = new Set(sa);
@@ -957,7 +957,7 @@ video.addEventListener('seeked', () => {
 function onPaused(){ tipPending = true; needDetect = true; }
 function onPlayState(){
   const p = isPlaying();
-  playBtn.textContent = p ? '⏸ Pause' : '▶ Abspielen';
+  playBtn.textContent = p ? '⏸' : '▶';
   $('fsPlay').textContent = p ? '⏸' : '▶';
   $('fsWhen').classList.toggle('playing', p);   // läuft: Phasenzeile abgeblendet (zeigt die gewählte, nicht die erkannte Phase)
   if (p) setTrainer('neutral', '▶ Video läuft … Pausiere, um die Hinweise zu sehen.', '');
@@ -1647,7 +1647,7 @@ function updateInfobox(){
   }
   const br = basisResults();
   const h = br.map((x, i) => `<div>${i + 1} ${esc(x.short)}: <span class="v" style="color:${ST_COL[x.st] || WHITE}">${esc(x.ist)}</span></div>`).join('');
-  infobox.innerHTML = h || (techMode === 'frei' ? 'Keine Winkel gewählt' : 'Technik oder Freie Messung wählen');
+  infobox.innerHTML = h || (techMode === 'frei' ? 'Winkel unten wählen' : 'Technik oder Freie Messung wählen');
 }
 
 /* =========================================================
@@ -2937,7 +2937,7 @@ function syncTechUI(){
   $('toolsBox').classList.toggle('hidden', techView === 'front');   // Stöcke & Bodenlinie nur in der Seitenansicht
   if (techView === 'front' && tool) setTool(tool);
   if (document.body.classList.contains('fs')) setTimeout(resizeCanvas, 0);   // Zeile „Anhalten bei“ ändert die Höhe der Zeitleiste
-  $('fsStop').classList.toggle('hidden', !T);   // Phasen-Stopp nur mit Technik (📌)
+  $('fsStop').classList.toggle('hidden', !T); $('psBtn').classList.toggle('hidden', !T);   // Phasen-Stopp nur mit Technik (📌)
   dirty = true;
   if (!T){ $('fsWhen').classList.add('hidden'); return; }
   if (techPhase >= T.phases.length) techPhase = 0;
@@ -2950,7 +2950,7 @@ function syncTechUI(){
   $('phaseRow').innerHTML = groups.map(gr => `<div class="prow">${gr.g ? `<span class="plab">${GRP[gr.g]}</span>` : ''}` +
     gr.items.map(i => `<button data-phase="${i}" aria-pressed="${i === techPhase}" aria-label="Phase ${phaseLabel(T, i)} ${esc(T.phases[i].name)}">${phaseLabel(T, i)}${bmGet(i) != null ? '<span class="pin">📌</span>' : ''}</button>`).join('') + '</div>').join('');
   const Pw = T.phases[techPhase];
-  $('phaseWhen').innerHTML = `🎯 <b>${phaseLabel(T, techPhase)} ${esc(Pw.name)}</b>${Pw.when ? ` – Anhalten bei: <b>${esc(Pw.when)}</b>` : ''}<span>Kurz davor pausieren, dann mit ⏮ −1 / +1 ⏭ Bild für Bild genau zu diesem Moment.</span>`;
+  $('phaseWhen').innerHTML = `🎯 <b>${phaseLabel(T, techPhase)} ${esc(Pw.name)}</b>${Pw.when ? ` – Anhalten bei: <b>${esc(Pw.when)}</b>` : ''}<span>Kurz davor pausieren, dann mit ⏮ / ⏭ Bild für Bild genau zu diesem Moment.</span>`;
   $('fsWhen').classList.remove('hidden');
   lastFsWhen = '';
   lastTechHtml = '';
