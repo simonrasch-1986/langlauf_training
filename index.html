@@ -130,6 +130,8 @@
   .selfl{margin:4px 0 0}
   .selfrow{display:flex;gap:10px;align-items:baseline;padding:8px 2px;border-bottom:1px solid var(--line);font-weight:700;font-size:.92rem;cursor:pointer;user-select:none;-webkit-user-select:none}
   .selfrow span:first-child{width:1.4rem;flex:none;text-align:center;font-weight:900}
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
   .st-ok{color:#22c55e}.st-near{color:#eab308}.st-bad{color:#f97316}.st-na{color:var(--muted)}.st-unc{color:var(--muted);font-style:italic}
   body.sun .st-ok{color:#0b7a00}body.sun .st-near{color:#8a5a00}body.sun .st-bad{color:#b33c00}
   .selfchk{margin:10px 0 0;padding-left:1.2em;font-size:.88rem;color:var(--muted);font-weight:600}
@@ -470,6 +472,10 @@ const GRENZ = [
   { k:'LOT', l:'Gesäß-/Kopflot „nah“ bis', h:'Abstand in % der Beinlänge', d:0.15, s:0.01, min:0.05, max:0.4, u:'%' },
   { k:'STRECK', l:'Bein gestreckt ab', h:'Kniewinkel für „Bein gestreckt“', d:165, s:1, min:150, max:178, u:'°' },
   { k:'KV', l:'Knie über Vorfuß ab', h:'Knie liegt so weit (in % der Fußlänge) vor dem Sprunggelenk', d:0.4, s:0.05, min:0, max:1, u:'%' },
+  { k:'T_AR', l:'Spielraum Arm-Rumpf (vorderer Arm)', h:'Gemessen wird durch die Gelenkmitten – das ergibt ca. 10° weniger als entlang der Armoberkante. Gilt nur für Untergrenzen (z. B. „> 70°“, „80–100°“)', d:10, s:1, min:0, max:25, u:'°' },
+  { k:'T_HF', l:'Spielraum Hüfte offen (ca. 180°)', h:'Hüftwinkel um 180° sind in 2D kaum messbar. Gilt für Untergrenzen ab 160°', d:10, s:1, min:0, max:25, u:'°' },
+  { k:'T_ELL', l:'Spielraum Arm gestreckt (ca. 180°)', h:'Ein gestreckter Arm misst in 2D selten über 170°. Gilt für Ellbogen-Untergrenzen ab 165°', d:10, s:1, min:0, max:25, u:'°' },
+  { k:'FAUST', l:'Handgelenk → Faust', h:'Für „Hand auf …höhe“ zählt die Faust: so weit über dem Handgelenk (in % der Rumpflänge). Nicht bei „unter …“', d:0.1, s:0.01, min:0, max:0.25, u:'%' },
   { k:'HAND', l:'Handhöhe Spielraum', h:'± in % der Rumpflänge („auf …höhe“: das 1,5-Fache)', d:0.12, s:0.01, min:0.04, max:0.3, u:'%', pm:true },
   { g:'Vorne / frontal (Richtwerte – Manual ohne Zahlen)' },
   { k:'F_ACHSE', l:'Schulter-/Hüftachse bis', h:'Abweichung der Achsen voneinander', d:6, s:1, min:2, max:20, u:'°' },
@@ -2599,7 +2605,8 @@ function measure(a, spec){
       const knee = legOf(a, 'GL') ? legOf(a, 'GL').knee : null;
       const Y = { kopf: nose.y - 0.5 * (a.shM.y - nose.y), auge: eye && eye.ok ? eye.y : nose.y, schulter: a.shM.y,
                   brust: a.shM.y + 0.35 * torso, huefte: a.hipM.y };
-      const y = arm.wr.y;
+      const fist = (mode === 'below' || lvl === 'ueberKnie') ? 0 : CFG.FAUST * Math.abs(torso);   // Faust liegt über dem Handgelenk
+      const y = arm.wr.y - fist;
       if (lvl === 'ueberKnie'){ if (knee && knee.ok) val = y > a.hipM.y && y < knee.y + tol; }
       else if (mode === 'above') val = y <= Y[lvl] + tol;
       else if (mode === 'below') val = y >= Y[lvl] - tol;
@@ -2609,7 +2616,7 @@ function measure(a, spec){
         const bw = 0.5 * Math.abs(torso);
         const yr = lvl === 'ueberKnie' ? [a.hipM.y, refY + tol] : mode === 'above' ? [Y[lvl] - 1.2 * Math.abs(torso), Y[lvl] + tol]
                  : mode === 'below' ? [Y[lvl] - tol, Y[lvl] + 1.2 * Math.abs(torso)] : [Y[lvl] - tol * 1.5, Y[lvl] + tol * 1.5];
-        geo = { refs:[[{ x: arm.wr.x - 0.4 * Math.abs(torso), y: refY }, { x: arm.wr.x + 0.4 * Math.abs(torso), y: refY }]], at:arm.wr,
+        geo = { refs:[[{ x: arm.wr.x - 0.4 * Math.abs(torso), y: refY }, { x: arm.wr.x + 0.4 * Math.abs(torso), y: refY }]], at:{ x: arm.wr.x, y },
                 ghost:{ type:'band', x0: arm.wr.x - bw, x1: arm.wr.x + bw, y0: yr[0], y1: yr[1] } };
       }
     }
@@ -2793,7 +2800,12 @@ function evaluate(a, spec){
       ist = r.kind === 'frac' ? Math.round(r.val * 100) + ' %' : Math.round(r.val) + '°';
     }
     else {
-      const t = r.target, v = r.val;
+      let t = r.target; const v = r.val;
+      const ty = spec[0].split(':')[0];
+      if (t.min != null){   // 2D-Spielräume: nur Untergrenzen, DSV-Zahl bleibt angezeigt
+        const ex = ty === 'ar' ? CFG.T_AR : ty === 'hf' && t.min >= 160 ? CFG.T_HF : ty === 'ell' && t.min >= 165 ? CFG.T_ELL : 0;
+        if (ex) t = { ...t, min: t.min - ex };
+      }
       const tol = r.kind === 'frac' ? CFG.GELB_LOT : r.kind === 'diff' ? CFG.GELB_PAR : CFG.GELB_WINKEL;
       const lo = t.min != null ? t.min - v : -Infinity;   // >0: zu klein
       const hi = t.max != null ? v - t.max : -Infinity;   // >0: zu groß
