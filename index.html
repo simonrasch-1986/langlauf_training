@@ -1625,6 +1625,14 @@ function updateInfobox(){
   const vg = T0 && skeletonOn && poseLandmarker && !isPlaying() ? viewGuess() : null, vf = $('viewFix');   // falsche Ansicht: Warnung direkt im Video
   if (vg && vg !== techView){ vf.dataset.v = vg; vf.textContent = vg === 'front' ? '⚠️ Von vorne gefilmt? → Vorne' : '⚠️ Von der Seite gefilmt? → Seite'; vf.classList.remove('hidden'); }
   else vf.classList.add('hidden');
+  if (T0){   // Phasenzeile der Großansicht immer aktualisieren – auch ohne Skelett (Phasen zuordnen ohne Skelett)
+    const tr0 = skeletonOn && poseLandmarker && analysis ? techResults() : null, P0 = T0.phases[techPhase];
+    const m0 = tr0 ? tr0.res.filter(x => x.st !== 'na' && x.st !== 'unc').concat(tr0.self.filter(x => x.st !== 'open')) : [];
+    const ok0 = m0.filter(x => x.st === 'ok').length;
+    const fw = `<span class="w1">🎯 ${phaseLabel(T0, techPhase)} ${esc(P0.name)}${m0.length ? ` · <b style="color:${ok0 === m0.length ? NEON : YELLOW}">${ok0}/${m0.length} ✓</b>` : ''} ${fsChkOn ? '▴' : '▾'}</span>` +
+               (P0.when ? `<span class="w2">Anhalten bei: ${esc(P0.when)}</span>` : '');
+    if (fw !== lastFsWhen){ $('fsWhenTxt').innerHTML = fw; lastFsWhen = fw; }
+  }
   infobox.classList.toggle('hidden', !skeletonOn || !poseLandmarker);
   if (!skeletonOn || !poseLandmarker) return;
   const a = analysis;
@@ -1637,10 +1645,7 @@ function updateInfobox(){
   if (currentTech()){
     const tr = techResults(), T = currentTech();
     const m = tr ? tr.res.filter(x => x.st !== 'na' && x.st !== 'unc').concat(tr.self.filter(x => x.st !== 'open')) : [];
-    const ok = m.filter(x => x.st === 'ok').length, P = T.phases[techPhase];
-    const fw = `<span class="w1">🎯 ${phaseLabel(T, techPhase)} ${esc(P.name)}${m.length ? ` · <b style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</b>` : ''} ${fsChkOn ? '▴' : '▾'}</span>` +
-               (P.when ? `<span class="w2">Anhalten bei: ${esc(P.when)}</span>` : '');
-    if (fw !== lastFsWhen){ $('fsWhenTxt').innerHTML = fw; lastFsWhen = fw; }
+    const ok = m.filter(x => x.st === 'ok').length;
     if (document.body.classList.contains('fs')){ infobox.classList.add('hidden'); return; }   // Großansicht: steht in der Phasenzeile
     infobox.innerHTML = `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${phaseLabel(T, techPhase)}: ${esc(T.phases[techPhase].name)}${m.length ? ` · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span>` : ''}</div>`;
     return;
