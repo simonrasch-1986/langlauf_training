@@ -678,7 +678,7 @@ function loadVideo(file){
   marks = []; selMark = null; bookmarks = {}; selfChk = {}; ovr = {}; lastPose = null; analysis = null; lastT = -1;
   workKey = 'll-work:' + [file.name, file.size, file.lastModified].join('|');
   workTech = null; workRestored = loadWork();
-  if (workTech){ techMode = workTech.mode; techView = workTech.view === 'front' ? 'front' : 'side'; techSide = workTech.side === 'R' ? 'R' : 'L'; techPhase = +workTech.phase || 0; }
+  if (workTech){ techMode = workTech.mode; techView = workTech.view === 'front' ? 'front' : 'side'; techSide = workTech.side === 'R' ? 'R' : 'L'; techPhase = +workTech.phase || 0; carryPins(); }
   else { techPhase = 0; }   // neues Video: Technik und Ansicht vom letzten Video übernehmen (nächster Athlet)
   techKept = !workTech && !!TECH[techMode];
   autoView = !workTech;   // neues Video: Ansicht nach dem ersten erkannten Bild vorschlagen
@@ -1026,7 +1026,7 @@ $('fsPin').onclick = () => {   // 📌 in der Großansicht: Bild für diese Phas
   saveTech(); syncTechUI(); tipPending = true; dirty = true;
   flashHint(`📌 Phase ${n} gemerkt`);
 };
-$('viewFix').onclick = e => { e.stopPropagation(); const v = $('viewFix').dataset.v; if (v !== 'front' && v !== 'side') return; techView = v; autoView = false; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; };
+$('viewFix').onclick = e => { e.stopPropagation(); const v = $('viewFix').dataset.v; if (v !== 'front' && v !== 'side') return; techView = v; carryPins(); autoView = false; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; };
 $('fsBack').onclick = () => step(-1);
 $('fsFwd').onclick  = () => step(+1);
 $('fsPlay').addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); togglePlay(); });
@@ -1319,7 +1319,7 @@ function detect(){
   analysis = lastPose ? analyze(lastPose) : null;
   if (autoView && analysis && !isPlaying()){
     const vg = viewGuess();
-    if (vg){ autoView = false; if (vg !== techView){ techView = vg; saveTech(); syncTechUI(); }
+    if (vg){ autoView = false; if (vg !== techView){ techView = vg; carryPins(); saveTech(); syncTechUI(); }
       flashHint(`👁 Ansicht erkannt: ${vg === 'front' ? 'Vorne (frontal)' : 'Seite'}`, 3500); }
   }
 }
@@ -2968,16 +2968,26 @@ document.querySelectorAll('#sideRow [data-side]').forEach(b => b.addEventListene
 }));
 document.querySelectorAll('#viewRow [data-view]').forEach(b => b.addEventListener('click', () => {
   autoView = false;
-  techView = b.dataset.view; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
+  techView = b.dataset.view; carryPins(); focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
 $('techToggle').onclick = () => { techPickOpen = !techPickOpen; syncTechUI(); };
 function bmKey(){ return techMode + '|' + techView; }
+/* Ansicht gewechselt (von Hand oder automatisch erkannt): 📌 gehören zum Video, nicht zur Ansicht – mitnehmen,
+   sonst verschwinden z. B. Phasen, die ohne Skelett gesetzt wurden, wenn danach die Ansicht erkannt wird */
+function carryPins(){
+  const k = bmKey(), o = techMode + '|' + (techView === 'front' ? 'side' : 'front');
+  const has = b => b && Object.keys(b).length > 0;
+  if (!has(bookmarks[o])) return;
+  bookmarks[k] = Object.assign({}, bookmarks[o], bookmarks[k] || {}); delete bookmarks[o];   // zusammenführen, vorhandene 📌 dieser Ansicht gehen vor
+  for (const st of [selfChk, ovr]) if (st[o]){ st[k] = Object.assign({}, st[o], st[k] || {}); delete st[o]; }
+  psTarget = null;
+}
 function bmGet(i){ const b = bookmarks[bmKey()]; return b && b[i] != null ? b[i] : null; }
 function seekTo(t){ pause(); video.currentTime = t; emuTime = t; }
 $('techCard').addEventListener('toggle', e => { if (e.target.classList.contains('techinfo')){ infoOpen = e.target.open; lastTechHtml = ''; } }, true);
 $('techCard').addEventListener('click', e => {
   const vf = e.target.closest('[data-view-fix]');
-  if (vf){ techView = vf.dataset.viewFix; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; return; }
+  if (vf){ techView = vf.dataset.viewFix; carryPins(); focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; return; }
   const ob = e.target.closest('[data-ovr]'); if (ob){ setOvr(+ob.dataset.oi, ob.dataset.ovr); return; }
   const bb = e.target.closest('[data-bm]');
   if (bb){
