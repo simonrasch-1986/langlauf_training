@@ -85,15 +85,16 @@
     border:3px solid #fff;margin-top:-13px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
   input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:var(--accent);border:3px solid #fff}
 
-  .grid3{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:8px;margin-bottom:10px}
-  .grid3 button{white-space:nowrap;padding:8px 6px;font-size:1rem}
+  .grid3{display:flex;gap:8px;margin-bottom:10px}
+  .grid3 button{flex:1;min-width:0;white-space:nowrap;padding:8px 6px;font-size:1.3rem}
   .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-  .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
   .autobtn{width:100%;margin:-4px 0 12px}
-  .tools button{white-space:nowrap;font-size:.95rem;padding:8px 6px}
+  .tools button{white-space:nowrap;font-size:.82rem;padding:8px 4px}
   .iconbtn{min-width:52px;font-size:1.25rem;padding:6px 10px}
   .snapbtn{width:100%;margin:0 0 12px}
-  .grid3 .playbtn{font-size:1.1rem}
+  .grid3 .playbtn{flex:1.6}
+  .grid3 #psBtn{font-size:1rem}
   .label{font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:2px 2px 6px}
   .fpsinfo{font-size:.82rem;color:var(--muted);font-weight:700;text-align:center;margin:-4px 0 10px}
 
@@ -129,6 +130,8 @@
   .selfl{margin:4px 0 0}
   .selfrow{display:flex;gap:10px;align-items:baseline;padding:8px 2px;border-bottom:1px solid var(--line);font-weight:700;font-size:.92rem;cursor:pointer;user-select:none;-webkit-user-select:none}
   .selfrow span:first-child{width:1.4rem;flex:none;text-align:center;font-weight:900}
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
   .st-ok{color:#22c55e}.st-near{color:#eab308}.st-bad{color:#f97316}.st-na{color:var(--muted)}.st-unc{color:var(--muted);font-style:italic}
   body.sun .st-ok{color:#0b7a00}body.sun .st-near{color:#8a5a00}body.sun .st-bad{color:#b33c00}
   .selfchk{margin:10px 0 0;padding-left:1.2em;font-size:.88rem;color:var(--muted);font-weight:600}
@@ -153,7 +156,7 @@
   .ggroup{margin:14px 0 0;font-size:.8rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
   .techtoggle{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;margin-bottom:10px;border-color:var(--accent)}
   .fsbar{display:none}
-  .delrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:-4px 0 12px}
+  .delrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:-4px 0 12px}
   .delrow button{min-height:44px;font-size:.88rem;padding:6px;border-color:var(--danger);color:var(--danger)}
   .phasewhen{border:2px solid var(--accent);border-radius:12px;padding:8px 10px;margin:4px 0 10px;font-weight:700;font-size:.92rem}
   .phasewhen b{color:var(--accent)}
@@ -213,11 +216,16 @@
     body.fs .fsbtns{position:fixed;top:0;bottom:0;right:calc(4px + env(safe-area-inset-right));width:64px;z-index:4;display:flex;flex-direction:column;justify-content:center;gap:6px}
     body.fs .fsbtns button{flex:none!important;width:64px;min-height:40px;background:rgba(0,0,0,.55)}
     body.fs .fsbtns #fsPlay{min-height:56px}
-    body.fs .fsbtns #fsSnap{margin-top:10px}
     body.fs .chip{right:calc(76px + env(safe-area-inset-right))}
     body.fs .fschk .chk{grid-template-columns:1.3rem 1fr auto;font-size:.7rem}
     body.fs .fschk .soll{display:none}   /* schmale Liste: Soll steht beim Antippen grün im Video */
     body.fs .fschk .chk .lbl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  }
+  @media (orientation:landscape) and (max-height:340px){   /* quer mit wenig Höhe (z. B. Safari mit Leisten): Knöpfe in zwei Spalten */
+    body.fs .fsbar{padding-right:calc(144px + env(safe-area-inset-right))}
+    body.fs .fsbtns{width:134px;display:grid;grid-template-columns:64px 64px;align-content:center;gap:6px}
+    body.fs .fsbtns button,body.fs .fsbtns #fsPlay{min-height:44px}
+    body.fs .chip{right:calc(144px + env(safe-area-inset-right))}
   }
   .fschk .soll{color:#c3ccd6}
   body.fs .fsbtns button[aria-pressed="true"]{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
@@ -226,6 +234,21 @@
   body.ws h1{font-size:1.15rem}
   body.ws header{margin-bottom:8px}
   .appfoot{font-size:.75rem;color:var(--muted);font-weight:600;text-align:center;margin:18px 8px 4px;line-height:1.5}
+  .rhyinfo{margin:10px 0 0}
+  .rhyinfo summary{font-size:.82rem;font-weight:800;color:var(--muted);cursor:pointer;padding:6px 0}
+  .rhy{display:grid;grid-template-columns:4.4rem 1fr 4.2rem;gap:8px;align-items:center;font-size:.82rem;font-weight:700;padding:3px 0}
+  .rhy .bar{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden}
+  .rhy .bar i{display:block;height:100%;background:var(--accent)}
+  .rhy span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .rhysum{font-size:.85rem;font-weight:700;margin:6px 0 0}
+  .cmphead{display:flex;gap:8px;align-items:baseline;margin-bottom:8px}
+  .cmphead .hint{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cmpstage{background:#000;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
+  .cmpstage video{display:block;width:100%;max-height:42vh;object-fit:contain;background:#000}
+  .cmpbtns{display:flex;gap:8px}
+  .cmpbtns button{flex:1;min-width:0;padding:6px 4px;font-size:1.1rem}
+  .cmpbtns #cmpBoth{flex:1.6;font-size:.95rem}
+  #stripImg{width:100%;border-radius:10px;border:2px solid var(--line);margin:8px 0}
   .loadingmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2rem;background:rgba(0,0,0,.6);pointer-events:none}
 
   @media (orientation:landscape) and (min-width:900px){
@@ -239,11 +262,11 @@
   <header>
     <div>
       <h1>⛷️ Langlauf-Videoanalyse</h1>
-      <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät · <span style="color:var(--warn)">Testversion mit Offline-Modus</span></div>
+      <div class="privacy">🔒 Videos bleiben 100 % auf diesem Gerät · <span style="color:var(--warn)">Testversion</span></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="small wsonly" data-pick="gallery">📁 Video</button>
-      <button id="snapTop" class="small iconbtn wsonly" aria-label="Standbild speichern">📷</button>
+      <button id="snapTop" class="small iconbtn wsonly" aria-label="Standbild teilen oder sichern">📤</button>
       <button id="skelBtn" class="small iconbtn wsonly" aria-pressed="true" aria-label="Skelett ein/aus">🦴</button>
       <button id="grenzBtn" class="small iconbtn" aria-label="Grenzwerte">⚙️</button>
       <button id="sunBtn" class="small iconbtn" aria-pressed="false" aria-label="Sonnenmodus">☀️</button>
@@ -252,6 +275,7 @@
 
   <!-- Datei-Eingaben (versteckt) -->
   <input id="fileGallery" type="file" accept="video/*,video/quicktime,.mov,.mp4,.m4v" class="hidden">
+  <input id="fileCmp" type="file" accept="video/*,video/quicktime,.mov,.mp4,.m4v" class="hidden">
 
   <!-- Startbildschirm -->
   <section id="hero" class="card hero">
@@ -295,7 +319,6 @@
           </div><div class="fsR">
           <button id="fsSpeed" aria-label="Geschwindigkeit wechseln">100%</button>
           <button id="fsStop" aria-pressed="false" aria-label="Phasen-Stopp: an jedem 📌-Bild anhalten">📌⏸</button>
-          <button id="fsSnap" aria-label="Standbild speichern">📷</button>
           <button id="fsClose" aria-label="Großansicht schließen">✕</button>
           </div>
         </div>
@@ -308,13 +331,21 @@
       <div id="timeLabel" class="time">0:00.00 / 0:00.00</div>
     </div>
 
+    <div id="cmpBox" class="card hidden">
+      <div class="cmphead"><b>🆚 Vergleich</b><span id="cmpName" class="hint"></span></div>
+      <div class="cmpstage"><video id="cmpVideo" playsinline webkit-playsinline muted preload="auto"></video></div>
+      <div class="timerow"><input id="cmpTime" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zeitleiste Vergleichsvideo"><div id="cmpLabel" class="time">0:00.00</div></div>
+      <div class="cmpbtns"><button id="cmpBack" aria-label="Vergleichsvideo ein Bild zurück">⏮</button><button id="cmpBoth" class="primary">▶ beide</button><button id="cmpFwd" aria-label="Vergleichsvideo ein Bild vor">⏭</button><button id="cmpFlip" aria-pressed="false" aria-label="Vergleichsvideo spiegeln">⇋</button><button id="cmpClose" aria-label="Vergleich schließen">✕</button></div>
+    </div>
+
     <div class="controls">
       <div>
         <div class="label">Wiedergabe</div>
         <div class="grid3">
-          <button id="backBtn" aria-label="Ein Bild zurück">⏮ −1</button>
-          <button id="playBtn" class="primary playbtn">▶ Abspielen</button>
-          <button id="fwdBtn" aria-label="Ein Bild vor">+1 ⏭</button>
+          <button id="backBtn" aria-label="Ein Bild zurück">⏮</button>
+          <button id="playBtn" class="primary playbtn" aria-label="Abspielen / Pause">▶</button>
+          <button id="fwdBtn" aria-label="Ein Bild vor">⏭</button>
+          <button id="psBtn" class="hidden" aria-pressed="false" aria-label="Phasen-Stopp: an jedem 📌-Bild anhalten">📌⏸</button>
         </div>
         <div id="fpsInfo" class="fpsinfo hidden">1 Bild ≈ 0,033 s (30 Bilder/s)</div>
 
@@ -325,12 +356,14 @@
           <button data-rate="0.25" aria-pressed="false">25 %</button>
           <button data-rate="0.1" aria-pressed="false">10 %</button>
         </div>
+        <button id="cmpBtn" class="small" style="width:100%;margin:0 0 12px">🆚 Vergleichsvideo darunter laden</button>
         <div id="toolsBox">
         <div class="label">Werkzeuge</div>
         <div class="tools">
           <button id="stockLBtn" data-tool="stockL" aria-pressed="false">🦯 Stock L</button>
           <button id="stockRBtn" data-tool="stockR" aria-pressed="false">🦯 Stock R</button>
           <button id="skiBtn" data-tool="ski" aria-pressed="false">⛰️ Boden</button>
+          <button id="ptsBtn" data-tool="pts" aria-pressed="false">✋ Punkte</button>
         </div>
         <button id="autoBtn" class="autobtn hidden">🪄 Auto-Vorschlag Stöcke</button>
         <div id="delRow" class="delrow hidden"></div>
@@ -422,11 +455,22 @@
   </div>
 </div>
 
+<div id="stripSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="stripTitle">
+  <div>
+    <h2 id="stripTitle">🎞️ Bildreihe</h2>
+    <p class="hint" style="margin:0">Aus den 📌-Bildern dieses Videos. Entsteht nur auf diesem Gerät.</p>
+    <img id="stripImg" alt="Bildreihe der Phasen">
+    <div class="grid2"><button id="stripShare" class="primary">📤 Teilen / sichern</button><button id="stripClose">Schließen</button></div>
+  </div>
+</div>
+
 <div id="grenzSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="grenzTitle">
   <div>
     <h2 id="grenzTitle">⚙️ Grenzwerte</h2>
     <p class="hint" style="margin:0">Allgemeine Toleranzen für alle Techniken. Die Sollwerte aus dem DSV-Manual (z. B. Rumpf 40–50°) bleiben unverändert. Gespeichert nur auf diesem Gerät. Geänderte Werte sind gelb.</p>
     <div id="grenzList"></div>
+    <div id="resetBox" class="hidden"><h3 style="margin:16px 0 4px;font-size:1rem">🎬 Dieses Video</h3>
+    <button id="resetVid" class="small" style="width:100%;border-color:var(--danger);color:var(--danger)">↺ Analyse dieses Videos löschen</button></div>
     <h3 style="margin:16px 0 4px;font-size:1rem">🧪 Experimentell</h3>
     <label class="chkline"><input type="checkbox" id="autoExp"> 🪄 Auto-Vorschlag Stöcke anzeigen (nur Seitenansicht, noch unzuverlässig)</label>
     <div class="grid2" style="margin-top:14px">
@@ -462,6 +506,10 @@ const GRENZ = [
   { k:'LOT', l:'Gesäß-/Kopflot „nah“ bis', h:'Abstand in % der Beinlänge', d:0.15, s:0.01, min:0.05, max:0.4, u:'%' },
   { k:'STRECK', l:'Bein gestreckt ab', h:'Kniewinkel für „Bein gestreckt“', d:165, s:1, min:150, max:178, u:'°' },
   { k:'KV', l:'Knie über Vorfuß ab', h:'Knie liegt so weit (in % der Fußlänge) vor dem Sprunggelenk', d:0.4, s:0.05, min:0, max:1, u:'%' },
+  { k:'T_AR', l:'Spielraum Arm-Rumpf (vorderer Arm)', h:'Gemessen wird durch die Gelenkmitten – das ergibt ca. 10° weniger als entlang der Armoberkante. Gilt nur für Untergrenzen (z. B. „> 70°“, „80–100°“)', d:10, s:1, min:0, max:25, u:'°' },
+  { k:'T_HF', l:'Spielraum Hüfte offen (ca. 180°)', h:'Hüftwinkel um 180° sind in 2D kaum messbar. Gilt für Untergrenzen ab 160°', d:10, s:1, min:0, max:25, u:'°' },
+  { k:'T_ELL', l:'Spielraum Arm gestreckt (ca. 180°)', h:'Ein gestreckter Arm misst in 2D selten über 170°. Gilt für Ellbogen-Untergrenzen ab 165°', d:10, s:1, min:0, max:25, u:'°' },
+  { k:'FAUST', l:'Handgelenk → Faust', h:'Für „Hand auf …höhe“ zählt die Faust: so weit über dem Handgelenk (in % der Rumpflänge). Nicht bei „unter …“', d:0.1, s:0.01, min:0, max:0.25, u:'%' },
   { k:'HAND', l:'Handhöhe Spielraum', h:'± in % der Rumpflänge („auf …höhe“: das 1,5-Fache)', d:0.12, s:0.01, min:0.04, max:0.3, u:'%', pm:true },
   { g:'Vorne / frontal (Richtwerte – Manual ohne Zahlen)' },
   { k:'F_ACHSE', l:'Schulter-/Hüftachse bis', h:'Abweichung der Achsen voneinander', d:6, s:1, min:2, max:20, u:'°' },
@@ -506,7 +554,7 @@ const NEON = '#39ff14', YELLOW = '#ffe600', ORANGE = '#ff9f1a', WHITE = '#ffffff
 const $ = id => document.getElementById(id);
 const video = $('video'), canvas = $('overlay'), ctx = canvas.getContext('2d'), stage = $('stage');
 const timeline = $('timeline'), timeLabel = $('timeLabel'), playBtn = $('playBtn');
-const infobox = $('infobox'), aiChip = $('aiChip');
+const infobox = $('infobox'), aiChip = $('aiChip'), cmpV = $('cmpVideo');
 
 /* =========================================================
    Zustand
@@ -517,11 +565,11 @@ let fps = 30, minFrameDelta = Infinity, lastMeta = null;
 let skeletonOn = true;
 try{ skeletonOn = localStorage.getItem('ll-skel') !== '0'; }catch(e){}   // Skelett ein/aus wird gemerkt
 let poseLandmarker = null, poseImg = null, mkImg = null, mpLoading = null, tsLast = 0;   // poseImg: Einzelbild-Modus für angehaltenes Video
-let lastPose = null, analysis = null;
+let lastPose = null, rawPose = null, analysis = null, corr = [];   // corr: von Hand verschobene Gelenkpunkte { t, i, x, y } (normiert)
 let marks = [], tool = null, bookmarks = {}, selfChk = {}, ovr = {}, autoView = false;   // Phasen-Lesezeichen: { 'technik|ansicht': { phase: zeit } } – nur für dieses Video
 let lastT = -1, needDetect = true, dirty = true, tipPending = false, scrubbing = false;
 let dpr = 1;
-let axesOn = new Set(['knie','rumpf','schien']), basisLeg = 'GL', basisArm = 'auto';
+let axesOn = new Set(), basisLeg = 'GL', basisArm = 'auto';
 try{
   const sa = JSON.parse(localStorage.getItem('ll-axes') || 'null');
   if (Array.isArray(sa)) axesOn = new Set(sa);
@@ -637,7 +685,15 @@ $('grenzList').addEventListener('click', e => {
   fixGrenzPairs(x.k); applyGrenz();
 });
 $('grenzReset').onclick = () => { for (const x of GRENZ) if (x.k) CFG[x.k] = x.d; applyGrenz(); };
-$('grenzBtn').onclick = () => { renderGrenz(); $('grenzSheet').classList.remove('hidden'); };
+$('grenzBtn').onclick = () => { renderGrenz(); $('resetBox').classList.toggle('hidden', !(workKey && video.videoWidth)); $('grenzSheet').classList.remove('hidden'); };
+$('resetVid').onclick = () => {   // nur die Analyse des geladenen Videos löschen – Video, Technik und Einstellungen bleiben
+  if (!workKey || !confirm('Phasen, Stöcke, Bodenlinie, korrigierte Punkte, Haken und Urteile dieses Videos löschen?')) return;
+  marks = []; bookmarks = {}; selfChk = {}; ovr = {}; corr = []; selMark = null; focusIdx = null; techPhase = 0; psTarget = null; reapplyCorr();
+  try{ localStorage.removeItem(workKey); }catch(e){}
+  saveTech(); syncTechUI(); lastTechHtml = ''; lastFsChk = ''; dirty = true; tipPending = !isPlaying();
+  $('grenzSheet').classList.add('hidden');
+  flashHint('↺ Analyse dieses Videos gelöscht');
+};
 $('grenzClose').onclick = () => $('grenzSheet').classList.add('hidden');
 $('grenzSheet').addEventListener('click', e => { if (e.target.id === 'grenzSheet') $('grenzSheet').classList.add('hidden'); });
 $('tipsClose').onclick = hideTips;
@@ -659,10 +715,10 @@ function loadVideo(file){
   currentFile = file;
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
-  marks = []; selMark = null; bookmarks = {}; selfChk = {}; ovr = {}; lastPose = null; analysis = null; lastT = -1;
+  marks = []; selMark = null; bookmarks = {}; selfChk = {}; ovr = {}; corr = []; lastPose = rawPose = null; analysis = null; lastT = -1;
   workKey = 'll-work:' + [file.name, file.size, file.lastModified].join('|');
   workTech = null; workRestored = loadWork();
-  if (workTech){ techMode = workTech.mode; techView = workTech.view === 'front' ? 'front' : 'side'; techSide = workTech.side === 'R' ? 'R' : 'L'; techPhase = +workTech.phase || 0; }
+  if (workTech){ techMode = workTech.mode; techView = workTech.view === 'front' ? 'front' : 'side'; techSide = workTech.side === 'R' ? 'R' : 'L'; techPhase = +workTech.phase || 0; carryPins(); }
   else { techPhase = 0; }   // neues Video: Technik und Ansicht vom letzten Video übernehmen (nächster Athlet)
   techKept = !workTech && !!TECH[techMode];
   autoView = !workTech;   // neues Video: Ansicht nach dem ersten erkannten Bild vorschlagen
@@ -922,8 +978,8 @@ function phaseStopHit(){
   tipPending = true; dirty = true;
   if (T) flashHint(`📌 ${phaseLabel(T, techPhase)} ${T.phases[techPhase].name} – antippen = weiter`, 2500);
 }
-function syncStop(){ $('fsStop').setAttribute('aria-pressed', String(phaseStop)); }
-$('fsStop').onclick = () => {
+function syncStop(){ $('fsStop').setAttribute('aria-pressed', String(phaseStop)); $('psBtn').setAttribute('aria-pressed', String(phaseStop)); }
+$('fsStop').onclick = $('psBtn').onclick = () => {
   phaseStop = !phaseStop; psTarget = null; syncStop();
   try{ localStorage.setItem('ll-pstop', phaseStop ? '1' : '0'); }catch(e){}
   flashHint(!phaseStop ? 'Phasen-Stopp aus' : pinList().length ? '📌⏸ Phasen-Stopp an – hält an jedem 📌-Bild' : '📌⏸ Phasen-Stopp an – erst Phasen mit 📌 merken');
@@ -941,9 +997,10 @@ video.addEventListener('seeked', () => {
 function onPaused(){ tipPending = true; needDetect = true; }
 function onPlayState(){
   const p = isPlaying();
-  playBtn.textContent = p ? '⏸ Pause' : '▶ Abspielen';
+  playBtn.textContent = p ? '⏸' : '▶';
   $('fsPlay').textContent = p ? '⏸' : '▶';
-  $('fsWhen').classList.toggle('playing', p);   // läuft: Phasenzeile abgeblendet (zeigt die gewählte, nicht die erkannte Phase)
+  $('fsWhen').classList.toggle('playing', p);
+  cmpSync();   // läuft: Phasenzeile abgeblendet (zeigt die gewählte, nicht die erkannte Phase)
   if (p) setTrainer('neutral', '▶ Video läuft … Pausiere, um die Hinweise zu sehen.', '');
 }
 
@@ -1010,7 +1067,7 @@ $('fsPin').onclick = () => {   // 📌 in der Großansicht: Bild für diese Phas
   saveTech(); syncTechUI(); tipPending = true; dirty = true;
   flashHint(`📌 Phase ${n} gemerkt`);
 };
-$('viewFix').onclick = e => { e.stopPropagation(); const v = $('viewFix').dataset.v; if (v !== 'front' && v !== 'side') return; techView = v; autoView = false; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; };
+$('viewFix').onclick = e => { e.stopPropagation(); const v = $('viewFix').dataset.v; if (v !== 'front' && v !== 'side') return; techView = v; carryPins(); autoView = false; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; };
 $('fsBack').onclick = () => step(-1);
 $('fsFwd').onclick  = () => step(+1);
 $('fsPlay').addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); togglePlay(); });
@@ -1075,9 +1132,13 @@ stage.addEventListener('pointerdown', e => {
   const p = stagePt(e);
   if (!edit && ptrs.size === 0 && video.videoWidth && !isPlaying()){   // läuft das Video: Tippen = Pause, nicht zeichnen
     // Mit aktivem Werkzeug lassen sich nur Linien dieses Typs greifen (Ski-Werkzeug bewegt keine Stöcke)
+    if (tool === 'pts' && skeletonOn){   // ✋ Gelenkpunkt greifen und verschieben
+      const k = hitKp(p);
+      if (k != null){ edit = { id:e.pointerId, kp:k }; captureP(e); e.preventDefault(); dirty = true; return; }
+    }
     const h = hitEnd(p, tool);
     if (h){ edit = { id:e.pointerId, m:h.m, end:h.end }; selMark = h.m; captureP(e); e.preventDefault(); dirty = true; return; }
-    if (tool){
+    if (tool && tool !== 'pts'){
       const l = hitLine(p, tool);
       if (l){ selMark = selMark === l ? null : l; dirty = true; edit = { id:e.pointerId, tapOnly:true }; captureP(e); e.preventDefault(); return; }
       drawStart = { id:e.pointerId, p };   // noch nicht zeichnen: erst bei Bewegung (zweiter Finger = Zoom)
@@ -1098,6 +1159,7 @@ stage.addEventListener('pointermove', e => {
   if (edit && edit.id === e.pointerId){
     if (edit.draft){ edit.draft.b = stageToNorm(stagePt(e)); dirty = true; }
     else if (edit.m){ edit.m[edit.end] = stageToNorm(stagePt(e)); edit.m.auto = false; markChanged(); }
+    else if (edit.kp != null) setCorr(edit.kp, stageToNorm(stagePt(e)));
     e.preventDefault(); return;
   }
   if (drawStart && drawStart.id === e.pointerId && ptrs.size === 1 && tool){
@@ -1131,6 +1193,7 @@ function endPtr(e){
       const d = edit.draft, r = contentRect();
       if (Math.hypot((d.b.x - d.a.x) * r.w, (d.b.y - d.a.y) * r.h) > 12) addMark(d);
     }
+    if (edit.kp != null){ saveWork(); flashHint(onBookmark(video.currentTime) ? '✋ Punkt korrigiert' : '✋ Punkt korrigiert (gespeichert nur auf 📌)'); }
     edit = null; dirty = true; return;
   }
   if (!ptrs.has(e.pointerId)) return;
@@ -1201,6 +1264,7 @@ function setRate(r){
   document.querySelectorAll('#speedRow button').forEach(b =>
     b.setAttribute('aria-pressed', String(parseFloat(b.dataset.rate) === r)));
   $('fsSpeed').textContent = Math.round(r * 100) + '%';
+  try{ cmpV.playbackRate = r; }catch(e){}
   onPlayState();
 }
 document.querySelectorAll('#speedRow button').forEach(b =>
@@ -1298,12 +1362,13 @@ function detect(){
   try{
     // Angehalten: jedes Bild einzeln auswerten (keine Verfolgung, die nach Springen „wegdriften“ kann)
     const r = !isPlaying() && poseImg ? poseImg.detect(video) : poseLandmarker.detectForVideo(video, ts);
-    lastPose = (r && r.landmarks && r.landmarks[0]) ? r.landmarks[0] : null;
-  }catch(e){ console.warn(e); lastPose = null; }
+    rawPose = (r && r.landmarks && r.landmarks[0]) ? r.landmarks[0] : null;
+    lastPose = withCorr(rawPose, video.currentTime);
+  }catch(e){ console.warn(e); lastPose = rawPose = null; }
   analysis = lastPose ? analyze(lastPose) : null;
   if (autoView && analysis && !isPlaying()){
     const vg = viewGuess();
-    if (vg){ autoView = false; if (vg !== techView){ techView = vg; saveTech(); syncTechUI(); }
+    if (vg){ autoView = false; if (vg !== techView){ techView = vg; carryPins(); saveTech(); syncTechUI(); }
       flashHint(`👁 Ansicht erkannt: ${vg === 'front' ? 'Vorne (frontal)' : 'Seite'}`, 3500); }
   }
 }
@@ -1441,6 +1506,11 @@ function drawSkeleton(r){
   }
   // Gelenkpunkte
   for (const i of KEYPTS) if (vis(i)) dot(pts[i], skW + 1, skCol);
+  if (tool === 'pts') for (const i of EDIT_PTS){   // ✋ Punkte: alle verschiebbaren Gelenke zeigen, auch schlecht erkannte
+    ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, 10, 0, Math.PI * 2); ctx.lineWidth = 2.5;
+    ctx.strokeStyle = vis(i) ? MAGENTA : 'rgba(255,43,214,.45)'; ctx.stroke();
+  }
+  for (const c of corrAt(video.currentTime)) if (pts[c.i]) dot(pts[c.i], skW + 2, MAGENTA);   // korrigierte Punkte
 
   // Technik-Modus: Winkel der gewählten Phase · Basis: gewählte Winkel & Lote
   drawTechOverlay(r, lw);
@@ -1609,6 +1679,14 @@ function updateInfobox(){
   const vg = T0 && skeletonOn && poseLandmarker && !isPlaying() ? viewGuess() : null, vf = $('viewFix');   // falsche Ansicht: Warnung direkt im Video
   if (vg && vg !== techView){ vf.dataset.v = vg; vf.textContent = vg === 'front' ? '⚠️ Von vorne gefilmt? → Vorne' : '⚠️ Von der Seite gefilmt? → Seite'; vf.classList.remove('hidden'); }
   else vf.classList.add('hidden');
+  if (T0){   // Phasenzeile der Großansicht immer aktualisieren – auch ohne Skelett (Phasen zuordnen ohne Skelett)
+    const tr0 = skeletonOn && poseLandmarker && analysis ? techResults() : null, P0 = T0.phases[techPhase];
+    const m0 = tr0 ? tr0.res.filter(x => x.st !== 'na' && x.st !== 'unc').concat(tr0.self.filter(x => x.st !== 'open')) : [];
+    const ok0 = m0.filter(x => x.st === 'ok').length;
+    const fw = `<span class="w1">🎯 ${phaseLabel(T0, techPhase)} ${esc(P0.name)}${m0.length ? ` · <b style="color:${ok0 === m0.length ? NEON : YELLOW}">${ok0}/${m0.length} ✓</b>` : ''} ${fsChkOn ? '▴' : '▾'}</span>` +
+               (P0.when ? `<span class="w2">Anhalten bei: ${esc(P0.when)}</span>` : '');
+    if (fw !== lastFsWhen){ $('fsWhenTxt').innerHTML = fw; lastFsWhen = fw; }
+  }
   infobox.classList.toggle('hidden', !skeletonOn || !poseLandmarker);
   if (!skeletonOn || !poseLandmarker) return;
   const a = analysis;
@@ -1621,22 +1699,46 @@ function updateInfobox(){
   if (currentTech()){
     const tr = techResults(), T = currentTech();
     const m = tr ? tr.res.filter(x => x.st !== 'na' && x.st !== 'unc').concat(tr.self.filter(x => x.st !== 'open')) : [];
-    const ok = m.filter(x => x.st === 'ok').length, P = T.phases[techPhase];
-    const fw = `<span class="w1">🎯 ${phaseLabel(T, techPhase)} ${esc(P.name)}${m.length ? ` · <b style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</b>` : ''} ${fsChkOn ? '▴' : '▾'}</span>` +
-               (P.when ? `<span class="w2">Anhalten bei: ${esc(P.when)}</span>` : '');
-    if (fw !== lastFsWhen){ $('fsWhenTxt').innerHTML = fw; lastFsWhen = fw; }
+    const ok = m.filter(x => x.st === 'ok').length;
     if (document.body.classList.contains('fs')){ infobox.classList.add('hidden'); return; }   // Großansicht: steht in der Phasenzeile
     infobox.innerHTML = `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${phaseLabel(T, techPhase)}: ${esc(T.phases[techPhase].name)}${m.length ? ` · <span class="v" style="color:${ok === m.length ? NEON : YELLOW}">${ok}/${m.length} ✓</span>` : ''}</div>`;
     return;
   }
   const br = basisResults();
   const h = br.map((x, i) => `<div>${i + 1} ${esc(x.short)}: <span class="v" style="color:${ST_COL[x.st] || WHITE}">${esc(x.ist)}</span></div>`).join('');
-  infobox.innerHTML = h || (techMode === 'frei' ? 'Keine Winkel gewählt' : 'Technik oder Freie Messung wählen');
+  infobox.innerHTML = h || (techMode === 'frei' ? 'Winkel unten wählen' : 'Technik oder Freie Messung wählen');
 }
 
 /* =========================================================
    Werkzeuge: Stock & Ski einzeichnen
    ========================================================= */
+/* ✋ Gelenkpunkte von Hand korrigieren: gilt nur für das Bild, auf dem verschoben wurde */
+const EDIT_PTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
+function corrAt(t){ return corr.filter(c => Math.abs(c.t - t) < 0.6 / fps); }
+function withCorr(lm, t){
+  if (!lm) return lm;
+  const cs = corrAt(t); if (!cs.length) return lm;
+  const o = lm.map(p => ({ ...p }));
+  for (const c of cs) if (o[c.i]) o[c.i] = { ...o[c.i], x:c.x, y:c.y, visibility:1 };   // von Hand gesetzt = sicher
+  return o;
+}
+function reapplyCorr(){
+  lastPose = withCorr(rawPose, video.currentTime);
+  analysis = lastPose ? analyze(lastPose) : null;
+  lastTechHtml = ''; lastFsChk = ''; dirty = true; if (!isPlaying()) tipPending = true;
+}
+function setCorr(i, p){
+  const t = video.currentTime;
+  corr = corr.filter(c => !(c.i === i && Math.abs(c.t - t) < 0.6 / fps));
+  corr.push({ t, i, x:p.x, y:p.y });
+  reapplyCorr();
+}
+function hitKp(p){
+  if (!lastPose) return null;
+  const r = contentRect(); let best = null, bd = 30;
+  for (const i of EDIT_PTS){ const q = toCanvasNorm(lastPose[i], r), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd){ bd = d; best = i; } }
+  return best;
+}
 function marksNow(){ return marks.filter(m => m.type === 'ski' || Math.abs(m.t - video.currentTime) < 0.6 / fps); }   // Ski gilt für das ganze Video, Stöcke nur für ihr Bild
 function updateTouch(){ stage.style.touchAction = (view.s > 1.001 || tool || (video.videoWidth && marksNow().length)) ? 'none' : 'pan-y'; }
 function markChanged(){ dirty = true; lastTechHtml = ''; if (!isPlaying()) tipPending = true; saveWork(); }
@@ -1657,8 +1759,9 @@ function saveWork(){
     for (const k in ovr) for (const ph in ovr[k])
       if (bookmarks[k] && bookmarks[k][ph] != null && Object.keys(ovr[k][ph]).length) (ov[k] || (ov[k] = {}))[ph] = ovr[k][ph];
     const data = { marks: keep.map(m => ({ type:m.type, side:m.side, a:m.a, b:m.b, t:m.t })), bookmarks, selfChk: sc, ovr: ov, at: Date.now(),
+                   corr: corr.filter(c => onBookmark(c.t)),
                    tech: { mode: techMode, view: techView, side: techSide, phase: techPhase } };   // Technik je Video merken
-    const empty = !data.marks.length && !Object.values(bookmarks).some(b => Object.keys(b).length) && techMode === 'frei';
+    const empty = !data.marks.length && !data.corr.length && !Object.values(bookmarks).some(b => Object.keys(b).length) && techMode === 'frei';
     let idx = JSON.parse(localStorage.getItem('ll-work-idx') || '[]').filter(k => k !== workKey);
     if (empty){ localStorage.removeItem(workKey); }
     else { localStorage.setItem(workKey, JSON.stringify(data)); idx.push(workKey); }
@@ -1677,6 +1780,7 @@ function loadWork(){
     bookmarks = d.bookmarks && typeof d.bookmarks === 'object' ? d.bookmarks : {};
     selfChk = d.selfChk && typeof d.selfChk === 'object' ? d.selfChk : {};
     ovr = d.ovr && typeof d.ovr === 'object' ? d.ovr : {};
+    corr = Array.isArray(d.corr) ? d.corr.filter(c => c && Number.isFinite(c.t) && Number.isFinite(c.i)) : [];
     workTech = d.tech && (TECH[d.tech.mode] || d.tech.mode === 'frei') ? d.tech : null;
     return !!workTech && workTech.mode !== 'frei' || marks.length > 0 || Object.values(bookmarks).some(b => Object.keys(b).length);
   }catch(e){ return false; }
@@ -1700,10 +1804,12 @@ function renderDelRow(){
   // feste Spalten wie die Werkzeuge darüber: Stock L | Stock R | Boden (leere Plätze bleiben frei)
   const hasL = now.some(m => m.type === 'stock' && m.side === 'L'), hasR = now.some(m => m.type === 'stock' && m.side === 'R');
   const hasB = skeletonOn && techView !== 'front' && marks.some(m => m.type === 'ski');
-  if (hasL || hasR || hasB){
+  const hasP = skeletonOn && corrAt(video.currentTime).length > 0;
+  if (hasL || hasR || hasB || hasP){
     b.push(hasL ? '<button data-del="L">🗑 Stock L</button>' : '<span></span>');
     b.push(hasR ? '<button data-del="R">🗑 Stock R</button>' : '<span></span>');
     b.push(hasB ? '<button data-del="ski">🗑 Boden</button>' : '<span></span>');
+    b.push(hasP ? '<button data-del="pts">↺ Punkte</button>' : '<span></span>');
   }
   const html = b.join('');
   if (html !== lastDelRow){ $('delRow').innerHTML = html; $('delRow').classList.toggle('hidden', !html); lastDelRow = html; }
@@ -1711,11 +1817,12 @@ function renderDelRow(){
 $('delRow').addEventListener('click', e => {
   const k = e.target.closest('[data-del]'); if (!k) return;
   const d = k.dataset.del, t = video.currentTime;
+  if (d === 'pts'){ corr = corr.filter(c => Math.abs(c.t - t) >= 0.6 / fps); reapplyCorr(); saveWork(); flashHint('↺ KI-Punkte wiederhergestellt'); return; }
   marks = marks.filter(m => d === 'ski' ? m.type !== 'ski' : !(m.type === 'stock' && m.side === d && Math.abs(m.t - t) < 0.6 / fps));
   selMark = null; markChanged();
 });
 let hintTimer = null;
-function toolHint(){ return tool === 'ski' ? '⛰️ Entlang des Skis ziehen (nur am Anstieg nötig)'
+function toolHint(){ return tool === 'pts' ? '✋ Gelenkpunkt an die richtige Stelle ziehen' : tool === 'ski' ? '⛰️ Entlang des Skis ziehen (nur am Anstieg nötig)'
   : `🦯 Spitze von Stock ${toolSide(tool) === 'L' ? 'links' : 'rechts'} antippen`; }
 /* Stockspitze antippen: Griff = Hand der gewählten Seite (Mitte Handgelenk–Zeigefinger).
    Ein vorhandener Stock dieser Seite im selben Bild wird ersetzt (z. B. ein falscher Auto-Vorschlag). */
@@ -2095,9 +2202,8 @@ function saveSnapshot(){
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
-  flashHint('📷 Standbild erstellt – „Bild sichern“ tippen');
+  flashHint('📤 Standbild erstellt – „Bild sichern“ tippen');
 }
-$('fsSnap').onclick = saveSnapshot;
 $('snapTop').onclick = saveSnapshot;
 
 /* Winkel-Auswahl */
@@ -2119,6 +2225,113 @@ document.querySelectorAll('#axisRow [data-axis]').forEach(b => b.addEventListene
   syncAxisButtons(); dirty = true;
 }));
 syncAxisButtons();
+
+/* =========================================================
+   🎞️ Bildreihe: alle 📌-Bilder als Folge wie im DSV-Manual (entsteht nur auf dem Gerät)
+   ========================================================= */
+let stripBusy = false, stripBlob = null, stripName = '', stripTitle = '';
+function seekWait(t){
+  return new Promise(res => {
+    let done = false;
+    const f = () => { if (done) return; done = true; video.removeEventListener('seeked', f); requestAnimationFrame(() => requestAnimationFrame(res)); };
+    video.addEventListener('seeked', f); video.currentTime = t; emuTime = t; setTimeout(f, 2500);
+  });
+}
+function jpegBlob(cv){
+  const dataUrl = cv.toDataURL('image/jpeg', 0.9), bin = atob(dataUrl.split(',')[1]), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type:'image/jpeg' });
+}
+function shareBlob(blob, name, title){
+  let file = null; try{ file = new File([blob], name, { type:'image/jpeg' }); }catch(e){}
+  if (file && navigator.canShare && navigator.canShare({ files:[file] })){ navigator.share({ files:[file], title }).catch(() => {}); return; }
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+async function makeStrip(){
+  const T = currentTech(), pins = pinList();
+  if (!T || stripBusy || !video.videoWidth || pins.length < 2) return;
+  stripBusy = true; pause(); const t0 = video.currentTime;
+  flashHint('🎞️ Bildreihe wird erstellt …', 15000);
+  try{
+    const W = video.videoWidth, H = video.videoHeight, CH = 420, CW = 260, pad = 16, head = 64, lab = 46;
+    const groups = new Map();   // Diagonal: L- und R-Phasen in eigenen Zeilen
+    for (const p of pins){ const g = T.phases[p.phase].sd || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(p); }
+    const rows = [...groups.values()], cols = Math.max(...rows.map(r => r.length));
+    const out = document.createElement('canvas');
+    out.width = pad + cols * (CW + pad); out.height = head + rows.length * (CH + lab + pad) + 34;
+    const c = out.getContext('2d'), F = (w, px) => `${w} ${px}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
+    c.fillStyle = '#0a0e13'; c.fillRect(0, 0, out.width, out.height); c.textBaseline = 'top';
+    c.fillStyle = '#ffffff'; c.font = F(800, 28); c.fillText(`${T.name} · ${techView === 'front' ? 'Vorne' : 'Seite'}`, pad, 18, out.width - 2 * pad);
+    for (let ri = 0; ri < rows.length; ri++) for (let ci = 0; ci < rows[ri].length; ci++){
+      const p = rows[ri][ci];
+      await seekWait(p.t);
+      let lm = null;
+      if (skeletonOn && poseImg){ try{ const r = poseImg.detect(video); lm = r && r.landmarks && r.landmarks[0] ? withCorr(r.landmarks[0], p.t) : null; }catch(e){} }
+      let cx = W / 2, cy = H / 2, bh = H;   // Ausschnitt um die Person
+      if (lm){
+        const v = lm.filter(q => (q.visibility ?? 1) > 0.3);
+        if (v.length > 5){ const xs = v.map(q => q.x * W), ys = v.map(q => q.y * H), y0 = Math.min(...ys), y1 = Math.max(...ys);
+          cx = (Math.min(...xs) + Math.max(...xs)) / 2; cy = (y0 + y1) / 2; bh = (y1 - y0) * 1.3; }
+      }
+      let sh = Math.min(H, bh), sw = sh * CW / CH;
+      if (sw > W){ sw = W; sh = sw * CH / CW; }
+      const sx = Math.max(0, Math.min(W - sw, cx - sw / 2)), sy = Math.max(0, Math.min(H - sh, cy - sh / 2));
+      const x = pad + ci * (CW + pad), y = head + ri * (CH + lab + pad);
+      c.drawImage(video, sx, sy, sw, sh, x, y, CW, CH);
+      if (lm){
+        c.save(); c.beginPath(); c.rect(x, y, CW, CH); c.clip();
+        c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3; c.lineCap = 'round';
+        const P = i => ({ x: x + (lm[i].x * W - sx) / sw * CW, y: y + (lm[i].y * H - sy) / sh * CH });
+        const ok = i => (lm[i].visibility ?? 1) >= CFG.MIN_SICHT;
+        for (const [i, j] of CONN) if (ok(i) && ok(j)){ const a = P(i), b = P(j); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+        c.restore();
+      }
+      c.fillStyle = NEON; c.font = F(800, 24); c.fillText(phaseLabel(T, p.phase), x, y + CH + 8);
+      c.fillStyle = '#c3ccd6'; c.font = F(600, 17); c.fillText(T.phases[p.phase].name, x + 46, y + CH + 12, CW - 46);
+    }
+    c.fillStyle = '#8a96a3'; c.font = F(600, 15);
+    c.fillText('Langlauf-Videoanalyse © 2026 Simon Rasch · Phasen nach DSV-Technikmanual', pad, out.height - 26, out.width - 2 * pad);
+    stripBlob = jpegBlob(out); stripName = `Langlauf_${techMode}_Bildreihe.jpg`; stripTitle = `${T.name} – Bildreihe`;
+    const img = $('stripImg'); if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
+    img.dataset.url = URL.createObjectURL(stripBlob); img.src = img.dataset.url;
+    $('stripSheet').classList.remove('hidden'); setHint('', false);
+  }catch(e){ console.error(e); flashHint('🎞️ Bildreihe fehlgeschlagen'); }
+  finally{ await seekWait(t0); stripBusy = false; needDetect = true; dirty = true; }
+}
+$('stripShare').onclick = () => { if (stripBlob) shareBlob(stripBlob, stripName, stripTitle); };   // eigener Tipp: iPhone erlaubt Teilen nur direkt nach einer Berührung
+$('stripClose').onclick = () => $('stripSheet').classList.add('hidden');
+$('stripSheet').addEventListener('click', e => { if (e.target.id === 'stripSheet') $('stripSheet').classList.add('hidden'); });
+
+/* =========================================================
+   🆚 Vergleichsvideo (z. B. Vorbild) unter dem eigenen Video – bleibt lokal, wird nicht gespeichert
+   ========================================================= */
+let cmpUrl = null, cmpFlip = false;
+$('cmpBtn').onclick = () => $('fileCmp').click();
+$('fileCmp').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (cmpUrl) URL.revokeObjectURL(cmpUrl);
+  cmpUrl = URL.createObjectURL(f);
+  cmpV.muted = true; cmpV.src = cmpUrl; cmpV.load();
+  $('cmpName').textContent = f.name || '';
+  $('cmpBox').classList.remove('hidden');
+});
+cmpV.addEventListener('loadedmetadata', () => { $('cmpTime').max = cmpV.duration || 1; try{ cmpV.currentTime = 0.001; cmpV.playbackRate = rate; }catch(e){} cmpSync(); });
+function cmpSync(){ $('cmpTime').value = cmpV.currentTime; $('cmpLabel').textContent = fmt(cmpV.currentTime); $('cmpBoth').textContent = (!cmpV.paused || isPlaying()) ? '⏸ beide' : '▶ beide'; }
+for (const ev of ['timeupdate', 'seeked', 'play', 'pause']) cmpV.addEventListener(ev, cmpSync);
+$('cmpTime').addEventListener('input', () => { cmpV.pause(); cmpV.currentTime = parseFloat($('cmpTime').value); cmpSync(); });
+function cmpStep(n){ if (!cmpV.duration) return; cmpV.pause(); const idx = Math.floor(cmpV.currentTime * fps + 1e-4); cmpV.currentTime = Math.min(Math.max((idx + n + 0.5) / fps, 0), cmpV.duration - 0.001); }
+$('cmpBack').onclick = () => cmpStep(-1);
+$('cmpFwd').onclick = () => cmpStep(1);
+$('cmpBoth').onclick = () => {
+  if (!cmpV.paused || isPlaying()){ cmpV.pause(); pause(); }
+  else { try{ cmpV.playbackRate = rate; }catch(e){} if (cmpV.currentTime >= cmpV.duration - 0.02) cmpV.currentTime = 0; cmpV.play().catch(() => {}); play(); }
+  setTimeout(cmpSync, 50);
+};
+$('cmpFlip').onclick = () => { cmpFlip = !cmpFlip; cmpV.style.transform = cmpFlip ? 'scaleX(-1)' : ''; $('cmpFlip').setAttribute('aria-pressed', String(cmpFlip)); };
+$('cmpClose').onclick = () => { cmpV.pause(); cmpV.removeAttribute('src'); cmpV.load(); if (cmpUrl){ URL.revokeObjectURL(cmpUrl); cmpUrl = null; } $('cmpBox').classList.add('hidden'); };
 
 /* Skelett an/aus */
 $('skelBtn').onclick = () => {
@@ -2579,7 +2792,8 @@ function measure(a, spec){
       const knee = legOf(a, 'GL') ? legOf(a, 'GL').knee : null;
       const Y = { kopf: nose.y - 0.5 * (a.shM.y - nose.y), auge: eye && eye.ok ? eye.y : nose.y, schulter: a.shM.y,
                   brust: a.shM.y + 0.35 * torso, huefte: a.hipM.y };
-      const y = arm.wr.y;
+      const fist = (mode === 'below' || lvl === 'ueberKnie') ? 0 : CFG.FAUST * Math.abs(torso);   // Faust liegt über dem Handgelenk
+      const y = arm.wr.y - fist;
       if (lvl === 'ueberKnie'){ if (knee && knee.ok) val = y > a.hipM.y && y < knee.y + tol; }
       else if (mode === 'above') val = y <= Y[lvl] + tol;
       else if (mode === 'below') val = y >= Y[lvl] - tol;
@@ -2589,7 +2803,7 @@ function measure(a, spec){
         const bw = 0.5 * Math.abs(torso);
         const yr = lvl === 'ueberKnie' ? [a.hipM.y, refY + tol] : mode === 'above' ? [Y[lvl] - 1.2 * Math.abs(torso), Y[lvl] + tol]
                  : mode === 'below' ? [Y[lvl] - tol, Y[lvl] + 1.2 * Math.abs(torso)] : [Y[lvl] - tol * 1.5, Y[lvl] + tol * 1.5];
-        geo = { refs:[[{ x: arm.wr.x - 0.4 * Math.abs(torso), y: refY }, { x: arm.wr.x + 0.4 * Math.abs(torso), y: refY }]], at:arm.wr,
+        geo = { refs:[[{ x: arm.wr.x - 0.4 * Math.abs(torso), y: refY }, { x: arm.wr.x + 0.4 * Math.abs(torso), y: refY }]], at:{ x: arm.wr.x, y },
                 ghost:{ type:'band', x0: arm.wr.x - bw, x1: arm.wr.x + bw, y0: yr[0], y1: yr[1] } };
       }
     }
@@ -2773,7 +2987,12 @@ function evaluate(a, spec){
       ist = r.kind === 'frac' ? Math.round(r.val * 100) + ' %' : Math.round(r.val) + '°';
     }
     else {
-      const t = r.target, v = r.val;
+      let t = r.target; const v = r.val;
+      const ty = spec[0].split(':')[0];
+      if (t.min != null){   // 2D-Spielräume: nur Untergrenzen, DSV-Zahl bleibt angezeigt
+        const ex = ty === 'ar' ? CFG.T_AR : ty === 'hf' && t.min >= 160 ? CFG.T_HF : ty === 'ell' && t.min >= 165 ? CFG.T_ELL : 0;
+        if (ex) t = { ...t, min: t.min - ex };
+      }
       const tol = r.kind === 'frac' ? CFG.GELB_LOT : r.kind === 'diff' ? CFG.GELB_PAR : CFG.GELB_WINKEL;
       const lo = t.min != null ? t.min - v : -Infinity;   // >0: zu klein
       const hi = t.max != null ? v - t.max : -Infinity;   // >0: zu groß
@@ -2859,7 +3078,7 @@ function toggleSelf(x){
 }
 
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let lastTechHtml = '', infoOpen = false;
+let lastTechHtml = '', infoOpen = false, rhyOpen = false;
 /* Ansicht schätzen: von vorne sind Schultern/Hüften breit, von der Seite fast übereinander (Breite relativ zur Rumpflänge) */
 function viewGuess(){
   const a = analysis; if (!a) return null;
@@ -2902,7 +3121,24 @@ function renderTechCard(){
     ? `<p class="technote">↗️ Aufnahme etwas schräg (ca. ${Math.round(analysis.yaw)}°) – Lote und Beinachsen nur mit Vorsicht (?).</p>` : '';
   const grenzNote = grenzChanged() ? '<p class="technote" style="color:var(--warn);font-weight:800">⚙️ Angepasste Grenzwerte aktiv – Bewertung weicht vom Standard ab.</p>' : '';
   const uncNote = tr && tr.res.some(r => r.unc) ? '<p class="technote">? = Punkt schlecht sichtbar (z. B. vom Stock verdeckt) oder Aufnahme schräg – Wert nur mit Vorsicht verwenden, zählt nicht als Fehler.</p>' : '';
-  const html = `${viewWarn}${bmHtml}${rows}${obliq}${uncNote}${grenzNote}${self}${slope}
+  const pl = pinList();
+  let rhythm = '';
+  if (video.videoWidth && pl.length >= 2){   // ⏱ Rhythmus aus den 📌-Zeiten
+    const fs2 = d => d.toFixed(2).replace('.', ',') + ' s', tot = pl[pl.length - 1].t - pl[0].t || 1e-6;
+    const segs = pl.slice(1).map((p, k) => ({ a: pl[k], b: p, d: p.t - pl[k].t }));
+    let sum = '';
+    if (T.twoSided){
+      const tt = i => { const q = pl.find(o => o.phase === i); return q ? q.t : null; }, nb = T.phases.length / 2;
+      const L1 = tt(0), R1 = tt(nb), L5 = tt(nb - 1), R5 = tt(T.phases.length - 1);
+      if (L1 != null && R1 != null){ const st = Math.abs(R1 - L1); sum += `<div class="rhysum">Schrittdauer L1 → R1: ${fs2(st)} · ca. ${Math.round(60 / st)} Schritte/min</div>`; }
+      if (L1 != null && L5 != null && R1 != null && R5 != null) sum += `<div class="rhysum">Links L1 → L5: ${fs2(L5 - L1)} · Rechts R1 → R5: ${fs2(R5 - R1)}${Math.abs((L5 - L1) - (R5 - R1)) > 2 / fps ? ' · ⚠️ ungleich' : ' · gleichmäßig'}</div>`;
+    }
+    rhythm = `<details class="rhyinfo"${rhyOpen ? ' open' : ''}><summary>⏱ Rhythmus aus den 📌 · ${fs2(tot)} gesamt</summary>` +
+      segs.map(g => `<div class="rhy"><span>${phaseLabel(T, g.a.phase)} → ${phaseLabel(T, g.b.phase)}</span><span class="bar"><i style="width:${Math.max(3, g.d / tot * 100).toFixed(1)}%"></i></span><span>${fs2(g.d)}</span></div>`).join('') + sum +
+      `<p class="technote">Zeiten aus dem Video, genau auf ±1 Bild (${(1 / fps).toFixed(3).replace('.', ',')} s). Bei Zeitlupen-Aufnahmen (Slo-Mo) entsprechend langsamer als in echt.</p></details>` +
+      `<button class="small" data-strip="1" style="width:100%;margin-top:10px">🎞️ Bildreihe aus den 📌 erstellen</button>`;
+  }
+  const html = `${viewWarn}${bmHtml}${rows}${rhythm}${obliq}${uncNote}${grenzNote}${self}${slope}
     <details class="techinfo"${infoOpen ? ' open' : ''}><summary>ℹ️ So wird gemessen</summary><p class="technote">👆 Tippe auf eine Zeile: Das Video zeigt dann nur diesen Wert und grün gestrichelt die Soll-Lage. Nochmal tippen = wieder alle. Die Nummern entsprechen den Markierungen im Video. ${techView === 'front'
       ? 'Frontale Sicht wie im Manual: genau von vorne oder hinten filmen. Seiten (FAS, SSS …) sind anatomisch links/rechts. Die Manuals beschreiben Achsen, Beinachsen und Lote nur in Worten – die Grenzen (Achsen < ' + CFG.F_ACHSE + '°, Seitneigung < ' + CFG.F_SEIT + '°, Beinachse < ' + CFG.F_BEIN + '°, Lot max. ' + Math.round(CFG.F_LOT * 100) + ' % Schulterbreite, Hände ' + Math.round(CFG.F_HAND_MIN * 100) + '–' + Math.round(CFG.F_HAND_MAX * 100) + ' % Schulterbreite) sind Richtwerte.'
       : 'Annahmen: Rumpfwinkel = Rumpf zur Waagerechten, Unterschenkelwinkel = Schienbein zum Boden (nach vorne). „Gleitbein“ = vorderes Bein. Messung aus 2D-Seitenansicht, nur als Orientierung.'}</p></details>`;
@@ -2919,10 +3155,10 @@ function syncTechUI(){
   $('techPick').classList.toggle('hidden', !techPickOpen);
   document.querySelectorAll('#viewRow [data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === techView)));
   $('axisBox').classList.toggle('hidden', techMode !== 'frei');
-  $('toolsBox').classList.toggle('hidden', techView === 'front');   // Stöcke & Bodenlinie nur in der Seitenansicht
-  if (techView === 'front' && tool) setTool(tool);
+  for (const id of ['stockLBtn', 'stockRBtn', 'skiBtn']) $(id).classList.toggle('hidden', techView === 'front');   // Stöcke & Bodenlinie nur in der Seitenansicht
+  if (techView === 'front' && tool && tool !== 'pts') setTool(tool);
   if (document.body.classList.contains('fs')) setTimeout(resizeCanvas, 0);   // Zeile „Anhalten bei“ ändert die Höhe der Zeitleiste
-  $('fsStop').classList.toggle('hidden', !T);   // Phasen-Stopp nur mit Technik (📌)
+  $('fsStop').classList.toggle('hidden', !T); $('psBtn').classList.toggle('hidden', !T);   // Phasen-Stopp nur mit Technik (📌)
   dirty = true;
   if (!T){ $('fsWhen').classList.add('hidden'); return; }
   if (techPhase >= T.phases.length) techPhase = 0;
@@ -2935,7 +3171,7 @@ function syncTechUI(){
   $('phaseRow').innerHTML = groups.map(gr => `<div class="prow">${gr.g ? `<span class="plab">${GRP[gr.g]}</span>` : ''}` +
     gr.items.map(i => `<button data-phase="${i}" aria-pressed="${i === techPhase}" aria-label="Phase ${phaseLabel(T, i)} ${esc(T.phases[i].name)}">${phaseLabel(T, i)}${bmGet(i) != null ? '<span class="pin">📌</span>' : ''}</button>`).join('') + '</div>').join('');
   const Pw = T.phases[techPhase];
-  $('phaseWhen').innerHTML = `🎯 <b>${phaseLabel(T, techPhase)} ${esc(Pw.name)}</b>${Pw.when ? ` – Anhalten bei: <b>${esc(Pw.when)}</b>` : ''}<span>Kurz davor pausieren, dann mit ⏮ −1 / +1 ⏭ Bild für Bild genau zu diesem Moment.</span>`;
+  $('phaseWhen').innerHTML = `🎯 <b>${phaseLabel(T, techPhase)} ${esc(Pw.name)}</b>${Pw.when ? ` – Anhalten bei: <b>${esc(Pw.when)}</b>` : ''}<span>Kurz davor pausieren, dann mit ⏮ / ⏭ Bild für Bild genau zu diesem Moment.</span>`;
   $('fsWhen').classList.remove('hidden');
   lastFsWhen = '';
   lastTechHtml = '';
@@ -2953,17 +3189,28 @@ document.querySelectorAll('#sideRow [data-side]').forEach(b => b.addEventListene
 }));
 document.querySelectorAll('#viewRow [data-view]').forEach(b => b.addEventListener('click', () => {
   autoView = false;
-  techView = b.dataset.view; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
+  techView = b.dataset.view; carryPins(); focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true;
 }));
 $('techToggle').onclick = () => { techPickOpen = !techPickOpen; syncTechUI(); };
 function bmKey(){ return techMode + '|' + techView; }
+/* Ansicht gewechselt (von Hand oder automatisch erkannt): 📌 gehören zum Video, nicht zur Ansicht – mitnehmen,
+   sonst verschwinden z. B. Phasen, die ohne Skelett gesetzt wurden, wenn danach die Ansicht erkannt wird */
+function carryPins(){
+  const k = bmKey(), o = techMode + '|' + (techView === 'front' ? 'side' : 'front');
+  const has = b => b && Object.keys(b).length > 0;
+  if (!has(bookmarks[o])) return;
+  bookmarks[k] = Object.assign({}, bookmarks[o], bookmarks[k] || {}); delete bookmarks[o];   // zusammenführen, vorhandene 📌 dieser Ansicht gehen vor
+  for (const st of [selfChk, ovr]) if (st[o]){ st[k] = Object.assign({}, st[o], st[k] || {}); delete st[o]; }
+  psTarget = null;
+}
 function bmGet(i){ const b = bookmarks[bmKey()]; return b && b[i] != null ? b[i] : null; }
 function seekTo(t){ pause(); video.currentTime = t; emuTime = t; }
-$('techCard').addEventListener('toggle', e => { if (e.target.classList.contains('techinfo')){ infoOpen = e.target.open; lastTechHtml = ''; } }, true);
+$('techCard').addEventListener('toggle', e => { if (e.target.classList.contains('techinfo')){ infoOpen = e.target.open; lastTechHtml = ''; } if (e.target.classList.contains('rhyinfo')){ rhyOpen = e.target.open; lastTechHtml = ''; } }, true);
 $('techCard').addEventListener('click', e => {
   const vf = e.target.closest('[data-view-fix]');
-  if (vf){ techView = vf.dataset.viewFix; focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; return; }
+  if (vf){ techView = vf.dataset.viewFix; carryPins(); focusIdx = null; saveTech(); syncTechUI(); tipPending = !isPlaying(); dirty = true; return; }
   const ob = e.target.closest('[data-ovr]'); if (ob){ setOvr(+ob.dataset.oi, ob.dataset.ovr); return; }
+  if (e.target.closest('[data-strip]')){ makeStrip(); return; }
   const bb = e.target.closest('[data-bm]');
   if (bb){
     const T = currentTech(); if (!T || !video.videoWidth) return;
